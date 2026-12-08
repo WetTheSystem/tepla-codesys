@@ -32,18 +32,24 @@ Import at the project root (select the project name first) unless it says Applic
 2. `contract_v1_persist.xml`, with **Application** selected.
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
-5. MainTask call order (Task Configuration > MainTask):
-   `HmiInput_PRG`, then the existing programs unchanged, then `Alarms_PRG`, then `HmiOutput_PRG`.
-   The old SFC programs stay in the task until the new sequences replace them (PR 6 removes them).
+5. MainTask call order (Task Configuration > MainTask), top to bottom:
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `scanFirstScan_PRG`,
+   `vacuumControl_PRG`, `vacuumControl_SFC`, `processControl_PRG`, `processControl_SFC`, `model_PRG`,
+   `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
+   Take `monMFC_PRG` out of the task: `Interlocks_PRG` replaces it. The old SFC programs stay until
+   the new sequences replace them (a later PR removes them).
 6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why
 
 1. `HmiInput_PRG`: takes HMI buttons into `GVL_Buttons.pressed` and clears them on the HMI side,
    so every button is TRUE for exactly one scan. Checks the HMI heartbeat. Saves Settings.
-2. Device and sequence programs (`model_PRG`, and later the unit and equipment modules).
-3. `Alarms_PRG`: the alarm list. Every alarm is one `Alarm_FB` call with its text and what to check.
-4. `HmiOutput_PRG`: copies live values to `GVL_HMI.Sts`.
+2. `DeviceSetup_PRG` (first scan only): names, `present`, interlock masks and scaling for every device.
+3. `Unit_PRG`: machine state and mode. Modules read `GVL_Unit.state` and act on it.
+4. `Interlocks_PRG`: every interlock bit (`permissives.1` and up) on every output, in one list.
+5. Sequences, then `model_PRG` (Thomas's IO layer reads inputs and writes outputs).
+6. `Alarms_PRG`: the alarm list. Every alarm is one `Alarm_FB` call with its text and what to check.
+7. `LightTower_PRG`, then `HmiOutput_PRG`: copies live values to `GVL_HMI.Sts`.
 
 ## Conventions
 
@@ -76,3 +82,39 @@ the HMI event log. Number ranges: 0-19 safety and machine, 20-39 vacuum, 40-59 g
 An alarm latches after its condition has been TRUE for its delay, and stays on the list until Reset
 with the cause gone. The unit reacts to `GVL_Alarms.summary`: `abortActive`, `holdActive`,
 `startInhibitActive`.
+
+## Interlock bits
+
+An output turns on only when every bit of its `permissive_mask` is TRUE in `permissives`.
+Bit .0 is the request (sequence or manual screen). Bits .1 and up are set in `Interlocks_PRG`.
+
+| Output | Mask | .1 | .2 | .3 | .4 | .5 |
+|---|---|---|---|---|---|---|
+| `vac_valve` | 2#11 | vent valve closed | | | | |
+| `vent_valve` | 2#111 | roughing valve closed | no gas on | | | |
+| `ps_enable` (microwave) | 2#11_1111 | safety relay OK | door closed | under vacuum | gas on | no ABORT alarm |
+| `mfc01-04.enabled` | 2#1111 | under vacuum | atmosphere switch off | not venting | | |
+| lights, horn, `throttle_enable` | 2#1 | | | | | |
+
+"Under vacuum" = atmosphere switch off and pressure below `interlockPressure_mbar`.
+
+## Start blockers (`GVL_HMI.Sts.startBlockers`)
+
+Start is accepted only when every bit is 0 (`Sts.canStart`). Bits 6-31 are spare and stay 0.
+
+| Bit | Name in `GVL_Unit.blockers` | Meaning for the operator |
+|---|---|---|
+| 0 | `notAutoMode` | Switch to Auto mode |
+| 1 | `notIdle` | Machine is not Idle: press Reset |
+| 2 | `alarmOnList` | An alarm blocks Start: see the Alarms screen |
+| 3 | `safetyRelayOpen` | E-stop pressed or safety relay open |
+| 4 | `doorNotClosed` | Close the door |
+| 5 | `noValidRecipe` | Selected recipe is empty or not 1-20 |
+
+## Unit states
+
+Modules follow `GVL_Unit.state`: EXECUTE = run the recipe; HOLDING/HELD = microwave and gas off;
+STOPPING/COMPLETING = purge and vent; ABORTING = everything off now. The recipe executor reports
+back through `GVL_Unit.allStepsDone`, `shutdownDone` and `resumeDone`. Mode changes are accepted only
+in Stopped, Idle, Aborted or Complete. Reset also resets alarms. At Start the selected recipe is copied
+to `GVL_Unit.runningRecipe`, so editing recipes during a run cannot change it.

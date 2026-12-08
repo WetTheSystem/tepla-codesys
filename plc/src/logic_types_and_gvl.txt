@@ -5,6 +5,13 @@ TYPE ST_AlarmSummary
   abortActive : BOOL  // an ABORT alarm is on the list: the run must abort
   holdActive : BOOL  // a HOLD alarm is on the list: the run must pause
   startInhibitActive : BOOL  // a START_INHIBIT alarm is on the list: Start is blocked
+TYPE ST_StartBlockers
+  notAutoMode : BOOL  // bit 0: machine is in Manual or Maintenance, not Auto
+  notIdle : BOOL  // bit 1: machine is not in Idle (Reset first)
+  alarmOnList : BOOL  // bit 2: an alarm that blocks Start is on the list (see Alarms)
+  safetyRelayOpen : BOOL  // bit 3: E-stop pressed or safety relay open
+  doorNotClosed : BOOL  // bit 4: door closed switch not made
+  noValidRecipe : BOOL  // bit 5: selected recipe number is wrong or has no enabled step
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -12,3 +19,12 @@ GVL GVL_Alarms
   resetAll : BOOL  // TRUE for one scan: clear alarms whose cause has gone away
   summary : ST_AlarmSummary  // alarm totals; unit control reacts to these
   counting : ST_AlarmSummary  // scratch totals while Alarms_PRG runs; read summary instead
+GVL GVL_Unit
+  state : E_UnitState := E_UnitState.UNDEFINED  // machine state; modules act on this
+  mode : E_UnitMode := E_UnitMode.AUTO  // Auto, Manual or Maintenance
+  blockers : ST_StartBlockers  // why Start is refused right now (all FALSE = can start)
+  runningRecipe : ST_Recipe  // locked copy of the recipe taken at Start; edits do not change it
+  runningRecipeNumber : INT  // recipe number the locked copy came from
+  allStepsDone : BOOL  // every enabled recipe step has run
+  shutdownDone : BOOL  // purge and vent after the steps (or after Stop) are finished
+  resumeDone : BOOL  // after Unhold: gas and power are back and stable
