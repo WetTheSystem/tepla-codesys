@@ -157,6 +157,9 @@ def main():
     baseline, out, sources = sys.argv[1], sys.argv[2], sys.argv[3:]
     base = open(baseline, encoding='utf-8').read()
     pou = re.search(r'      <pou name="model_PRG".*?</pou>\n', base, re.S).group(0)
+    # CODESYS exports an empty connectionPointOut in outVariable but its importer rejects it
+    pou = re.sub(r'(<outVariable [^>]*>(?:(?!</outVariable>).)*?</connectionPointIn>\s*)<connectionPointOut />\s*',
+                 r'\1', pou, flags=re.S)
     used = [int(x) for x in re.findall(r'localId="(\d+)"', pou) if x != '2147483647']
     nid = max(used) + 1
     rungs, locals_ = '', ''

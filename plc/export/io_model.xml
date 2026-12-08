@@ -878,7 +878,6 @@
               <connectionPointIn>
                 <connection refLocalId="54" formalParameter="out" />
               </connectionPointIn>
-              <connectionPointOut />
               <expression>GVL.local_ao02_ch1</expression>
             </outVariable>
             <comment localId="59" height="0" width="0">
@@ -1408,7 +1407,6 @@
               <connectionPointIn>
                 <connection refLocalId="120" formalParameter="out" />
               </connectionPointIn>
-              <connectionPointOut />
               <expression>GVL.local_ao02_ch2</expression>
             </outVariable>
             <comment localId="125" height="0" width="0">
