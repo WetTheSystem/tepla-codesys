@@ -311,8 +311,8 @@ Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.c
 | # | Item | Needs | Status |
 |---|---|---|---|
 | 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. GVL_HMI v1 has 13 such members (`driver_check.md`), including every gas array and `Recipe.edit.steps[1..10]`. | Confirm with a test import on the laptop; if confirmed, a GVL_HMI v2 | decision for Thomas |
-| 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic workstream | requested |
-| 3 | `Sts.startBlockers` bit meanings. | Logic workstream | requested |
+| 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` (Logic PR 3), generated from Alarms_PRG; ranges 0-19 machine, 20-39 vacuum, 40-59 gas/pressure, 60-79 microwave, 80-99 door, 100-119 recipe/tests | coming in PR 3; Event Log will be generated from it |
+| 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/start_blockers.md` with the unit state machine (Logic PR 2) | coming |
 | 4 | Analog scaling screen has no tags in GVL_HMI v1. Either add them in v2 or keep scaling in CODESYS only. | Thomas | open |
 | 5 | Recipes have 10 steps in the contract; the old HMI had 5. Fine for the one-step-per-page editor; confirm 10 is wanted. | Thomas | open |
 | 6 | Event Log on a bit of a WORD tag: confirm EBPro allows it with this driver (otherwise the PLC adds BOOLs). | test import | open |
