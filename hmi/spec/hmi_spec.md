@@ -1,6 +1,6 @@
 # Tepla 300 HMI specification (Weintek cMT3108XH, EasyBuilder Pro)
 
-Status: draft for Thomas's review, 2026-12-08. Builds on section 6 of the
+Status: draft for Thomas's review, 2026-12-08 (sizes corrected to 1280 × 800 after checking the EBPro model list). Builds on section 6 of the
 [design doc](https://claude.ai/artifact/HqNpiFarqTmoPnWj8ooirx) and the tag contract
 [`docs/GVL_HMI_v1.md`](../../docs/GVL_HMI_v1.md).
 
@@ -18,16 +18,16 @@ Generated companions (do not edit by hand):
 
 ### Touch and size (gloved, resistive)
 
-The cMT3108XH is 10.1", 1024 × 600 px, about 4.7 px per mm.
+The cMT3108XH is 10.1", 1280 × 800 px, about 5.9 px per mm (EBPro model list, checked 2026-12-08).
 
 | Item | Minimum | Why |
 |---|---|---|
-| Button | 110 × 70 px (about 23 × 15 mm) | a gloved fingertip covers about 15 mm |
-| Gap between buttons | 14 px (3 mm) | stops pressing the neighbour |
-| Numeric entry field | 140 × 56 px | opens the keypad |
-| Value text | 22 px | readable at arm's length |
-| Label text | 18 px | |
-| Status line (`statusText`) | 24 px bold | the most important text on the screen |
+| Button | 130 × 90 px (about 22 × 15 mm) | a gloved fingertip covers about 15 mm |
+| Gap between buttons | 18 px (3 mm) | stops pressing the neighbour |
+| Numeric entry field | 170 × 70 px | opens the keypad |
+| Value text | 26 px | readable at arm's length |
+| Label text | 22 px | |
+| Status line (`statusText`) | 30 px bold | the most important text on the screen |
 
 - One tap does one thing. No swipes, no double taps, no long-press except door jog (hold to move).
 - Keypad popups use Weintek's large numeric keypad, with min/max limits set on the object so a
@@ -83,15 +83,15 @@ Built in the Common Window so it is the same everywhere.
 
 ```
 +--------------------------------------------------------------------------------------+
-| [STATE BANNER: Running]  [MODE: Auto]   Recipe 3: O2 descum   Step 2 of 4   12:41:07  |  header, 0-70
-| statusText: "Etching: 1 min 20 s left in step 2"                                      |  70-110
-| [ALARM BAR: red, newest active alarm text + count, tap -> Alarms]  (hidden if none)   |  110-150
+| [STATE BANNER: Running]  [MODE: Auto]   Recipe 3: O2 descum   Step 2 of 4   12:41:07  |  header, 0-90
+| statusText: "Etching: 1 min 20 s left in step 2"                                      |  90-140
+| [ALARM BAR: red, newest active alarm text + count, tap -> Alarms]  (hidden if none)   |  140-190
 +--------------------------------------------------------------------------------------+
 |                                                                                      |
-|                               screen content (150-520)                               |
+|                               screen content (190-700)                               |
 |                                                                                      |
 +--------------------------------------------------------------------------------------+
-|  RUN  | RECIPES | ALARMS | TRENDS | MANUAL | SETUP |  user: Operator [LOGIN] [ABORT] |  footer, 520-600
+|  RUN  | RECIPES | ALARMS | TRENDS | MANUAL | SETUP |  user: Operator [LOGIN] [ABORT] |  footer, 700-800
 +--------------------------------------------------------------------------------------+
 ```
 
@@ -104,7 +104,7 @@ Built in the Common Window so it is the same everywhere.
 | Alarm bar | `Alarm.activeCount`, `Alarm.worstSeverity`, Event Log | shown when count > 0; flashes while any alarm is unacked; tap opens Alarms |
 | Comm warning | heartbeat (section 5) | replaces the status line with "HMI cannot reach the PLC" |
 | Version warning | `Sts.interfaceVersion` | if not 1: full-width red "HMI and PLC versions do not match (PLC v_, HMI v1). Call engineering." |
-| Abort | `Cmd.abort` | red, 110 × 70, on every screen, no confirmation, all users |
+| Abort | `Cmd.abort` | red, 130 × 90, on every screen, no confirmation, all users |
 | Nav buttons | change window | current screen highlighted; buttons above the user's level are greyed with a lock icon |
 
 ---
@@ -310,7 +310,7 @@ Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.c
 
 | # | Item | Needs | Status |
 |---|---|---|---|
-| 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. GVL_HMI v1 has 13 such members (`driver_check.md`), including every gas array and `Recipe.edit.steps[1..10]`. | Confirm with a test import on the laptop; if confirmed, a GVL_HMI v2 | decision for Thomas |
+| 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. GVL_HMI v1 has 13 such members (`driver_check.md`), including every gas array and `Recipe.edit.steps[1..10]`. | Test import 2026-12-08 (EBPro 6.10.02, driver V6.41): the symbol file imports with no errors and arrays of structs are browsable, but every 1-based array shows as 0-based and one longer (`[1..4]` → `REAL[5]`, `steps[1..10]` → `steps[11]`). Whether `[1]` on the HMI reads PLC element 1 needs a live read test against the soft PLC (test project in `ClassOne\HMI_driver_test`, test pattern program ready). | waiting for live test |
 | 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` (Logic PR 3), generated from Alarms_PRG; ranges 0-19 machine, 20-39 vacuum, 40-59 gas/pressure, 60-79 microwave, 80-99 door, 100-119 recipe/tests | coming in PR 3; Event Log will be generated from it |
 | 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/start_blockers.md` with the unit state machine (Logic PR 2) | coming |
 | 4 | Analog scaling screen has no tags in GVL_HMI v1. Either add them in v2 or keep scaling in CODESYS only. | Thomas | open |
