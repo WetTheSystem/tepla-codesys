@@ -1,0 +1,423 @@
+===== aiC_fxn
+   // handle pb for auto mode
+   contact aiC.pb_auto
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable aiC.mode
+   coil(reset) aiC.pb_auto
+   // handle pb for manual mode if manual permissive is allowed
+   contact aiC.manual_perm
+   contact aiC.pb_manual
+   inVariable INT#2
+   BLOCK MOVE 
+   outVariable aiC.mode
+   coil(reset) aiC.pb_manual
+   // if manual permissive is removed put back to auto mode
+   contact/ aiC.manual_perm
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable aiC.mode
+   // convert input value to a real
+   inVariable in
+   BLOCK TO_REAL 
+   outVariable in_real
+   // if auto use 'in', if manual use .value_force then if not in default mode use scaling_fxn to scale analog output, bound it by the limits
+   inVariable aiC.mode
+   inVariable INT#0
+   BLOCK NE 
+   inVariable in_real
+   inVariable aiC.raw_max
+   inVariable aiC.raw_min
+   inVariable aiC.scaled_max
+   inVariable aiC.scaled_min
+   inVariable aiC.scaled_offset
+   inVariable aiC.scaled_factor
+   inVariable aiC.noise_floor
+   BLOCK scaling_fxn scaling_fxn01
+   inVariable aiC.mode
+   inVariable INT#1
+   BLOCK EQ 
+   inVariable aiC.value_min
+   inVariable aiC.scaled_out
+   inVariable aiC.value_max
+   BLOCK LIMIT 
+   inVariable aiC.mode
+   inVariable INT#2
+   BLOCK EQ 
+   inVariable aiC.value_min
+   inVariable aiC.value_force
+   inVariable aiC.value_max
+   BLOCK LIMIT 
+   // unlatch sfs after first scan
+   coil(reset) scan_first_scan
+===== aoC_fxn
+   // reset a potential hanging .VALUE on startup
+   contact scan_first_scan
+   inVariable REAL#0.0
+   BLOCK MOVE 
+   outVariable aoc.VALUE
+   // handle pb for auto mode
+   contact aoc.pb_auto
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable aoc.mode
+   coil(reset) aoc.pb_auto
+   // handle pb for manual mode if manual permissive is allowed
+   contact aoc.manual_perm
+   contact aoc.pb_manual
+   inVariable INT#2
+   BLOCK MOVE 
+   outVariable aoc.mode
+   coil(reset) aoc.pb_manual
+   // if manual permissive is removed put back to auto mode
+   contact/ aoc.manual_perm
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable aoc.mode
+   // if auto use .VALUE, if manual use .value_force then if not in default mode use scaling_fxn to scale analog output
+   inVariable aoc.mode
+   inVariable INT#1
+   BLOCK EQ 
+   inVariable aoc.value_min
+   inVariable aoc.VALUE
+   inVariable aoc.value_max
+   BLOCK LIMIT 
+   inVariable aoc.mode
+   inVariable INT#2
+   BLOCK EQ 
+   inVariable aoc.value_min
+   inVariable aoc.value_force
+   inVariable aoc.value_max
+   BLOCK LIMIT 
+   inVariable aoc.mode
+   inVariable INT#0
+   BLOCK NE 
+   inVariable aoc.raw_in
+   inVariable aoc.raw_max
+   inVariable aoc.raw_min
+   inVariable aoc.scaled_max
+   inVariable aoc.scaled_min
+   inVariable aoc.scaled_offset
+   inVariable aoc.scaled_factor
+   inVariable aoc.noise_floor
+   BLOCK scaling_fxn scaling_fxn01
+   // update timer loop
+   contact/ update_output_dn
+   inVariable aoc.update_period
+   BLOCK TON update_output
+   coil update_output_dn
+   // if timer done or timer_period is = 0 then move scaled out to the output of the function
+   contact update_output_dn
+   inVariable aoc.update_period
+   inVariable T#0s
+   BLOCK EQ 
+   inVariable aoc.scaled_out
+   BLOCK TO_DINT 
+   outVariable out
+   // unlatch sfs after first scan
+   coil(reset) scan_first_scan
+===== diC_fxn
+   // handle pb for auto mode
+   contact dic.pb_auto
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable dic.mode
+   coil(reset) dic.pb_auto
+   // handle pb for manual mode if manual permissive is allowed
+   contact dic.manual_perm
+   contact dic.pb_manual
+   inVariable INT#2
+   BLOCK MOVE 
+   outVariable dic.mode
+   coil(reset) dic.pb_manual
+   // if manual permissive is removed put back to auto mode
+   contact/ dic.manual_perm
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable dic.mode
+   // manual enable pb behavior
+   inVariable dic.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact dic.pb_menable
+   contact dic.manual_enable
+   contact/ dic.manual_disable
+   coil dic.manual_enable
+   coil(reset) dic.pb_menable
+   // manual disable pb behavior
+   inVariable dic.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact dic.pb_mdisable
+   contact dic.manual_disable
+   contact/ dic.manual_enable
+   coil dic.manual_disable
+   coil(reset) dic.pb_mdisable
+   // handles auto and manual mode behvaior as long as normally open and normally closed polarity selections
+   inVariable dic.mode
+   inVariable INT#1
+   BLOCK EQ 
+   contact/ dic.polarity
+   contact in
+   contact dic.polarity
+   contact/ in
+   inVariable dic.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact dic.manual_enable
+   coil dic.ACTIVE
+   // 
+   coil(reset) scan_first_scan
+===== doC_fxn
+   // unlatch system request on first scan
+   contact scan_first_scan
+   coil(reset) doc.permissives.0
+   // if .31 override or permissive_mask = permissives and permissives not 0 then forward to system request
+   contact doc.permissives.31
+   inVariable doc.permissives
+   inVariable DWORD#0
+   BLOCK NE 
+   inVariable doc.permissives
+   inVariable doc.permissive_mask
+   BLOCK EQ 
+   coil doc.auto_enable
+   // set digital output to auto
+   contact doc.pb_auto
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable doc.mode
+   coil(reset) doc.pb_auto
+   // set digital output to manual if allowed by manual_perm
+   contact doc.manual_perm
+   contact doc.pb_manual
+   inVariable INT#2
+   BLOCK MOVE 
+   outVariable doc.mode
+   coil(reset) doc.pb_manual
+   // if manual_perm removed while in manual, set back to auto mode
+   contact/ doc.manual_perm
+   inVariable INT#1
+   BLOCK MOVE 
+   outVariable doc.mode
+   // manual enable pb behavior
+   inVariable doc.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact doc.pb_menable
+   contact doc.manual_enable
+   contact/ doc.manual_disable
+   coil doc.manual_enable
+   coil(reset) doc.pb_menable
+   // manual disable pb behavior
+   inVariable doc.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact doc.pb_mdisable
+   contact doc.manual_disable
+   contact/ doc.manual_enable
+   coil doc.manual_disable
+   coil(reset) doc.pb_mdisable
+   // if auto, clear both manual pbs
+   inVariable doc.mode
+   inVariable INT#1
+   BLOCK EQ 
+   coil(reset) doc.pb_menable
+   coil(reset) doc.pb_mdisable
+   // handles final auto and manual mode behavior including checking for manual override. if manual override is not set it will still follow permissive behavior
+if everything is satisified and it has not been set for action needed set the virtual bit ACTIVE true and the hardware bit bit_out true.
+   inVariable doc.mode
+   inVariable INT#1
+   BLOCK EQ 
+   contact doc.auto_enable
+   contact/ doc.action_needed
+   inVariable doc.mode
+   inVariable INT#2
+   BLOCK EQ 
+   contact doc.manual_enable
+   inVariable doc.permissives
+   inVariable DWORD#0
+   BLOCK NE 
+   inVariable doc.permissives
+   inVariable doc.permissive_mask
+   BLOCK EQ 
+   contact doc.manual_override
+   coil doc.ACTIVE
+   coil out
+   // 
+   coil(reset) scan_first_scan
+===== mfC_fxn
+   // calculate each mfc relavent id mask for checking forbidden pairs
+   BLOCK EXECUTE 
+   // mfc specific IO
+   inVariable mfc.enabled
+   BLOCK doC_fxn mfc_enabled
+   inVariable mfc.in_valve
+   BLOCK doC_fxn in_valve
+   outVariable out_in_valve
+   inVariable mfc.out_valve
+   BLOCK doC_fxn out_valve
+   outVariable out_out_valve
+   inVariable mfc.purge_valve
+   BLOCK doC_fxn purge_valve
+   outVariable out_purge_valve
+   inVariable mfc.bypass_valve
+   BLOCK doC_fxn bypass_valve
+   outVariable out_bypass_valve
+   inVariable mfc.setpoint
+   BLOCK aoC_fxn mfc_setpoint
+   inVariable mfc.feedback
+   inVariable in_feedback
+   BLOCK aiC_fxn mfc_feedback
+   // forbbiden pair functionality
+   BLOCK EXECUTE 
+   // 
+   contact/ out_mfc_enabled
+   coil(reset) mfc.in_valve.permissives.0
+   coil(reset) mfc.out_valve.permissives.0
+   inVariable REAL#0
+   BLOCK MOVE 
+   outVariable mfc.setpoint.VALUE
+   // if forbidden pair passes, move on to turning on valves and passing setpoint
+   contact out_mfc_enabled
+   contact/ mfc.purge_needed
+   coil(set) mfc.out_valve.permissives.0
+   coil(set) mfc.in_valve.permissives.0
+   contact mfc.TOXIC
+   coil(set) mfc.purge_needed
+   // calculate top and bottom flow values to check for flow faults
+   BLOCK EXECUTE 
+   // if enabled, but not flowing correctly then show a fault, clear if flow is okay, handle response to flow fault outside of this fxn
+   contact out_mfc_enabled
+   BLOCK EXECUTE 
+   contact/ flow_ok
+   inVariable T#5s
+   BLOCK TON flow_fault_tmr
+   coil(set) mfc.faulted
+   contact flow_ok
+   coil(reset) mfc.faulted
+   // 
+   coil(reset) scan_first_scan
+===== model_PRG
+   // 
+   contact GVL.model.door_switch.present
+   inVariable GVL.model.door_switch
+   inVariable GVL.local_di01_byte1.0
+   BLOCK diC_fxn door_switch_fxn
+   // 
+   contact GVL.model.atm_switch.present
+   inVariable GVL.model.atm_switch
+   inVariable GVL.local_di01_byte1.1
+   BLOCK diC_fxn atm_switch_fxn
+   // 
+   contact GVL.model.ps_enable.present
+   inVariable GVL.model.ps_enable
+   BLOCK doC_fxn ps_enable_fxn
+   coil GVL.local_do01_byte1.0
+   // 
+   contact GVL.model.vac_valve.present
+   inVariable GVL.model.vac_valve
+   BLOCK doC_fxn vac_valve_fxn
+   coil GVL.local_do01_byte1.1
+   // 
+   contact GVL.model.vent_valve.present
+   inVariable GVL.model.vent_valve
+   BLOCK doC_fxn vent_valve_fxn
+   coil GVL.local_do01_byte1.2
+   // 
+   contact GVL.model.door_goopen.present
+   inVariable GVL.model.door_goopen
+   BLOCK doC_fxn door_goopen_fxn
+   coil GVL.local_do01_byte1.3
+   // 
+   contact GVL.model.throttle_enable.present
+   inVariable GVL.model.throttle_enable
+   BLOCK doC_fxn throttle_enable_fxn
+   coil GVL.local_do01_byte1.4
+   // 
+   contact GVL.model.throttle_setpt.present
+   inVariable GVL.model.throttle_setpt
+   BLOCK aoC_fxn throttle_setpt_fxn
+   outVariable GVL.local_ao02_ch1
+   // 
+   contact GVL.model.throttle_pos.present
+   inVariable GVL.model.throttle_pos
+   inVariable GVL.local_ai02_ch1
+   BLOCK aiC_fxn throttle_pos_fxn
+   // 
+   contact GVL.model.mfc01.present
+   inVariable GVL.model.mfc01
+   inVariable GVL.local_ai01_ch1
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc01_fxn
+   // 
+   contact GVL.model.mfc02.present
+   inVariable GVL.model.mfc02
+   inVariable GVL.local_ai01_ch2
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc02_fxn
+   // 
+   contact GVL.model.mfc03.present
+   inVariable GVL.model.mfc03
+   inVariable GVL.local_ai01_ch3
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc03_fxn
+   // 
+   contact GVL.model.mfc04.present
+   inVariable GVL.model.mfc04
+   inVariable GVL.local_ai01_ch4
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc04_fxn
+   // 
+   contact GVL.model.ps_setpt.present
+   inVariable GVL.model.ps_setpt
+   BLOCK aoC_fxn ps_setpt_fxn
+   outVariable GVL.local_ao02_ch2
+   // 
+   contact GVL.model.ps_feedback.present
+   inVariable GVL.model.ps_feedback
+   inVariable GVL.local_ai02_ch2
+   BLOCK aiC_fxn ps_feedback_fxn
+   // 
+   contact GVL.model.press_gauge.present
+   inVariable GVL.model.press_gauge
+   inVariable GVL.local_ai02_ch3
+   BLOCK aiC_fxn press_gauge_fxn
+   // 
+   contact GVL.model.tc_temp.present
+   inVariable GVL.model.tc_temp
+   inVariable GVL.local_ai02_ch4
+   BLOCK aiC_fxn tc_temp_fxn
+   // 
+   contact GVL.model.epd_signal.present
+   inVariable GVL.model.epd_signal
+   inVariable GVL.local_ai03_ch1
+   BLOCK aiC_fxn epd_signal_fxn
+===== monMFC_PRG
+   // Permissive: Only allow MFC flow if pumpdownOK flag is met and maintained
+   contact GVL.pumpdownOK
+   coil GVL.model.mfc01.enabled.permissives.1
+   coil GVL.model.mfc02.enabled.permissives.1
+   coil GVL.model.mfc02.enabled.permissives.1
+   coil GVL.model.mfc04.enabled.permissives.1
+   // Permissive: Only allow MFC flow if vacuum interlock/atmoshpere interlock is satisfied
+   contact/ GVL.model.atm_switch.ACTIVE
+   coil GVL.model.mfc01.enabled.permissives.2
+   coil GVL.model.mfc02.enabled.permissives.2
+   coil GVL.model.mfc02.enabled.permissives.2
+   coil GVL.model.mfc04.enabled.permissives.2
+   // Permissive: Only allow MFC usage during running process
+TODO: If needed remove this permissive flag for the purge gas mfc
+   contact processControl_PRG.processRunning
+   coil GVL.model.mfc01.enabled.permissives.3
+   coil GVL.model.mfc02.enabled.permissives.3
+   coil GVL.model.mfc02.enabled.permissives.3
+   coil GVL.model.mfc04.enabled.permissives.3
+===== scanFirstScan_PRG
+   // 
+   contact/ GVL.scanfirstscan
+   jump
+   // 
+   coil(set) vacuumControl_SFC.SFCReset
+   // 
+   label
+   coil(reset) GVL.scanfirstscan

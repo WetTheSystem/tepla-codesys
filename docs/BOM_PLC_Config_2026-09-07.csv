@@ -1,0 +1,19 @@
+BOM Name: PLC Config Mon Sep 07 2026 15:40:26,,,,
+BOM Note: PRODUCTIVITYCDS PLC configured with PLC configurator on Mon Sep 07 2026 15:40:26,,,,
+,,,,
+Item Code,Qty,Description,Price,Total
+P2-07B,1,"Productivity2000 I/O base, 7-slot, DIN rail or flush mount. Requires P2-01AC, P2-01DCAC or P2-01DC power supply. Holds power supply, CPU and (7) I/O modules.",145,145
+P2-01AC,1,"Productivity2000 AC base power supply, 100-240 VAC/125 VDC nominal input. (1) power supply required per base.",105,105
+P2CDS-622,1,"ProductivityCODESYS CPU, up to 50 MB ladder memory, microSD card slot, (2) Ethernet 10/100Base-T (RJ45), (1) RS-232/RS-485 (RJ12), (1) RS-232/RS-485 (4-pin terminal) and (1) USB C port(s), battery included. Not compatible with Productivity Suite.",534,534
+P2-08AD-2,1,"Productivity2000 analog input module, 8-channel, voltage, 16-bit, external 24 VDC required. Requires P2-RTB or P2-RTB-1 removable terminal block or ZIPLink pre-wired cables.",333,333
+P2-04AD,1,"Productivity2000 analog input module, 4-channel, current/voltage, 16-bit, external 24 VDC required. Requires P2-RTB or P2-RTB-1 removable terminal block or ZIPLink pre-wired cables.",288,288
+P2-08DA-2,1,"Productivity2000 analog output module, 8-channel, voltage, 16-bit, external 24 VDC required. Requires P2-RTB or P2-RTB-1 removable terminal block or ZIPLink pre-wired cables.",365,365
+P2-16NE3,1,"Productivity2000 discrete input module, 16-point, 24 VAC/VDC, sinking/sourcing, 2 isolated common(s), 8 point(s) per common. Requires P2-RTB or P2-RTB-1 removable terminal block or ZIPLink pre-wired cables.",101,101
+P2-32TD2P,1,"Productivity2000 discrete output module, 32-point, 24 VDC, sourcing, 4 common(s), 8 point(s) per common, 0.2A/point, short circuit and overload protection. Requires ZIPLink connector modules and pre-wired cables.",148,148
+P2-FILL,2,Productivity2000 filler module.,16.5,33
+ZL-RTB20-1,4,"ZIPLink reduced-width feedthrough module, 24-pole, DIN rail mount.",47,188
+ZL-P2-CBL18,4,"ZIPLink PLC I/O cable, 18-position terminal block to 24-pin connector, 1.6ft/0.5m cable length. For use with Productivity2000 modules.",38.5,154
+ZL-RTB40-1,1,"ZIPLink reduced-width feedthrough module, 48-pole, DIN rail mount.",80,80
+ZL-CBL40,1,"ZIPLink PLC I/O cable, 40-pin connector to 40-pin connector, 1.6ft/0.5m cable length. For use with Productivity series high-density modules.",38,38
+USB-CBL-AC6,1,"AutomationDirect programming cable, USB A to USB C, 6ft cable length. For use with P2-622 CPU and MOSAIC-M1S-USBC.",8,8
+MICSD-16G,1,"AutomationDirect standard memory card, 16 GB microSD. For use with all products with microSD memory card slot.",18.5,18.5

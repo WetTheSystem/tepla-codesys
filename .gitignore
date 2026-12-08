@@ -1,0 +1,13 @@
+*.project
+*.project.bak
+*.opt
+*.precompilecache
+*.compileinfo
+*.bootinfo
+*.bootinfo_guids
+*.~u
+*.ACD
+*.mer
+*.emtp.bak
+*.cmtp.bak
+__pycache__/

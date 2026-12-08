@@ -1,0 +1,216 @@
+TYPE aiC
+  Name : STRING(None)
+  fxn : aiC_fxn
+  wire_num : STRING(None)
+  present : BOOL
+  VALUE : REAL
+  value_min : REAL
+  value_max : REAL
+  value_force : REAL
+  nonlinear : BOOL
+  raw_in : REAL
+  raw_min : REAL
+  raw_max : REAL
+  scaled_out : REAL
+  scaled_min : REAL
+  scaled_max : REAL
+  scaled_factor : REAL
+  scaled_offset : REAL
+  noise_floor : REAL
+  update_freq : DINT
+  variance_buff : REAL
+  manual_perm : BOOL
+  mode : INT  // 0:default 1:auto 2:man
+  pb_auto : BOOL
+  pb_manual : BOOL
+  lolo_level : REAL
+  lo_level : REAL
+  hihi_level : REAL
+  hi_level : REAL
+  lolo_alarm : BOOL
+  lo_alarm : BOOL
+  hihi_alarm : BOOL
+  hi_alarm : BOOL
+TYPE aoC
+  Name : STRING(None)
+  fxn : aoC_fxn
+  wire_num : STRING(None)
+  present : BOOL
+  VALUE : REAL
+  value_min : REAL
+  value_max : REAL
+  value_force : REAL
+  raw_in : REAL
+  raw_min : REAL
+  raw_max : REAL
+  scaled_out : REAL
+  scaled_min : REAL
+  scaled_max : REAL
+  scaled_factor : REAL
+  scaled_offset : REAL
+  noise_floor : REAL
+  update_period : TIME
+  manual_perm : BOOL
+  mode : INT  // 0:default 1:auto 2:man
+  pb_auto : BOOL
+  pb_manual : BOOL
+TYPE diC
+  Name : STRING(None)
+  fxn : diC_fxn
+  wire_num : STRING(None)
+  present : BOOL
+  ACTIVE : BOOL
+  polarity : BOOL  // 0:NO 1:NC
+  debounce_ms : DINT
+  auto_enable : BOOL
+  manual_perm : BOOL
+  manual_override : BOOL
+  manual_enable : BOOL
+  manual_disable : BOOL
+  action_needed : BOOL
+  mode : INT  // 0:default 1:auto 2:man
+  pb_auto : BOOL
+  pb_manual : BOOL
+  pb_menable : BOOL
+  pb_mdisable : BOOL
+  pb_cyclesreset : BOOL
+  cycles : DINT
+  hi_cycles : DINT
+  hihi_cycles : DINT
+TYPE doC
+  Name : STRING(None)
+  fxn : doC_fxn
+  wire_num : STRING(None)
+  present : BOOL
+  ACTIVE : BOOL
+  permissives : DWORD
+  permissive_mask : DWORD
+  auto_enable : BOOL
+  manual_perm : BOOL
+  manual_override : BOOL
+  manual_enable : BOOL
+  manual_disable : BOOL
+  action_needed : BOOL
+  mode : INT  // 0:default 1:auto 2:man
+  pb_auto : BOOL
+  pb_manual : BOOL
+  pb_menable : BOOL
+  pb_mdisable : BOOL
+  pb_cyclesreset : BOOL
+  cycles : DINT
+  hi_cycles : DINT
+  hihi_cycles : DINT
+TYPE mfC
+  Name : STRING(None)
+  fxn : mfC_fxn
+  present : BOOL
+  full_name : STRING(None)
+  id : USINT
+  id_mask : DWORD  // calculated automatically
+  forbidden_mask : DWORD
+  pair_conflict : BOOL
+  TOXIC : BOOL
+  purge_needed : BOOL
+  enabled : doC  // virtual digital out Control (doC)
+
+permissive mask should always be greater than 1
+.0:system request,.1:vacuum interlock,.2:vacuum/atm swtich,.3:process running
+.3 and higher bits are discretionary
+  allowed_variance : REAL
+  fault_timeout : DINT
+  faulted : BOOL
+  setpoint : aoC
+  feedback : aiC
+  in_valve : doC
+  out_valve : doC
+  bypass_valve : doC
+  purge_valve : doC
+TYPE model
+  ps_enable : doC
+  vac_valve : doC
+  vent_valve : doC
+  door_goopen : doC
+  throttle_enable : doC
+  throttle_setpt : aoC
+  throttle_pos : aiC
+  door_switch : diC
+  atm_switch : diC
+  mfc01 : mfC
+  mfc02 : mfC
+  mfc03 : mfC
+  mfc04 : mfC
+  ps_setpt : aoC
+  ps_feedback : aiC
+  press_gauge : aiC
+  tc_temp : aiC
+  epd_signal : aiC
+TYPE Recipe
+  name : STRING(None)
+  author : STRING(None)
+  created : DATE
+  changed : DATE
+  steps : ARRAY[0..10] OF RecipeStepParameters
+TYPE RecipeStepParameters
+  ACTIVE : BOOL
+  dwell_t : TIME
+  mfc01_sp : REAL  // gas controls
+  mfc02_sp : REAL
+  mfc03_sp : REAL
+  mfc04_sp : REAL
+  press_enabled : BOOL  // pressure controls
+  press_sp : REAL
+  press_var : REAL
+  press_var_delay : TIME
+  power_enabled : BOOL  // power controls
+  power_sp : REAL
+  power_var : REAL
+  power_var_delay : TIME
+  epd_mode : INT  // epd controls
+GVL GVL
+  MFCS_ACTIVE : DWORD
+  message_vacuumControl : STRING(None)
+  pumpdownOK : BOOL
+  ventOK : BOOL
+  scanfirstscan : BOOL := TRUE
+  button_resetSFCs : BOOL
+  model : model
+  button_startProcess : BOOL
+  button_stopProcess : BOOL
+  button_startPumpdown : BOOL
+  button_startVent : BOOL
+  button_skipStep : BOOL
+  button_pressOK : BOOL
+  setting_crossoverPressure : REAL
+  setting_basePressure : REAL
+  setting_interlockPressure : REAL
+  setting_overventTime : TIME
+  blank_recipe : Recipe  // complete blank recipe uses for clearing out possible hanging values
+  blank_step : RecipeStepParameters
+  default_recipes : ARRAY[0..4] OF Recipe  // array of default recipes i.e. clean, standard, and validation
+  loadedRecipe : Recipe
+  local_ai03_ch4 : DINT
+  local_ai03_ch3 : DINT
+  local_ai03_ch2 : DINT
+  local_ai03_ch1 : DINT
+  local_ai02_ch4 : DINT
+  local_ai02_ch3 : DINT
+  local_ai02_ch2 : DINT
+  local_ai02_ch1 : DINT
+  local_ai01_ch4 : DINT
+  local_ai01_ch3 : DINT
+  local_ai01_ch2 : DINT
+  local_ai01_ch1 : DINT
+  local_ao02_ch4 : DINT
+  local_ao02_ch3 : DINT
+  local_ao02_ch2 : DINT
+  local_ao02_ch1 : DINT
+  local_ao01_ch4 : DINT
+  local_ao01_ch3 : DINT
+  local_ao01_ch2 : DINT
+  local_ao01_ch1 : DINT
+  local_do01_byte4 : BYTE
+  local_do01_byte3 : BYTE
+  local_do01_byte2 : BYTE
+  local_do01_byte1 : BYTE
+  local_di01_byte2 : BYTE
+  local_di01_byte1 : BYTE

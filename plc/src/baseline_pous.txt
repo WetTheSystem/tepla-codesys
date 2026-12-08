@@ -1,0 +1,383 @@
+========== scaling_fxn functionBlock
+  outputVars out:REAL
+  inputVars in:REAL, inRawMax:REAL, inRawMin:REAL, inScaledMax:REAL, inScaledMin:REAL, offset:REAL, factor:REAL, noiseLevel:REAL
+  localVars tempOut:REAL
+// TODO: add support for inverse scaling, for now min must be less than max.
+
+// if valid values are set AND 'in' is higher than the noiseLevel then process scaled value
+IF (inRawMin < inRawMax) AND (in > noiseLevel) THEN
+	IF (inScaledMin < inScaledMax) THEN
+		tempOut := (inScaledMax-inScaledMin)/(inRawMax-inRawMin) * in;
+	ELSE
+		out := 0;
+	END_IF;
+ELSE
+	out := 0;	
+END_IF;
+
+// if factor is set to a non-Zero number
+IF (factor > 0) THEN
+	tempOut := factor * tempOut;
+END_IF;
+
+out := tempOut + offset;
+========== aiC_fxn functionBlock
+  localVars scan_first_scan:BOOL, scaling_fxn01:scaling_fxn, in_real:REAL
+  inOutVars aiC:aiC
+  inputVars in:DINT
+========== aoC_fxn functionBlock
+  localVars scan_first_scan:BOOL, scaling_fxn01:scaling_fxn, update_output_dn:BOOL, update_output:TON
+  inOutVars aoc:aoC
+  outputVars out:DINT
+========== diC_fxn functionBlock
+  inOutVars dic:diC
+  localVars scan_first_scan:BOOL
+  inputVars in:BOOL
+========== doC_fxn functionBlock
+  outputVars out:BOOL
+  inOutVars doc:doC
+  localVars scan_first_scan:BOOL
+========== mfC_fxn functionBlock
+  inOutVars mfc:mfC
+  localVars in_valve:doC_fxn, out_valve:doC_fxn, purge_valve:doC_fxn, bypass_valve:doC_fxn, mfc_feedback:aiC_fxn, mfc_setpoint:aoC_fxn, flow_ok:BOOL, flow_fault_tmr:TON, scan_first_scan:BOOL, out_mfc_enabled:BOOL, mfc_enabled:doC_fxn, mfc_request_latched:BOOL, newVar:BOOL, mfc_requested:BOOL
+  inputVars in_feedback:DINT
+  outputVars out_setpoint:DINT, out_in_valve:BOOL, out_out_valve:BOOL, out_bypass_valve:BOOL, out_purge_valve:BOOL
+  inOutVars mfcs_active:DWORD
+  localVars low_limit:REAL, high_limit:REAL
+========== model_PRG program
+  localVars door_switch_fxn:diC_fxn, atm_switch_fxn:diC_fxn, ps_enable_fxn:doC_fxn, vac_valve_fxn:doC_fxn, vent_valve_fxn:doC_fxn, door_goopen_fxn:doC_fxn, throttle_enable_fxn:doC_fxn, throttle_setpt_fxn:aoC_fxn, throttle_pos_fxn:aiC_fxn, mfc01_fxn:mfC_fxn, mfc02_fxn:mfC_fxn, mfc03_fxn:mfC_fxn, mfc04_fxn:mfC_fxn, ps_setpt_fxn:aoC_fxn, ps_feedback_fxn:aiC_fxn, press_gauge_fxn:aiC_fxn, tc_temp_fxn:aiC_fxn, epd_signal_fxn:aiC_fxn
+========== monMFC_PRG program
+========== processControl_PRG program
+  localVars runningStep:RecipeStepParameters, runningRecipe:Recipe, stepIndex:INT, ps_high_limit:REAL, ps_low_limit:REAL, ps_var:REAL
+  outputVars processRunning:BOOL
+// _SFC acts as a logical flow state machine,
+// _PRG holds actions that run during each step.
+// _PRG should be called first, then _SFC.+
+
+// this button performs a global Stop command by setting the recipe to done and simulating a button_skipStep
+IF GVL.button_stopProcess THEN
+	processControl_SFC.recipeDONE := TRUE;
+	GVL.button_skipStep := TRUE;
+	GVL.button_stopProcess := FALSE;
+END_IF
+
+// TODO: add global checks for mfc faults, ps power output faults, vacuum faults, etc
+
+// Step 0: InitProcessControl
+IF processControl_SFC.InitProcessControl.x THEN
+	
+	/// RESET all transition and status bits
+	processRunning := FALSE;
+	processControl_SFC.powerOK := FALSE;
+	processControl_SFC.gasOK := FALSE;
+	processControl_SFC.pressOK := FALSE;
+	processControl_SFC.dwellDONE := FALSE;
+	GVL.button_skipStep := FALSE;
+	/// RESET all IO controls here
+	GVL.model.ps_setpt.VALUE := 0;
+	GVL.model.ps_enable.permissives.0 := FALSE;
+	GVL.model.mfc01.setpoint.VALUE := 0;
+	GVL.model.mfc02.setpoint.VALUE := 0;
+	GVL.model.mfc03.setpoint.VALUE := 0;
+	GVL.model.mfc04.setpoint.VALUE := 0;
+
+	IF GVL.button_StartProcess THEN
+		processControl_SFC.start_processControl := TRUE;
+		stepIndex := 1;
+		GVL.button_StartProcess := FALSE;
+	END_IF
+END_IF
+
+// Step 1: DefaultProcessValues and set processRunning
+IF processControl_SFC.DefaultProcessValues.x THEN
+	// handle anything that should be defaulted or zeroed out at start of Recipe for safety and consistency here.
+	runningStep := GVL.blank_step;
+	
+	// map recipe to a holder so it cannot be changed mid process
+	runningRecipe := GVL.loadedRecipe;
+	stepIndex := 1;
+	
+	processRunning := TRUE;
+END_IF
+
+// Step 2: MapProcessValues
+IF processControl_SFC.MapProcessValues.x THEN
+	runningStep := GVL.loadedRecipe.steps[stepIndex];
+END_IF
+
+// Step 3: CheckVacuumStatus, transition on pumpdownOK
+IF processControl_SFC.CheckVacuumStatus.x THEN
+	
+	// If system is not pumped down then automatically attempt to pump down
+	IF NOT GVL.pumpdownOK THEN
+		vacuumControl_SFC.start_vacuumControl := TRUE;
+	END_IF
+	
+	//TODO: Add behavior for if GVL.pumpdownOK is never met
+	
+END_IF
+
+// Step 4: StabilizeGasFlows, transition on gasOK and pressOK
+IF processControl_SFC.StabilizeGasFlows.x THEN
+	
+	/// RESET pumpdownOK
+	GVL.pumpdownOK := FALSE;
+
+	/// Pass flow setpoint from recipe running step
+	GVL.model.mfc01.setpoint.VALUE := runningStep.mfc01_sp;
+	GVL.model.mfc02.setpoint.VALUE := runningStep.mfc02_sp;
+	GVL.model.mfc03.setpoint.VALUE := runningStep.mfc03_sp;
+	GVL.model.mfc04.setpoint.VALUE := runningStep.mfc04_sp;
+	
+	
+	/// control MFC enabled based on flow greater than 0 
+	IF GVL.model.mfc01.setpoint.VALUE > 0 THEN
+		GVL.model.mfc01.enabled.permissives.0 := TRUE; //system request if setpoint > 0
+	ELSE
+		GVL.model.mfc01.enabled.permissives.0 := FALSE; //explicitly clear if hung on from previous interaction
+	END_IF
+	
+	IF GVL.model.mfc02.setpoint.VALUE > 0 THEN
+		GVL.model.mfc02.enabled.permissives.0 := TRUE;
+	ELSE
+		GVL.model.mfc02.enabled.permissives.0 := FALSE;
+	END_IF
+	
+	IF GVL.model.mfc03.setpoint.VALUE > 0 THEN
+		GVL.model.mfc03.enabled.permissives.0 := TRUE;
+	ELSE
+		GVL.model.mfc03.enabled.permissives.0 := FALSE;
+	END_IF
+	
+	IF GVL.model.mfc04.setpoint.VALUE > 0 THEN
+		GVL.model.mfc04.enabled.permissives.0 := TRUE;
+	ELSE
+		GVL.model.mfc04.enabled.permissives.0 := FALSE;
+	END_IF
+	
+	/// check for flow faulted after ten seconds
+	IF processControl_SFC.StabilizeGasFlows.t > T#10S THEN
+		IF NOT (GVL.model.mfc01.faulted OR GVL.model.mfc02.faulted OR GVL.model.mfc03.faulted OR GVL.model.mfc04.faulted) THEN
+			processControl_SFC.gasOK := TRUE;
+		END_IF
+	END_IF
+	
+	// TODO add throttle/pressure control calls here. For now, wait for user button. 
+	IF GVL.button_pressOK THEN
+		processControl_SFC.pressOK := TRUE;
+		GVL.button_pressOK := FALSE;
+	END_IF
+	
+END_IF
+
+// Step 5: StabilizePower
+IF processControl_SFC.StabilizePower.x THEN
+	GVL.model.ps_setpt.VALUE := runningStep.power_sp;
+	GVL.model.ps_enable.permissives.0 := runningStep.power_enabled;
+	
+	ps_var := runningStep.power_sp * runningStep.power_var;
+	ps_high_limit := runningStep.power_sp + ps_var;
+	ps_low_limit := runningStep.power_sp - ps_var;
+	
+	// Check for power stable after 10 seconds
+	IF processControl_SFC.StabilizePower.t > T#10S THEN
+		IF (GVL.model.ps_feedback.VALUE < ps_low_limit) OR (GVL.model.ps_feedback.VALUE > ps_high_limit) THEN
+			processControl_SFC.powerOK := TRUE;
+		END_IF
+	END_IF
+END_IF
+
+// Step 6: DwellProcess, transition when step time met
+IF processControl_SFC.DwellProcess.x THEN
+	IF processControl_SFC.DwellProcess.t > runningStep.dwell_t THEN
+		processControl_SFC.dwellDONE := TRUE;		
+	END_IF
+END_IF
+
+// Step 7: PostDwell, transitions when pumpdownOK and time > 10 seconds
+IF processControl_SFC.PostDwell.x THEN
+	
+	/// RESET dwell bit
+	processControl_SFC.dwellDONE := FALSE;
+	
+	/// RESET all recipe values
+	GVL.model.ps_setpt.VALUE := 0;
+	GVL.model.ps_enable.permissives.0 := FALSE;
+	GVL.model.mfc01.setpoint.VALUE := 0;
+	GVL.model.mfc02.setpoint.VALUE := 0;
+	GVL.model.mfc03.setpoint.VALUE := 0;
+	GVL.model.mfc04.setpoint.VALUE := 0;
+	
+	// Trigger default pumpdown behavior regardless of pumpdownOK flag to return tool to safe interim state
+	vacuumControl_SFC.start_vacuumControl := TRUE;	
+		
+END_IF
+
+// Step 8: IncrementOrEnd
+IF processControl_SFC.IncrementOrEnd.x THEN
+	IF NOT processControl_SFC.recipeDONE THEN
+		stepIndex := stepIndex + 1;	
+	END_IF
+	
+	// If next step is enabled then run it
+	IF runningRecipe.steps[stepIndex].ACTIVE THEN
+		processControl_SFC.recipeNEXT := TRUE;
+	ELSE
+		processControl_SFC.recipeDONE := TRUE;
+	END_IF
+END_IF
+========== processControl_SFC program
+  inputVars start_processControl:BOOL, pressOK:BOOL, gasOK:BOOL, powerOK:BOOL, dwellDONE:BOOL, recipeDONE:BOOL, recipeNEXT:BOOL, SFCReset:BOOL, SFCInit:BOOL
+  [step] 0 InitProcessControl  
+  [transition] 2  cond=  
+  [step] 3 DefaultProcessValues  
+  [selectionDivergence] 4   
+  [transition] 6  cond=  
+  [transition] 8  cond=  
+  [jumpStep] 9   PostDwell
+  [selectionConvergence] 10   
+  [step] 11 MapProcessValues  
+  [selectionDivergence] 12   
+  [transition] 14  cond=  
+  [transition] 16  cond=  
+  [jumpStep] 17   PostDwell
+  [selectionConvergence] 18   
+  [step] 19 CheckVacuumStatus  
+  [selectionDivergence] 20   
+  [transition] 22  cond=  
+  [transition] 24  cond=  
+  [jumpStep] 25   PostDwell
+  [selectionConvergence] 26   
+  [step] 27 StabilizeGasFlows  
+  [selectionDivergence] 28   
+  [transition] 30  cond=  
+  [transition] 32  cond=  
+  [jumpStep] 33   PostDwell
+  [selectionConvergence] 34   
+  [step] 35 StabilizePower  
+  [selectionDivergence] 36   
+  [transition] 38  cond=  
+  [transition] 40  cond=  
+  [jumpStep] 41   PostDwell
+  [selectionConvergence] 42   
+  [step] 43 DwellProcess  
+  [transition] 45  cond=  
+  [step] 46 PostDwell  
+  [transition] 48  cond=  
+  [step] 49 IncrementOrEnd  
+  [selectionDivergence] 50   
+  [transition] 52  cond=  
+  [transition] 54  cond=  
+  [jumpStep] 55   MapProcessValues
+  [selectionConvergence] 56   
+  [jumpStep] 57   InitProcessControl
+========== scanFirstScan_PRG program
+========== vacuumControl_PRG program
+// _SFC acts as a logical flow state machine,
+// _PRG holds actions that run during each step.
+// _PRG should be called first, then _SFC.+
+
+// If pressure ever goes above a safe value or atmosphere switch is active disqualify pumpdownOK
+IF (GVL.model.press_gauge.VALUE > GVL.setting_interlockPressure) OR GVL.model.atm_switch.ACTIVE THEN
+	GVL.pumpdownOK := FALSE;
+END_IF
+
+// Init
+IF vacuumControl_SFC.InitVacuumControl.x THEN
+	vacuumControl_SFC.SFCReset := FALSE;
+	vacuumControl_SFC.SFCInit := FALSE;
+END_IF
+
+// Step 0: idleVacuumControl
+IF vacuumControl_SFC.idleVacuumControl.x THEN
+	GVL.message_vacuumControl := 'Vacuum control idle.';
+	
+	IF GVL.button_startPumpdown THEN
+		vacuumControl_SFC.vacuumPurpose := 1;
+		vacuumControl_SFC.start_VacuumControl := TRUE;	
+	ELSIF GVL.button_startVent THEN
+		vacuumControl_SFC.vacuumPurpose := 2;
+		vacuumControl_SFC.start_VacuumControl := TRUE;
+	ELSE
+		vacuumControl_SFC.vacuumPurpose := 0;
+		vacuumControl_SFC.start_VacuumControl := FALSE;
+	END_IF
+	
+END_IF
+
+// Step 1: checkVacuumPurpose and deviate path A (pumpdown) or path B (vent), reset pumpdownOK to FALSE
+IF vacuumControl_SFC.checkVacuumPurpose.x THEN
+	GVL.message_vacuumControl := 'Checking vacuum purpose.';
+	
+	GVL.button_startPumpdown := FALSE;
+	GVL.button_startVent := FALSE;
+	
+	GVL.pumpdownOK := FALSE;
+	GVL.ventOK	:= FALSE;
+	vacuumControl_SFC.start_vacuumControl := FALSE;
+	
+END_IF
+
+// Step A1: waitDoorClosed switch met to proceed
+IF vacuumControl_SFC.waitDoorClosed.x THEN
+	GVL.message_vacuumControl := 'Close door to start pumpdown';
+END_IF
+
+// Step A2: checkCrossover to make sure vacuum seal met and pump ok
+IF vacuumControl_SFC.checkCrossover.x THEN
+	GVL.message_vacuumControl := 'Roughing chamber...';
+END_IF
+
+// Step A3: waitForBasePressure before setting pumpdown ok bit
+IF vacuumControl_SFC.waitForBasePressure.x THEN
+	GVL.message_vacuumControl := 'Pumping to base pressure...';
+	
+	IF GVL.model.press_gauge.VALUE < GVL.setting_basePressure THEN
+		GVL.message_vacuumControl := 'Pumpdown complete.';
+		GVL.pumpdownOK := TRUE;
+	END_IF
+END_IF
+
+// Step B1: waitVacValveClosed
+IF vacuumControl_SFC.waitVacValveClosed.x THEN
+	GVL.message_vacuumControl := 'Waiting for vacuum valve to close.';
+END_IF
+
+// Step B2: waitForAtmosphere
+IF vacuumControl_SFC.waitForAtmosphere.x THEN
+	GVL.message_vacuumControl := 'Venting chamber...';
+END_IF
+
+// Step B3: waitForOverVent
+IF vacuumControl_SFC.waitForOvervent.x THEN
+	GVL.message_vacuumControl := 'Overventing chamber...';
+	
+	IF vacuumControl_SFC.waitForOvervent.t > GVL.setting_overventTime OR NOT GVL.model.door_switch.ACTIVE THEN
+		GVL.message_vacuumControl := 'Vent complete.';
+		GVL.ventOK := TRUE;
+	END_IF
+END_IF
+========== vacuumControl_SFC program
+  inputVars start_vacuumControl:BOOL, vacuumPurpose:INT, SFCReset:BOOL, SFCInit:BOOL
+  [step] 0 initVacuumControl  
+  [transition] 2  cond=  
+  [step] 3 idleVacuumControl  
+  [transition] 5  cond=  
+  [step] 6 checkVacuumPurpose  
+  [selectionDivergence] 7   
+  [transition] 9  cond=  
+  [step] 10 waitDoorClosed  
+  [transition] 12  cond=  
+  [step] 13 checkCrossover  
+  [transition] 15  cond=  
+  [step] 16 waitForBasePressure  
+  [transition] 18  cond=  
+  [transition] 20  cond=  
+  [step] 21 waitVacValveClosed  
+  [transition] 23  cond=  
+  [step] 24 waitForAtmosphere  
+  [transition] 26  cond=  
+  [step] 27 waitForOvervent  
+  [transition] 29  cond=  
+  [selectionConvergence] 30   
+  [jumpStep] 31   idleVacuumControl
