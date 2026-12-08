@@ -9,6 +9,12 @@ Supported subset:
   - VAR_GLOBAL [CONSTANT | PERSISTENT RETAIN | RETAIN] ... END_VAR followed by `// object: NAME`
   - members `name : TYPE [:= init];  // comment` where TYPE is elementary, STRING(n),
     ARRAY[a..b] OF T (one dimension) or a derived type name
+  - FUNCTION_BLOCK / PROGRAM / FUNCTION name [: RETURN_TYPE] with VAR_INPUT, VAR_OUTPUT,
+    VAR_IN_OUT, VAR, VAR_TEMP sections (optionally CONSTANT) and an ST body
+
+Objects from each input file go in a sub-folder named after the file (leading digits and
+underscores dropped), e.g. 30_alarms.st -> FOLDER_NAME/alarms. Block comments (* *) are
+stripped, so use // comments in bodies.
 
 Usage: st2plcopen.py OUT.xml FOLDER_NAME IN1.st [IN2.st ...]
 """
@@ -126,10 +132,8 @@ def add_data(attrs, oid, ind):
     return x + f'{pad}</addData>\n'
 
 
-def main():
-    out, folder, files = sys.argv[1], sys.argv[2], sys.argv[3:]
-    text = '\n'.join(strip_block_comments(open(f, encoding='utf-8').read()) for f in files)
-    dtypes, gvls, objects = [], [], []
+def parse_types_and_gvls(text, dtypes, gvls):
+    objects = []
     pattern = re.compile(
         r'((?:\{attribute[^}]*\}\s*)*)'
         r'(TYPE\s+(\w+)\s*:\s*(.*?)END_TYPE'
@@ -169,7 +173,66 @@ def main():
             vs = ''.join(var_xml(n, t, i, d, 8) for n, t, i, d in parse_members(body))
             gvls.append(f'      <globalVars name={quoteattr(name)}{flags}>\n{vs}{add_data(attrs, oid, 8)}'
                         f'      </globalVars>\n')
-    objs = ''.join(f'          <Object Name={quoteattr(n)} ObjectId="{o}" />\n' for n, o in objects)
+    return objects
+
+
+POU = re.compile(
+    r'((?:\{attribute[^}]*\}\s*)*)'
+    r'\b(FUNCTION_BLOCK|PROGRAM|FUNCTION)\s+(\w+)\s*(?::\s*(\w+))?(.*?)\bEND_\2\b', re.S)
+VARSEC = re.compile(r'^\s*(VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|VAR_TEMP|VAR)\b([^\n]*)\n(.*?)^\s*END_VAR[^\n]*\n?',
+                    re.S | re.M)
+SECTION_TAG = {'VAR_INPUT': 'inputVars', 'VAR_OUTPUT': 'outputVars', 'VAR_IN_OUT': 'inOutVars',
+               'VAR': 'localVars', 'VAR_TEMP': 'tempVars'}
+POU_TYPE = {'FUNCTION_BLOCK': 'functionBlock', 'PROGRAM': 'program', 'FUNCTION': 'function'}
+
+
+def pou_xml(m):
+    attrs, kind, name, ret, inner = parse_attrs(m.group(1)), m.group(2), m.group(3), m.group(4), m.group(5)
+    oid = uuid.uuid5(NS_UUID, 'pou:' + name)
+    iface = '' if not ret else f'          <returnType>\n{type_xml(ret, 12)}          </returnType>\n'
+    pos = 0
+    while True:
+        v = VARSEC.match(inner, pos)
+        if not v:
+            # allow blank lines and // comments between sections
+            gap = re.match(r'(?:[ \t]*(?://[^\n]*)?\n)+', inner[pos:])
+            if gap and VARSEC.match(inner, pos + gap.end()):
+                pos += gap.end()
+                continue
+            break
+        tag = SECTION_TAG[v.group(1).upper()]
+        const = ' constant="true"' if 'CONSTANT' in v.group(2).upper() else ''
+        vs = ''.join(var_xml(n, t, i, d, 12) for n, t, i, d in parse_members(v.group(3)))
+        iface += f'          <{tag}{const}>\n{vs}          </{tag}>\n'
+        pos = v.end()
+    body = inner[pos:].strip('\n')
+    return name, oid, (
+        f'      <pou name={quoteattr(name)} pouType="{POU_TYPE[kind]}">\n'
+        f'        <interface>\n{iface}        </interface>\n'
+        f'        <body>\n          <ST>\n            <xhtml xmlns="http://www.w3.org/1999/xhtml">{escape(body)}</xhtml>\n'
+        f'          </ST>\n        </body>\n{add_data(attrs, oid, 8)}      </pou>\n')
+
+
+def folder_xml(name, children, ind):
+    pad = ' ' * ind
+    return f'{pad}<Folder Name={quoteattr(name)}>\n{children}{pad}</Folder>\n'
+
+
+def main():
+    out, folder, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+    dtypes, gvls, pous, subfolders = [], [], [], ''
+    for f in files:
+        text = strip_block_comments(open(f, encoding='utf-8').read())
+        objects = []
+        for m in POU.finditer(text):
+            name, oid, x = pou_xml(m)
+            pous.append(x)
+            objects.append((name, oid))
+        text = POU.sub('', text)
+        objects += parse_types_and_gvls(text, dtypes, gvls)
+        objs = ''.join(f'            <Object Name={quoteattr(n)} ObjectId="{o}" />\n' for n, o in objects)
+        sub = re.sub(r'^[\d_]+', '', f.rsplit('/', 1)[-1].rsplit('.', 1)[0])
+        subfolders += folder_xml(sub, objs, 10) if len(files) > 1 else objs
     xml = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<project xmlns="http://www.plcopen.org/xml/tc6_0200">\n'
@@ -178,17 +241,17 @@ def main():
         f'  <contentHeader name={quoteattr(folder)}>\n'
         '    <coordinateInfo>\n      <fbd><scaling x="1" y="1" /></fbd>\n      <ld><scaling x="1" y="1" /></ld>\n'
         '      <sfc><scaling x="1" y="1" /></sfc>\n    </coordinateInfo>\n  </contentHeader>\n'
-        f'  <types>\n    <dataTypes>\n{"".join(dtypes)}    </dataTypes>\n    <pous />\n  </types>\n'
+        f'  <types>\n    <dataTypes>\n{"".join(dtypes)}    </dataTypes>\n    <pous>\n{"".join(pous)}    </pous>\n  </types>\n'
         '  <instances>\n    <configurations />\n  </instances>\n'
         '  <addData>\n'
         # the TC6 <data> element holds exactly one child, so each GVL gets its own wrapper
         + ''.join('    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">\n'
                   f'{g}    </data>\n' for g in gvls) +
         '    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">\n'
-        f'      <ProjectStructure>\n        <Folder Name={quoteattr(folder)}>\n{objs}        </Folder>\n'
+        f'      <ProjectStructure>\n        <Folder Name={quoteattr(folder)}>\n{subfolders}        </Folder>\n'
         '      </ProjectStructure>\n    </data>\n  </addData>\n</project>\n')
     open(out, 'w', encoding='utf-8').write(xml)
-    print(f'{out}: {len(dtypes)} types, {len(gvls)} GVLs')
+    print(f'{out}: {len(dtypes)} types, {len(gvls)} GVLs, {len(pous)} POUs')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,163 @@
+===== model_PRG
+   // 
+   contact GVL.model.door_switch.present
+   inVariable GVL.model.door_switch
+   inVariable GVL.local_di01_byte1.0
+   BLOCK diC_fxn door_switch_fxn
+   // 
+   contact GVL.model.atm_switch.present
+   inVariable GVL.model.atm_switch
+   inVariable GVL.local_di01_byte1.1
+   BLOCK diC_fxn atm_switch_fxn
+   // 
+   contact GVL.model.ps_enable.present
+   inVariable GVL.model.ps_enable
+   BLOCK doC_fxn ps_enable_fxn
+   coil GVL.local_do01_byte1.0
+   // 
+   contact GVL.model.vac_valve.present
+   inVariable GVL.model.vac_valve
+   BLOCK doC_fxn vac_valve_fxn
+   coil GVL.local_do01_byte1.1
+   // 
+   contact GVL.model.vent_valve.present
+   inVariable GVL.model.vent_valve
+   BLOCK doC_fxn vent_valve_fxn
+   coil GVL.local_do01_byte1.2
+   // 
+   contact GVL.model.door_goopen.present
+   inVariable GVL.model.door_goopen
+   BLOCK doC_fxn door_goopen_fxn
+   coil GVL.local_do01_byte1.3
+   // 
+   contact GVL.model.throttle_enable.present
+   inVariable GVL.model.throttle_enable
+   BLOCK doC_fxn throttle_enable_fxn
+   coil GVL.local_do01_byte1.4
+   // 
+   contact GVL.model.throttle_setpt.present
+   inVariable GVL.model.throttle_setpt
+   BLOCK aoC_fxn throttle_setpt_fxn
+   outVariable GVL.local_ao02_ch1
+   // 
+   contact GVL.model.throttle_pos.present
+   inVariable GVL.model.throttle_pos
+   inVariable GVL.local_ai02_ch1
+   BLOCK aiC_fxn throttle_pos_fxn
+   // 
+   contact GVL.model.mfc01.present
+   inVariable GVL.model.mfc01
+   inVariable GVL.local_ai01_ch1
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc01_fxn
+   // 
+   contact GVL.model.mfc02.present
+   inVariable GVL.model.mfc02
+   inVariable GVL.local_ai01_ch2
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc02_fxn
+   // 
+   contact GVL.model.mfc03.present
+   inVariable GVL.model.mfc03
+   inVariable GVL.local_ai01_ch3
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc03_fxn
+   // 
+   contact GVL.model.mfc04.present
+   inVariable GVL.model.mfc04
+   inVariable GVL.local_ai01_ch4
+   inVariable GVL.MFCS_ACTIVE
+   BLOCK mfC_fxn mfc04_fxn
+   // 
+   contact GVL.model.ps_setpt.present
+   inVariable GVL.model.ps_setpt
+   BLOCK aoC_fxn ps_setpt_fxn
+   outVariable GVL.local_ao02_ch2
+   // 
+   contact GVL.model.ps_feedback.present
+   inVariable GVL.model.ps_feedback
+   inVariable GVL.local_ai02_ch2
+   BLOCK aiC_fxn ps_feedback_fxn
+   // 
+   contact GVL.model.press_gauge.present
+   inVariable GVL.model.press_gauge
+   inVariable GVL.local_ai02_ch3
+   BLOCK aiC_fxn press_gauge_fxn
+   // 
+   contact GVL.model.tc_temp.present
+   inVariable GVL.model.tc_temp
+   inVariable GVL.local_ai02_ch4
+   BLOCK aiC_fxn tc_temp_fxn
+   // 
+   contact GVL.model.epd_signal.present
+   inVariable GVL.model.epd_signal
+   inVariable GVL.local_ai03_ch1
+   BLOCK aiC_fxn epd_signal_fxn
+   // Door open switch
+   contact GVL.model.door_open_switch.present
+   inVariable GVL.model.door_open_switch
+   inVariable GVL.local_di01_byte1.2
+   BLOCK diC_fxn door_open_switch_fxn
+   // Door drive error signal from the AMCI drive
+   contact GVL.model.door_drive_error.present
+   inVariable GVL.model.door_drive_error
+   inVariable GVL.local_di01_byte1.3
+   BLOCK diC_fxn door_drive_error_fxn
+   // Microwave generator alarm contact
+   contact GVL.model.microwave_alarm.present
+   inVariable GVL.model.microwave_alarm
+   inVariable GVL.local_di01_byte1.4
+   BLOCK diC_fxn microwave_alarm_fxn
+   // Safety relay healthy (E-stop and interlocks)
+   contact GVL.model.safety_relay_ok.present
+   inVariable GVL.model.safety_relay_ok
+   inVariable GVL.local_di01_byte1.5
+   BLOCK diC_fxn safety_relay_ok_fxn
+   // Light tower green
+   contact GVL.model.light_green.present
+   inVariable GVL.model.light_green
+   BLOCK doC_fxn light_green_fxn
+   coil GVL.local_do01_byte1.5
+   // Light tower amber
+   contact GVL.model.light_amber.present
+   inVariable GVL.model.light_amber
+   BLOCK doC_fxn light_amber_fxn
+   coil GVL.local_do01_byte1.6
+   // Light tower red
+   contact GVL.model.light_red.present
+   inVariable GVL.model.light_red
+   BLOCK doC_fxn light_red_fxn
+   coil GVL.local_do01_byte1.7
+   // Alarm horn
+   contact GVL.model.horn.present
+   inVariable GVL.model.horn
+   BLOCK doC_fxn horn_fxn
+   coil GVL.local_do01_byte2.0
+========== scaling_fxn functionBlock
+  inputVars in:REAL, inRawMax:REAL, inRawMin:REAL, inScaledMax:REAL, inScaledMin:REAL, offset:REAL, factor:REAL, noiseLevel:REAL
+  outputVars out:REAL
+  localVars inputUsed:REAL, scaled:REAL, rangeOk:BOOL
+// The raw range must have a size, or we would divide by zero
+rangeOk := inRawMax > inRawMin;
+
+// Readings in the noise count as the bottom of the range
+IF in <= noiseLevel THEN
+    inputUsed := inRawMin;
+ELSE
+    inputUsed := in;
+END_IF
+
+IF rangeOk THEN
+    // Straight line through (rawMin, scaledMin) and (rawMax, scaledMax)
+    scaled := (inputUsed - inRawMin) * (inScaledMax - inScaledMin) / (inRawMax - inRawMin) + inScaledMin;
+
+    // Optional correction factor
+    IF factor > 0 THEN
+        scaled := scaled * factor;
+    END_IF
+
+    out := scaled + offset;
+ELSE
+    // Bad range setup: output zero so nothing runs on a made-up value
+    out := 0;
+END_IF

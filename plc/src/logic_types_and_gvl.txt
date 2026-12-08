@@ -1,0 +1,14 @@
+TYPE ST_AlarmSummary
+  latchedCount : INT  // alarms on the alarm list (latched, not yet reset)
+  unackedCount : INT  // alarms the operator has not acknowledged
+  worstSeverity : E_AlarmSeverity  // most serious alarm on the list
+  abortActive : BOOL  // an ABORT alarm is on the list: the run must abort
+  holdActive : BOOL  // a HOLD alarm is on the list: the run must pause
+  startInhibitActive : BOOL  // a START_INHIBIT alarm is on the list: Start is blocked
+GVL GVL_Buttons
+  pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
+GVL GVL_Alarms
+  ackAll : BOOL  // TRUE for one scan: acknowledge every alarm (silences the horn)
+  resetAll : BOOL  // TRUE for one scan: clear alarms whose cause has gone away
+  summary : ST_AlarmSummary  // alarm totals; unit control reacts to these
+  counting : ST_AlarmSummary  // scratch totals while Alarms_PRG runs; read summary instead

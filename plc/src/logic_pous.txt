@@ -1,0 +1,255 @@
+========== SecondsToTime function
+  inputVars seconds:REAL
+IF seconds <= 0 THEN
+    SecondsToTime := T#0S;
+ELSE
+    SecondsToTime := REAL_TO_TIME(seconds * 1000.0);  // REAL_TO_TIME counts in milliseconds
+END_IF
+========== TimeToSeconds function
+  inputVars value:TIME
+TimeToSeconds := TIME_TO_REAL(value) / 1000.0;  // TIME_TO_REAL gives milliseconds
+========== SettingsAreValid function
+  inputVars s:ST_Settings
+  localVars ok:BOOL, mfc:INT
+ok := TRUE;
+// --- vacuum ---
+IF s.basePressure_mbar <= 0 OR s.basePressure_mbar > 100 THEN ok := FALSE; END_IF
+IF s.crossoverPressure_mbar <= s.basePressure_mbar OR s.crossoverPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF s.interlockPressure_mbar <= s.crossoverPressure_mbar OR s.interlockPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF s.maxPressureWithGas_mbar <= 0 OR s.maxPressureWithGas_mbar > 100 THEN ok := FALSE; END_IF
+IF s.pumpdownTimeout_s < 1 OR s.pumpdownTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF s.ventTimeout_s < 1 OR s.ventTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF s.overventTime_s < 0 OR s.overventTime_s > 120 THEN ok := FALSE; END_IF
+IF s.purgeTime_s < 0 OR s.purgeTime_s > 3600 THEN ok := FALSE; END_IF
+IF s.leakCheckTime_s < 10 OR s.leakCheckTime_s > 3600 THEN ok := FALSE; END_IF
+IF s.leakAllowed_mbarPerMin <= 0 OR s.leakAllowed_mbarPerMin > 100 THEN ok := FALSE; END_IF
+// --- gas and pressure (MFC 1-4 are identical, so they share one loop) ---
+FOR mfc := 1 TO 4 DO
+    IF s.mfcFullScale_sccm[mfc] <= 0 OR s.mfcFullScale_sccm[mfc] > 50000 THEN ok := FALSE; END_IF
+    IF s.mfcAlarm_pct[mfc] <= 0 OR s.mfcAlarm_pct[mfc] > 100 THEN ok := FALSE; END_IF
+    IF s.mfcAlarmDelay_s[mfc] < 0 OR s.mfcAlarmDelay_s[mfc] > 600 THEN ok := FALSE; END_IF
+END_FOR
+IF s.gasStabTime_s < 0 OR s.gasStabTime_s > 600 THEN ok := FALSE; END_IF
+IF s.pressureStab_pct <= 0 OR s.pressureStab_pct > 100 THEN ok := FALSE; END_IF
+IF s.pressureStabTime_s < 0 OR s.pressureStabTime_s > 600 THEN ok := FALSE; END_IF
+IF s.pressureCtlType <> E_PressureCtlType.ASCII_T2BA AND s.pressureCtlType <> E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
+IF s.pressureFullScale_mbar <= 0 OR s.pressureFullScale_mbar > 1100 THEN ok := FALSE; END_IF
+// --- microwave power ---
+IF s.powerStab_pct <= 0 OR s.powerStab_pct > 100 THEN ok := FALSE; END_IF
+IF s.powerStabTime_s < 0 OR s.powerStabTime_s > 600 THEN ok := FALSE; END_IF
+IF s.powerAlarm_pct <= 0 OR s.powerAlarm_pct > 100 THEN ok := FALSE; END_IF
+IF s.powerAlarmDelay_s < 0 OR s.powerAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+// --- temperature ---
+IF s.maxTemp_C <= 0 OR s.maxTemp_C > 300 THEN ok := FALSE; END_IF
+// --- door ---
+IF s.doorAlarmDelay_s < 1 OR s.doorAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+IF s.doorOpenJogSpeed < 1 OR s.doorCloseJogSpeed < 1 OR s.doorInitialCloseSpeed < 1 THEN ok := FALSE; END_IF
+IF s.doorOpenJogAccel < 1 OR s.doorCloseJogAccel < 1 OR s.doorInitialCloseAccel < 1 THEN ok := FALSE; END_IF
+IF s.doorOpenJogDecel < 1 OR s.doorCloseJogDecel < 1 OR s.doorInitialCloseDecel < 1 THEN ok := FALSE; END_IF
+IF s.doorInitialClosePulses < 0 THEN ok := FALSE; END_IF
+SettingsAreValid := ok;
+========== HmiInput_PRG program
+  localVars firstScanDone:BOOL, lastHeartbeat:UINT, heartbeatTimeout:TON
+  localVars HEARTBEAT_TIMEOUT:TIME
+// First scan: show the saved settings on the Settings screen
+IF NOT firstScanDone THEN
+    GVL_HMI.Set := GVL_Persist.settings;
+    firstScanDone := TRUE;
+END_IF
+
+// Take this scan's button presses, then clear them on the HMI side
+GVL_Buttons.pressed := GVL_HMI.Cmd;
+GVL_HMI.Cmd.start := FALSE;
+GVL_HMI.Cmd.stop := FALSE;
+GVL_HMI.Cmd.abort := FALSE;
+GVL_HMI.Cmd.reset := FALSE;
+GVL_HMI.Cmd.hold := FALSE;
+GVL_HMI.Cmd.unhold := FALSE;
+GVL_HMI.Cmd.skipStep := FALSE;
+GVL_HMI.Cmd.pumpdown := FALSE;
+GVL_HMI.Cmd.vent := FALSE;
+GVL_HMI.Cmd.doorOpen := FALSE;
+GVL_HMI.Cmd.doorClose := FALSE;
+GVL_HMI.Cmd.alarmAck := FALSE;
+GVL_HMI.Cmd.alarmReset := FALSE;
+GVL_HMI.Cmd.applySettings := FALSE;
+// modeRequest and heartbeat are values, not buttons, so they are left alone
+
+// HMI heartbeat: the HMI counts up every second; if it stops changing, the HMI is lost
+heartbeatTimeout(IN := GVL_HMI.Cmd.heartbeat = lastHeartbeat, PT := HEARTBEAT_TIMEOUT);
+lastHeartbeat := GVL_HMI.Cmd.heartbeat;
+GVL_HMI.Sts.hmiCommOk := NOT heartbeatTimeout.Q;
+GVL_HMI.Sts.heartbeatEcho := GVL_HMI.Cmd.heartbeat;
+GVL_HMI.Sts.interfaceVersion := GVL_Const.HMI_INTERFACE_VERSION;
+
+// Apply Settings button: save only if every value is in range
+IF GVL_Buttons.pressed.applySettings THEN
+    IF SettingsAreValid(GVL_HMI.Set) THEN
+        GVL_Persist.settings := GVL_HMI.Set;
+        GVL_HMI.Sts.lastResult := E_CmdResult.OK;
+    ELSE
+        GVL_HMI.Sts.lastResult := E_CmdResult.ERR_INVALID;
+    END_IF
+END_IF
+========== HmiOutput_PRG program
+// --- pressure, temperature, endpoint ---
+GVL_HMI.Sts.pressure_mbar := GVL.model.press_gauge.VALUE;
+GVL_HMI.Sts.chamberTemp_C := GVL.model.tc_temp.VALUE;
+GVL_HMI.Sts.endpointSignal := GVL.model.epd_signal.VALUE;
+GVL_HMI.Sts.throttlePos_pct := GVL.model.throttle_pos.VALUE;
+
+// --- gas, MFC 1-4 ---
+GVL_HMI.Sts.mfcFlow_sccm[1] := GVL.model.mfc01.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[2] := GVL.model.mfc02.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[3] := GVL.model.mfc03.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[4] := GVL.model.mfc04.feedback.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[1] := GVL.model.mfc01.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[2] := GVL.model.mfc02.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[3] := GVL.model.mfc03.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[4] := GVL.model.mfc04.setpoint.VALUE;
+GVL_HMI.Sts.mfcOn[1] := GVL.model.mfc01.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[2] := GVL.model.mfc02.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[3] := GVL.model.mfc03.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[4] := GVL.model.mfc04.enabled.ACTIVE;
+GVL_HMI.Sts.mfcFault[1] := GVL.model.mfc01.faulted;
+GVL_HMI.Sts.mfcFault[2] := GVL.model.mfc02.faulted;
+GVL_HMI.Sts.mfcFault[3] := GVL.model.mfc03.faulted;
+GVL_HMI.Sts.mfcFault[4] := GVL.model.mfc04.faulted;
+
+// --- microwave ---
+GVL_HMI.Sts.powerSp_W := GVL.model.ps_setpt.VALUE;
+GVL_HMI.Sts.forwardPower_W := GVL.model.ps_feedback.VALUE;
+GVL_HMI.Sts.plasmaOn := GVL.model.ps_enable.ACTIVE;
+
+// --- valves, switches, door ---
+GVL_HMI.Sts.vacuumValveOpen := GVL.model.vac_valve.ACTIVE;
+GVL_HMI.Sts.ventValveOpen := GVL.model.vent_valve.ACTIVE;
+GVL_HMI.Sts.atAtmosphere := GVL.model.atm_switch.ACTIVE;
+GVL_HMI.Sts.safetyOk := GVL.model.safety_relay_ok.ACTIVE;
+GVL_HMI.Sts.doorClosed := GVL.model.door_switch.ACTIVE;
+GVL_HMI.Sts.doorOpen := GVL.model.door_open_switch.ACTIVE;
+
+// --- light tower mirror ---
+GVL_HMI.Sts.lightGreen := GVL.model.light_green.ACTIVE;
+GVL_HMI.Sts.lightAmber := GVL.model.light_amber.ACTIVE;
+GVL_HMI.Sts.lightRed := GVL.model.light_red.ACTIVE;
+========== Alarm_FB functionBlock
+  inputVars number:INT, severity:E_AlarmSeverity, delay_s:REAL, condition:BOOL
+  outputVars alarm:ST_Alarm
+  localVars delayTimer:TON, wordIndex:INT, bitMask:WORD
+// Condition must last delay_s before it counts
+delayTimer(IN := condition, PT := SecondsToTime(delay_s));
+alarm.severity := severity;
+alarm.active := delayTimer.Q;
+
+// New alarm: put it on the list and wait for the operator to acknowledge it
+IF alarm.active AND NOT alarm.latched THEN
+    alarm.latched := TRUE;
+    alarm.acked := FALSE;
+END_IF
+
+// Acknowledge button
+IF GVL_Alarms.ackAll THEN
+    alarm.acked := TRUE;
+END_IF
+
+// Reset button: only clears the alarm once its cause has gone
+IF GVL_Alarms.resetAll AND NOT alarm.active THEN
+    alarm.latched := FALSE;
+END_IF
+
+// Add this alarm to the totals
+IF alarm.latched THEN
+    GVL_Alarms.counting.latchedCount := GVL_Alarms.counting.latchedCount + 1;
+    IF NOT alarm.acked THEN
+        GVL_Alarms.counting.unackedCount := GVL_Alarms.counting.unackedCount + 1;
+    END_IF
+    IF severity > GVL_Alarms.counting.worstSeverity THEN
+        GVL_Alarms.counting.worstSeverity := severity;
+    END_IF
+    CASE severity OF
+        E_AlarmSeverity.ABORT:         GVL_Alarms.counting.abortActive := TRUE;
+        E_AlarmSeverity.HOLD:          GVL_Alarms.counting.holdActive := TRUE;
+        E_AlarmSeverity.START_INHIBIT: GVL_Alarms.counting.startInhibitActive := TRUE;
+    END_CASE
+END_IF
+
+// Publish to the HMI: alarm n is bit (n MOD 16) of word (n / 16)
+IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
+    wordIndex := number / 16;
+    bitMask := SHL(WORD#1, number MOD 16);
+    IF alarm.latched THEN
+        GVL_HMI.Alarm.active[wordIndex] := GVL_HMI.Alarm.active[wordIndex] OR bitMask;
+    ELSE
+        GVL_HMI.Alarm.active[wordIndex] := GVL_HMI.Alarm.active[wordIndex] AND NOT bitMask;
+    END_IF
+    IF alarm.latched AND NOT alarm.acked THEN
+        GVL_HMI.Alarm.unacked[wordIndex] := GVL_HMI.Alarm.unacked[wordIndex] OR bitMask;
+    ELSE
+        GVL_HMI.Alarm.unacked[wordIndex] := GVL_HMI.Alarm.unacked[wordIndex] AND NOT bitMask;
+    END_IF
+END_IF
+========== Alarms_PRG program
+  localVars anyGasOn:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, doorDriveError:Alarm_FB
+// Start the totals from zero; every Alarm_FB call below adds to them
+GVL_Alarms.counting.latchedCount := 0;
+GVL_Alarms.counting.unackedCount := 0;
+GVL_Alarms.counting.worstSeverity := E_AlarmSeverity.NONE;
+GVL_Alarms.counting.abortActive := FALSE;
+GVL_Alarms.counting.holdActive := FALSE;
+GVL_Alarms.counting.startInhibitActive := FALSE;
+
+// Alarm buttons from the HMI (each lasts one scan)
+GVL_Alarms.ackAll := GVL_Buttons.pressed.alarmAck;
+GVL_Alarms.resetAll := GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset;
+
+anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
+         OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+// ---------- 0-19 safety and machine ----------
+
+// Alarm 0: E-stop pressed or safety relay open
+// Check: E-stop buttons, door interlock switches, safety relay LEDs
+safetyRelayOpen(number := 0, severity := E_AlarmSeverity.ABORT, delay_s := 0,
+    condition := NOT GVL.model.safety_relay_ok.ACTIVE);
+
+// Alarm 1: Microwave generator fault
+// Check: generator front panel fault light, cooling water, 24 VAC microwave interlock
+microwaveGeneratorFault(number := 1, severity := E_AlarmSeverity.ABORT, delay_s := 0.5,
+    condition := GVL.model.microwave_alarm.ACTIVE);
+
+// Alarm 2: Chamber over temperature
+// Check: chamber temperature reading, thermocouple wiring, Max temperature on the Settings screen
+chamberOverTemperature(number := 2, severity := E_AlarmSeverity.ABORT, delay_s := 2,
+    condition := GVL.model.tc_temp.VALUE > GVL_Persist.settings.maxTemp_C);
+
+// Alarm 3: Chamber pressure too high with gas on
+// Check: roughing pump running, vacuum valve open, MFC setpoints, Max pressure with gas setting
+overPressureWithGasOn(number := 3, severity := E_AlarmSeverity.ABORT, delay_s := 2,
+    condition := anyGasOn AND GVL.model.press_gauge.VALUE > GVL_Persist.settings.maxPressureWithGas_mbar);
+
+// Alarm 4: Door not closed while the chamber is under vacuum
+// Check: door closed switch and its wiring, door seal, atmosphere switch
+doorOpenUnderVacuum(number := 4, severity := E_AlarmSeverity.ABORT, delay_s := 1,
+    condition := NOT GVL.model.door_switch.ACTIVE AND NOT GVL.model.atm_switch.ACTIVE);
+
+// Alarm 5: HMI not communicating
+// Check: Ethernet cable between HMI and PLC, HMI running its project
+hmiCommunicationLost(number := 5, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.hmiCommOk);
+
+// ---------- 80-99 door ----------
+
+// Alarm 80: Door drive error
+// Check: AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen
+doorDriveError(number := 80, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0.5,
+    condition := GVL.model.door_drive_error.ACTIVE);
+
+// Publish the totals
+GVL_Alarms.summary := GVL_Alarms.counting;
+GVL_HMI.Alarm.activeCount := GVL_Alarms.summary.latchedCount;
+GVL_HMI.Alarm.worstSeverity := GVL_Alarms.summary.worstSeverity;
+
+// Horn sounds while any alarm is not acknowledged
+GVL_HMI.Sts.horn := GVL_Alarms.summary.unackedCount > 0;
+GVL.model.horn.permissives.0 := GVL_HMI.Sts.horn;

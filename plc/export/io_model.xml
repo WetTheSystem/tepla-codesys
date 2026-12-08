@@ -1,0 +1,2335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 3" creationDateTime="2026-12-08T00:00:00" />
+  <contentHeader name="io_model">
+    <coordinateInfo>
+      <fbd><scaling x="1" y="1" /></fbd>
+      <ld><scaling x="1" y="1" /></ld>
+      <sfc><scaling x="1" y="1" /></sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+      <dataType name="model">
+        <baseType>
+        <struct>
+            <variable name="ps_enable">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave generator enable output</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vac_valve">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">roughing pump valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vent_valve">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent valve (nitrogen to the chamber)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="door_goopen">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">old plain door output; the stepper door does not use it</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttle_enable">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">throttle valve enable (analog pressure control)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttle_setpt">
+              <type>
+                <derived name="aoC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">throttle valve setpoint (analog pressure control)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttle_pos">
+              <type>
+                <derived name="aiC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">throttle valve position feedback</xhtml>
+              </documentation>
+            </variable>
+            <variable name="door_switch">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door closed switch (ACTIVE = door shut)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="atm_switch">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">atmosphere pressure switch (ACTIVE = chamber at atmosphere)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc01">
+              <type>
+                <derived name="mfC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 1 mass flow controller</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc02">
+              <type>
+                <derived name="mfC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 2 mass flow controller</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc03">
+              <type>
+                <derived name="mfC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 3 mass flow controller</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc04">
+              <type>
+                <derived name="mfC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 4 mass flow controller</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ps_setpt">
+              <type>
+                <derived name="aoC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave power setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ps_feedback">
+              <type>
+                <derived name="aiC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave forward power reading</xhtml>
+              </documentation>
+            </variable>
+            <variable name="press_gauge">
+              <type>
+                <derived name="aiC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber pressure gauge</xhtml>
+              </documentation>
+            </variable>
+            <variable name="tc_temp">
+              <type>
+                <derived name="aiC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber temperature (thermocouple)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="epd_signal">
+              <type>
+                <derived name="aiC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">endpoint detector signal</xhtml>
+              </documentation>
+            </variable>
+            <variable name="door_open_switch">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: door open switch (ACTIVE = door fully open)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="door_drive_error">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: door drive error output from the AMCI drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="microwave_alarm">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: microwave generator alarm contact (ACTIVE = generator faulted)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="safety_relay_ok">
+              <type>
+                <derived name="diC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: safety relay healthy (E-stop released, interlocks made)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="light_green">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: light tower green (running)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="light_amber">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: light tower amber (idle, held, attention)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="light_red">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: light tower red (alarm)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="horn">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NEW: alarm horn</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>e5a5ccbd-d14e-4c63-9c8b-8ee5ed448a67</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+    </dataTypes>
+    <pous>
+      <pou name="model_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="door_switch_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="atm_switch_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="ps_enable_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="vac_valve_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="vent_valve_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="door_goopen_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="throttle_enable_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="throttle_setpt_fxn">
+              <type>
+                <derived name="aoC_fxn" />
+              </type>
+            </variable>
+            <variable name="throttle_pos_fxn">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc01_fxn">
+              <type>
+                <derived name="mfC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc02_fxn">
+              <type>
+                <derived name="mfC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc03_fxn">
+              <type>
+                <derived name="mfC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc04_fxn">
+              <type>
+                <derived name="mfC_fxn" />
+              </type>
+            </variable>
+            <variable name="ps_setpt_fxn">
+              <type>
+                <derived name="aoC_fxn" />
+              </type>
+            </variable>
+            <variable name="ps_feedback_fxn">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="press_gauge_fxn">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="tc_temp_fxn">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="epd_signal_fxn">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="door_open_switch_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="door_drive_error_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="microwave_alarm_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="safety_relay_ok_fxn">
+              <type>
+                <derived name="diC_fxn" />
+              </type>
+            </variable>
+            <variable name="light_green_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="light_amber_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="light_red_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="horn_fxn">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <LD>
+            <!--ObjectVersion: LD2-->
+            <leftPowerRail localId="0">
+              <position x="0" y="0" />
+              <connectionPointOut formalParameter="none" />
+            </leftPowerRail>
+            <comment localId="3" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="2">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="4">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.door_switch.present</variable>
+            </contact>
+            <inVariable localId="6">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.door_switch</expression>
+            </inVariable>
+            <inVariable localId="7">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.0</expression>
+            </inVariable>
+            <block localId="5" typeName="diC_fxn" instanceName="door_switch_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="4" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="6" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="7" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="10" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="9">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="11">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.atm_switch.present</variable>
+            </contact>
+            <inVariable localId="13">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.atm_switch</expression>
+            </inVariable>
+            <inVariable localId="14">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.1</expression>
+            </inVariable>
+            <block localId="12" typeName="diC_fxn" instanceName="atm_switch_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="11" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="13" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="14" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="17" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="16">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="18">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.ps_enable.present</variable>
+            </contact>
+            <inVariable localId="20">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.ps_enable</expression>
+            </inVariable>
+            <block localId="19" typeName="doC_fxn" instanceName="ps_enable_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="18" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="20" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="21">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="19" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.0</variable>
+            </coil>
+            <comment localId="24" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="23">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="25">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.vac_valve.present</variable>
+            </contact>
+            <inVariable localId="27">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.vac_valve</expression>
+            </inVariable>
+            <block localId="26" typeName="doC_fxn" instanceName="vac_valve_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="25" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="27" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="28">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="26" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.1</variable>
+            </coil>
+            <comment localId="31" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="30">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="32">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.vent_valve.present</variable>
+            </contact>
+            <inVariable localId="34">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.vent_valve</expression>
+            </inVariable>
+            <block localId="33" typeName="doC_fxn" instanceName="vent_valve_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="32" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="34" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="35">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="33" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.2</variable>
+            </coil>
+            <comment localId="38" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="37">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="39">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.door_goopen.present</variable>
+            </contact>
+            <inVariable localId="41">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.door_goopen</expression>
+            </inVariable>
+            <block localId="40" typeName="doC_fxn" instanceName="door_goopen_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="39" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="41" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="42">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="40" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.3</variable>
+            </coil>
+            <comment localId="45" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="44">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="46">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.throttle_enable.present</variable>
+            </contact>
+            <inVariable localId="48">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.throttle_enable</expression>
+            </inVariable>
+            <block localId="47" typeName="doC_fxn" instanceName="throttle_enable_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="46" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="48" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="49">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="47" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.4</variable>
+            </coil>
+            <comment localId="52" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="51">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="53">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.throttle_setpt.present</variable>
+            </contact>
+            <inVariable localId="55">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.throttle_setpt</expression>
+            </inVariable>
+            <block localId="54" typeName="aoC_fxn" instanceName="throttle_setpt_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="53" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aoc">
+                  <connectionPointIn>
+                    <connection refLocalId="55" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="56">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="54" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <expression>GVL.local_ao02_ch1</expression>
+            </outVariable>
+            <comment localId="59" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="58">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="60">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.throttle_pos.present</variable>
+            </contact>
+            <inVariable localId="62">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.throttle_pos</expression>
+            </inVariable>
+            <inVariable localId="63">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai02_ch1</expression>
+            </inVariable>
+            <block localId="61" typeName="aiC_fxn" instanceName="throttle_pos_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="60" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="62" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="63" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="66" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="65">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="67">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.mfc01.present</variable>
+            </contact>
+            <inVariable localId="69">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.mfc01</expression>
+            </inVariable>
+            <inVariable localId="70">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai01_ch1</expression>
+            </inVariable>
+            <inVariable localId="71">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.MFCS_ACTIVE</expression>
+            </inVariable>
+            <block localId="68" typeName="mfC_fxn" instanceName="mfc01_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="67" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfc">
+                  <connectionPointIn>
+                    <connection refLocalId="69" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in_feedback">
+                  <connectionPointIn>
+                    <connection refLocalId="70" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfcs_active">
+                  <connectionPointIn>
+                    <connection refLocalId="71" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out_setpoint">
+                  <connectionPointOut>
+                    <expression>GVL.local_ao01_ch1</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_in_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.0</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_out_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.1</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_bypass_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_purge_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="79" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="78">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="80">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.mfc02.present</variable>
+            </contact>
+            <inVariable localId="82">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.mfc02</expression>
+            </inVariable>
+            <inVariable localId="83">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai01_ch2</expression>
+            </inVariable>
+            <inVariable localId="84">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.MFCS_ACTIVE</expression>
+            </inVariable>
+            <block localId="81" typeName="mfC_fxn" instanceName="mfc02_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="80" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfc">
+                  <connectionPointIn>
+                    <connection refLocalId="82" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in_feedback">
+                  <connectionPointIn>
+                    <connection refLocalId="83" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfcs_active">
+                  <connectionPointIn>
+                    <connection refLocalId="84" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out_setpoint">
+                  <connectionPointOut>
+                    <expression>GVL.local_ao01_ch2</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_in_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.2</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_out_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.3</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_bypass_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_purge_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="92" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="91">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="93">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.mfc03.present</variable>
+            </contact>
+            <inVariable localId="95">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.mfc03</expression>
+            </inVariable>
+            <inVariable localId="96">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai01_ch3</expression>
+            </inVariable>
+            <inVariable localId="97">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.MFCS_ACTIVE</expression>
+            </inVariable>
+            <block localId="94" typeName="mfC_fxn" instanceName="mfc03_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="93" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfc">
+                  <connectionPointIn>
+                    <connection refLocalId="95" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in_feedback">
+                  <connectionPointIn>
+                    <connection refLocalId="96" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfcs_active">
+                  <connectionPointIn>
+                    <connection refLocalId="97" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out_setpoint">
+                  <connectionPointOut>
+                    <expression>GVL.local_ao01_ch3</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_in_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.4</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_out_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.5</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_bypass_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_purge_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="105" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="104">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="106">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.mfc04.present</variable>
+            </contact>
+            <inVariable localId="108">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.mfc04</expression>
+            </inVariable>
+            <inVariable localId="109">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai01_ch4</expression>
+            </inVariable>
+            <inVariable localId="110">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.MFCS_ACTIVE</expression>
+            </inVariable>
+            <block localId="107" typeName="mfC_fxn" instanceName="mfc04_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="106" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfc">
+                  <connectionPointIn>
+                    <connection refLocalId="108" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in_feedback">
+                  <connectionPointIn>
+                    <connection refLocalId="109" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="mfcs_active">
+                  <connectionPointIn>
+                    <connection refLocalId="110" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out_setpoint">
+                  <connectionPointOut>
+                    <expression>GVL.local_ao01_ch4</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_in_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.6</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_out_valve">
+                  <connectionPointOut>
+                    <expression>GVL.local_do01_byte3.7</expression>
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_bypass_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+                <variable formalParameter="out_purge_valve">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="118" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="117">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="119">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.ps_setpt.present</variable>
+            </contact>
+            <inVariable localId="121">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.ps_setpt</expression>
+            </inVariable>
+            <block localId="120" typeName="aoC_fxn" instanceName="ps_setpt_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="119" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aoc">
+                  <connectionPointIn>
+                    <connection refLocalId="121" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="122">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="120" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <expression>GVL.local_ao02_ch2</expression>
+            </outVariable>
+            <comment localId="125" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="124">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="126">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.ps_feedback.present</variable>
+            </contact>
+            <inVariable localId="128">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.ps_feedback</expression>
+            </inVariable>
+            <inVariable localId="129">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai02_ch2</expression>
+            </inVariable>
+            <block localId="127" typeName="aiC_fxn" instanceName="ps_feedback_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="126" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="128" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="129" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="132" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="131">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="133">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.press_gauge.present</variable>
+            </contact>
+            <inVariable localId="135">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.press_gauge</expression>
+            </inVariable>
+            <inVariable localId="136">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai02_ch3</expression>
+            </inVariable>
+            <block localId="134" typeName="aiC_fxn" instanceName="press_gauge_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="133" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="135" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="136" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="139" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="138">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="140">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.tc_temp.present</variable>
+            </contact>
+            <inVariable localId="142">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.tc_temp</expression>
+            </inVariable>
+            <inVariable localId="143">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai02_ch4</expression>
+            </inVariable>
+            <block localId="141" typeName="aiC_fxn" instanceName="tc_temp_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="140" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="142" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="143" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="146" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="145">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="147">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.epd_signal.present</variable>
+            </contact>
+            <inVariable localId="149">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.epd_signal</expression>
+            </inVariable>
+            <inVariable localId="150">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_ai03_ch1</expression>
+            </inVariable>
+            <block localId="148" typeName="aiC_fxn" instanceName="epd_signal_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="147" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="149" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="150" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="151" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Door open switch</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="152">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="153">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.door_open_switch.present</variable>
+            </contact>
+            <inVariable localId="155">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.door_open_switch</expression>
+            </inVariable>
+            <inVariable localId="156">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.2</expression>
+            </inVariable>
+            <block localId="154" typeName="diC_fxn" instanceName="door_open_switch_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="153" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="155" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="156" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="157" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Door drive error signal from the AMCI drive</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="158">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="159">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.door_drive_error.present</variable>
+            </contact>
+            <inVariable localId="161">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.door_drive_error</expression>
+            </inVariable>
+            <inVariable localId="162">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.3</expression>
+            </inVariable>
+            <block localId="160" typeName="diC_fxn" instanceName="door_drive_error_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="159" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="161" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="162" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="163" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Microwave generator alarm contact</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="164">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="165">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.microwave_alarm.present</variable>
+            </contact>
+            <inVariable localId="167">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.microwave_alarm</expression>
+            </inVariable>
+            <inVariable localId="168">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.4</expression>
+            </inVariable>
+            <block localId="166" typeName="diC_fxn" instanceName="microwave_alarm_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="165" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="167" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="168" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="169" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Safety relay healthy (E-stop and interlocks)</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="170">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="171">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.safety_relay_ok.present</variable>
+            </contact>
+            <inVariable localId="173">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.safety_relay_ok</expression>
+            </inVariable>
+            <inVariable localId="174">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.local_di01_byte1.5</expression>
+            </inVariable>
+            <block localId="172" typeName="diC_fxn" instanceName="safety_relay_ok_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="171" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="dic">
+                  <connectionPointIn>
+                    <connection refLocalId="173" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="174" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <comment localId="175" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Light tower green</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="176">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="177">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.light_green.present</variable>
+            </contact>
+            <inVariable localId="179">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.light_green</expression>
+            </inVariable>
+            <block localId="178" typeName="doC_fxn" instanceName="light_green_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="177" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="179" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="180">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="178" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.5</variable>
+            </coil>
+            <comment localId="181" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Light tower amber</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="182">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="183">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.light_amber.present</variable>
+            </contact>
+            <inVariable localId="185">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.light_amber</expression>
+            </inVariable>
+            <block localId="184" typeName="doC_fxn" instanceName="light_amber_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="183" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="185" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="186">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="184" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.6</variable>
+            </coil>
+            <comment localId="187" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Light tower red</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="188">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="189">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.light_red.present</variable>
+            </contact>
+            <inVariable localId="191">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.light_red</expression>
+            </inVariable>
+            <block localId="190" typeName="doC_fxn" instanceName="light_red_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="189" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="191" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="192">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="190" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte1.7</variable>
+            </coil>
+            <comment localId="193" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Alarm horn</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="194">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="195">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.model.horn.present</variable>
+            </contact>
+            <inVariable localId="197">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>GVL.model.horn</expression>
+            </inVariable>
+            <block localId="196" typeName="doC_fxn" instanceName="horn_fxn">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="195" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="197" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="198">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="196" formalParameter="out" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.local_do01_byte2.0</variable>
+            </coil>
+            <rightPowerRail localId="2147483647">
+              <position x="0" y="0" />
+              <connectionPointIn />
+            </rightPowerRail>
+          </LD>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>5ea4945d-ae65-4a9b-bfd0-508db99088a0</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="scaling_fxn" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="in">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to scale (raw counts for an input, engineering units for an output)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inRawMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">top of the incoming range</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inRawMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">bottom of the incoming range</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inScaledMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what inRawMax turns into</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inScaledMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what inRawMin turns into</xhtml>
+              </documentation>
+            </variable>
+            <variable name="offset">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">added after scaling (calibration zero shift)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="factor">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">multiplied after scaling (correction factor); 0 = not used</xhtml>
+              </documentation>
+            </variable>
+            <variable name="noiseLevel">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">at or below this the input counts as the bottom of the range</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <outputVars>
+            <variable name="out">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">scaled value</xhtml>
+              </documentation>
+            </variable>
+          </outputVars>
+          <localVars>
+            <variable name="inputUsed">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the input after the noise floor check</xhtml>
+              </documentation>
+            </variable>
+            <variable name="scaled">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the input mapped onto the scaled range</xhtml>
+              </documentation>
+            </variable>
+            <variable name="rangeOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE when the raw range is usable</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// The raw range must have a size, or we would divide by zero
+rangeOk := inRawMax &gt; inRawMin;
+
+// Readings in the noise count as the bottom of the range
+IF in &lt;= noiseLevel THEN
+    inputUsed := inRawMin;
+ELSE
+    inputUsed := in;
+END_IF
+
+IF rangeOk THEN
+    // Straight line through (rawMin, scaledMin) and (rawMax, scaledMax)
+    scaled := (inputUsed - inRawMin) * (inScaledMax - inScaledMin) / (inRawMax - inRawMin) + inScaledMin;
+
+    // Optional correction factor
+    IF factor &gt; 0 THEN
+        scaled := scaled * factor;
+    END_IF
+
+    out := scaled + offset;
+ELSE
+    // Bad range setup: output zero so nothing runs on a made-up value
+    out := 0;
+END_IF</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>71ec4e93-c434-431f-934f-f5e7c030977b</ObjectId>
+          </data>
+        </addData>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Folder Name="datatypes">
+          <Object Name="model" ObjectId="e5a5ccbd-d14e-4c63-9c8b-8ee5ed448a67" />
+        </Folder>
+        <Folder Name="fxns_HELPERS">
+          <Object Name="scaling_fxn" ObjectId="71ec4e93-c434-431f-934f-f5e7c030977b" />
+        </Folder>
+        <Object Name="model_PRG" ObjectId="5ea4945d-ae65-4a9b-bfd0-508db99088a0" />
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>

@@ -1,0 +1,8 @@
+number,word,bit,severity,text,check,delay_s,plc_name,condition
+0,GVL_HMI.Alarm.active[0],0,ABORT,E-stop pressed or safety relay open,"E-stop buttons, door interlock switches, safety relay LEDs",0,safetyRelayOpen,NOT GVL.model.safety_relay_ok.ACTIVE
+1,GVL_HMI.Alarm.active[0],1,ABORT,Microwave generator fault,"generator front panel fault light, cooling water, 24 VAC microwave interlock",0.5,microwaveGeneratorFault,GVL.model.microwave_alarm.ACTIVE
+2,GVL_HMI.Alarm.active[0],2,ABORT,Chamber over temperature,"chamber temperature reading, thermocouple wiring, Max temperature on the Settings screen",2,chamberOverTemperature,GVL.model.tc_temp.VALUE > GVL_Persist.settings.maxTemp_C
+3,GVL_HMI.Alarm.active[0],3,ABORT,Chamber pressure too high with gas on,"roughing pump running, vacuum valve open, MFC setpoints, Max pressure with gas setting",2,overPressureWithGasOn,anyGasOn AND GVL.model.press_gauge.VALUE > GVL_Persist.settings.maxPressureWithGas_mbar
+4,GVL_HMI.Alarm.active[0],4,ABORT,Door not closed while the chamber is under vacuum,"door closed switch and its wiring, door seal, atmosphere switch",1,doorOpenUnderVacuum,NOT GVL.model.door_switch.ACTIVE AND NOT GVL.model.atm_switch.ACTIVE
+5,GVL_HMI.Alarm.active[0],5,START_INHIBIT,HMI not communicating,"Ethernet cable between HMI and PLC, HMI running its project",0,hmiCommunicationLost,NOT GVL_HMI.Sts.hmiCommOk
+80,GVL_HMI.Alarm.active[5],0,START_INHIBIT,Door drive error,"AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen",0.5,doorDriveError,GVL.model.door_drive_error.ACTIVE
