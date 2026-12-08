@@ -7,13 +7,16 @@ This is the Logic workstream from section 5 of the design doc. It sits on top of
 
 | Source (`plc/src/`) | Import file (`plc/export/`) | What it is |
 |---|---|---|
-| `contract/*.st` | `contract_v1.xml` | Shared types, GVL_HMI, GVL_Const, GVL_Persist (already in Tepla001) |
+| `contract/00-20*.st` | `contract_v1.xml` | Shared types, GVL_HMI, GVL_Const |
+| `contract/25_gvl_persist.st` | `contract_v1_persist.xml` | GVL_Persist. Goes under Application: CODESYS refuses a persistent list in the POU pool |
 | `io/model.st`, `io/scaling_fxn.st` + baseline model_PRG | `io_model.xml` | Changes to Thomas's IO layer. Built by `tools/model_prg_export.py`; keeps his ObjectIds so the import replaces his objects |
 | `logic/*.st` | `logic.xml` | New logic. Built by `tools/st2plcopen.py` |
 
 Rebuild after editing a `.st` file:
 
 ```
+python3 tools/st2plcopen.py plc/export/contract_v1.xml contract_v1 plc/src/contract/0*.st plc/src/contract/20_gvls.st
+python3 tools/st2plcopen.py plc/export/contract_v1_persist.xml contract_v1_persist plc/src/contract/25_gvl_persist.st
 python3 tools/model_prg_export.py plc/export/Tepla001_baseline.xml plc/export/io_model.xml plc/src/io/*.st
 python3 tools/st2plcopen.py plc/export/logic.xml logic plc/src/logic/*.st
 python3 tools/alarm_table.py plc/src/logic/30_alarms.st docs/alarms.csv docs/alarms.md
@@ -23,12 +26,16 @@ Then regenerate the text dumps in `plc/src/` (`logic_pous.txt`, `logic_types_and
 
 ## Loading into Tepla001
 
-1. Project > Import PLCopenXML > `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
-2. Project > Import PLCopenXML > `logic.xml`. It adds a `logic` folder.
-3. MainTask call order (Task Configuration > MainTask):
+Import at the project root (select the project name first) unless it says Application.
+
+1. `contract_v1.xml` (types, GVL_HMI, GVL_Const).
+2. `contract_v1_persist.xml`, with **Application** selected.
+3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
+4. `logic.xml`. It adds a `logic` folder.
+5. MainTask call order (Task Configuration > MainTask):
    `HmiInput_PRG`, then the existing programs unchanged, then `Alarms_PRG`, then `HmiOutput_PRG`.
    The old SFC programs stay in the task until the new sequences replace them (PR 6 removes them).
-4. Build (F11).
+6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why
 
@@ -39,6 +46,8 @@ Then regenerate the text dumps in `plc/src/` (`logic_pous.txt`, `logic_types_and
 4. `HmiOutput_PRG`: copies live values to `GVL_HMI.Sts`.
 
 ## Conventions
+
+- Do not name a variable `S` or `R`: they are reserved words in CODESYS ST (set/reset).
 
 - `_PRG` = program, `_FB` = function block, plain name = function. Thomas's `_fxn` FBs keep their names.
 - `GVL_HMI` is only read or written by `HmiInput_PRG`, `HmiOutput_PRG`, `Alarms_PRG` and (later) the

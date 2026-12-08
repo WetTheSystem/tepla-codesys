@@ -18,11 +18,3 @@ VAR_GLOBAL
     Test    : ST_HmiTest;     // system tests screen
 END_VAR
 // object: GVL_HMI
-
-{attribute 'qualified_only'}
-VAR_GLOBAL PERSISTENT RETAIN
-    settings       : ST_Settings;                   // saved machine settings (survive power-off and download)
-    recipes        : ARRAY[1..20] OF ST_Recipe;     // saved recipes 1-20
-    selectedRecipe : INT := 1;                      // recipe Start will run
-END_VAR
-// object: GVL_Persist

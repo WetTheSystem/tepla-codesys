@@ -9,44 +9,44 @@ END_IF
   inputVars value:TIME
 TimeToSeconds := TIME_TO_REAL(value) / 1000.0;  // TIME_TO_REAL gives milliseconds
 ========== SettingsAreValid function
-  inputVars s:ST_Settings
+  inputVars cfg:ST_Settings
   localVars ok:BOOL, mfc:INT
 ok := TRUE;
 // --- vacuum ---
-IF s.basePressure_mbar <= 0 OR s.basePressure_mbar > 100 THEN ok := FALSE; END_IF
-IF s.crossoverPressure_mbar <= s.basePressure_mbar OR s.crossoverPressure_mbar > 1100 THEN ok := FALSE; END_IF
-IF s.interlockPressure_mbar <= s.crossoverPressure_mbar OR s.interlockPressure_mbar > 1100 THEN ok := FALSE; END_IF
-IF s.maxPressureWithGas_mbar <= 0 OR s.maxPressureWithGas_mbar > 100 THEN ok := FALSE; END_IF
-IF s.pumpdownTimeout_s < 1 OR s.pumpdownTimeout_s > 3600 THEN ok := FALSE; END_IF
-IF s.ventTimeout_s < 1 OR s.ventTimeout_s > 3600 THEN ok := FALSE; END_IF
-IF s.overventTime_s < 0 OR s.overventTime_s > 120 THEN ok := FALSE; END_IF
-IF s.purgeTime_s < 0 OR s.purgeTime_s > 3600 THEN ok := FALSE; END_IF
-IF s.leakCheckTime_s < 10 OR s.leakCheckTime_s > 3600 THEN ok := FALSE; END_IF
-IF s.leakAllowed_mbarPerMin <= 0 OR s.leakAllowed_mbarPerMin > 100 THEN ok := FALSE; END_IF
+IF cfg.basePressure_mbar <= 0 OR cfg.basePressure_mbar > 100 THEN ok := FALSE; END_IF
+IF cfg.crossoverPressure_mbar <= cfg.basePressure_mbar OR cfg.crossoverPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF cfg.interlockPressure_mbar <= cfg.crossoverPressure_mbar OR cfg.interlockPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF cfg.maxPressureWithGas_mbar <= 0 OR cfg.maxPressureWithGas_mbar > 100 THEN ok := FALSE; END_IF
+IF cfg.pumpdownTimeout_s < 1 OR cfg.pumpdownTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.ventTimeout_s < 1 OR cfg.ventTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.overventTime_s < 0 OR cfg.overventTime_s > 120 THEN ok := FALSE; END_IF
+IF cfg.purgeTime_s < 0 OR cfg.purgeTime_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.leakCheckTime_s < 10 OR cfg.leakCheckTime_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.leakAllowed_mbarPerMin <= 0 OR cfg.leakAllowed_mbarPerMin > 100 THEN ok := FALSE; END_IF
 // --- gas and pressure (MFC 1-4 are identical, so they share one loop) ---
 FOR mfc := 1 TO 4 DO
-    IF s.mfcFullScale_sccm[mfc] <= 0 OR s.mfcFullScale_sccm[mfc] > 50000 THEN ok := FALSE; END_IF
-    IF s.mfcAlarm_pct[mfc] <= 0 OR s.mfcAlarm_pct[mfc] > 100 THEN ok := FALSE; END_IF
-    IF s.mfcAlarmDelay_s[mfc] < 0 OR s.mfcAlarmDelay_s[mfc] > 600 THEN ok := FALSE; END_IF
+    IF cfg.mfcFullScale_sccm[mfc] <= 0 OR cfg.mfcFullScale_sccm[mfc] > 50000 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarm_pct[mfc] <= 0 OR cfg.mfcAlarm_pct[mfc] > 100 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarmDelay_s[mfc] < 0 OR cfg.mfcAlarmDelay_s[mfc] > 600 THEN ok := FALSE; END_IF
 END_FOR
-IF s.gasStabTime_s < 0 OR s.gasStabTime_s > 600 THEN ok := FALSE; END_IF
-IF s.pressureStab_pct <= 0 OR s.pressureStab_pct > 100 THEN ok := FALSE; END_IF
-IF s.pressureStabTime_s < 0 OR s.pressureStabTime_s > 600 THEN ok := FALSE; END_IF
-IF s.pressureCtlType <> E_PressureCtlType.ASCII_T2BA AND s.pressureCtlType <> E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
-IF s.pressureFullScale_mbar <= 0 OR s.pressureFullScale_mbar > 1100 THEN ok := FALSE; END_IF
+IF cfg.gasStabTime_s < 0 OR cfg.gasStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.pressureStab_pct <= 0 OR cfg.pressureStab_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.pressureStabTime_s < 0 OR cfg.pressureStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.pressureCtlType <> E_PressureCtlType.ASCII_T2BA AND cfg.pressureCtlType <> E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
+IF cfg.pressureFullScale_mbar <= 0 OR cfg.pressureFullScale_mbar > 1100 THEN ok := FALSE; END_IF
 // --- microwave power ---
-IF s.powerStab_pct <= 0 OR s.powerStab_pct > 100 THEN ok := FALSE; END_IF
-IF s.powerStabTime_s < 0 OR s.powerStabTime_s > 600 THEN ok := FALSE; END_IF
-IF s.powerAlarm_pct <= 0 OR s.powerAlarm_pct > 100 THEN ok := FALSE; END_IF
-IF s.powerAlarmDelay_s < 0 OR s.powerAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+IF cfg.powerStab_pct <= 0 OR cfg.powerStab_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.powerStabTime_s < 0 OR cfg.powerStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.powerAlarm_pct <= 0 OR cfg.powerAlarm_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.powerAlarmDelay_s < 0 OR cfg.powerAlarmDelay_s > 600 THEN ok := FALSE; END_IF
 // --- temperature ---
-IF s.maxTemp_C <= 0 OR s.maxTemp_C > 300 THEN ok := FALSE; END_IF
+IF cfg.maxTemp_C <= 0 OR cfg.maxTemp_C > 300 THEN ok := FALSE; END_IF
 // --- door ---
-IF s.doorAlarmDelay_s < 1 OR s.doorAlarmDelay_s > 600 THEN ok := FALSE; END_IF
-IF s.doorOpenJogSpeed < 1 OR s.doorCloseJogSpeed < 1 OR s.doorInitialCloseSpeed < 1 THEN ok := FALSE; END_IF
-IF s.doorOpenJogAccel < 1 OR s.doorCloseJogAccel < 1 OR s.doorInitialCloseAccel < 1 THEN ok := FALSE; END_IF
-IF s.doorOpenJogDecel < 1 OR s.doorCloseJogDecel < 1 OR s.doorInitialCloseDecel < 1 THEN ok := FALSE; END_IF
-IF s.doorInitialClosePulses < 0 THEN ok := FALSE; END_IF
+IF cfg.doorAlarmDelay_s < 1 OR cfg.doorAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogSpeed < 1 OR cfg.doorCloseJogSpeed < 1 OR cfg.doorInitialCloseSpeed < 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogAccel < 1 OR cfg.doorCloseJogAccel < 1 OR cfg.doorInitialCloseAccel < 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogDecel < 1 OR cfg.doorCloseJogDecel < 1 OR cfg.doorInitialCloseDecel < 1 THEN ok := FALSE; END_IF
+IF cfg.doorInitialClosePulses < 0 THEN ok := FALSE; END_IF
 SettingsAreValid := ok;
 ========== HmiInput_PRG program
   localVars firstScanDone:BOOL, lastHeartbeat:UINT, heartbeatTimeout:TON

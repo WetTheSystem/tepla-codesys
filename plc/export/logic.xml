@@ -135,12 +135,12 @@ END_IF</xhtml>
             <BOOL />
           </returnType>
           <inputVars>
-            <variable name="s">
+            <variable name="cfg">
               <type>
                 <derived name="ST_Settings" />
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">the settings to check</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the settings to check (named cfg because S is a reserved word in CODESYS)</xhtml>
               </documentation>
             </variable>
           </inputVars>
@@ -167,40 +167,40 @@ END_IF</xhtml>
           <ST>
             <xhtml xmlns="http://www.w3.org/1999/xhtml">ok := TRUE;
 // --- vacuum ---
-IF s.basePressure_mbar &lt;= 0 OR s.basePressure_mbar &gt; 100 THEN ok := FALSE; END_IF
-IF s.crossoverPressure_mbar &lt;= s.basePressure_mbar OR s.crossoverPressure_mbar &gt; 1100 THEN ok := FALSE; END_IF
-IF s.interlockPressure_mbar &lt;= s.crossoverPressure_mbar OR s.interlockPressure_mbar &gt; 1100 THEN ok := FALSE; END_IF
-IF s.maxPressureWithGas_mbar &lt;= 0 OR s.maxPressureWithGas_mbar &gt; 100 THEN ok := FALSE; END_IF
-IF s.pumpdownTimeout_s &lt; 1 OR s.pumpdownTimeout_s &gt; 3600 THEN ok := FALSE; END_IF
-IF s.ventTimeout_s &lt; 1 OR s.ventTimeout_s &gt; 3600 THEN ok := FALSE; END_IF
-IF s.overventTime_s &lt; 0 OR s.overventTime_s &gt; 120 THEN ok := FALSE; END_IF
-IF s.purgeTime_s &lt; 0 OR s.purgeTime_s &gt; 3600 THEN ok := FALSE; END_IF
-IF s.leakCheckTime_s &lt; 10 OR s.leakCheckTime_s &gt; 3600 THEN ok := FALSE; END_IF
-IF s.leakAllowed_mbarPerMin &lt;= 0 OR s.leakAllowed_mbarPerMin &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.basePressure_mbar &lt;= 0 OR cfg.basePressure_mbar &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.crossoverPressure_mbar &lt;= cfg.basePressure_mbar OR cfg.crossoverPressure_mbar &gt; 1100 THEN ok := FALSE; END_IF
+IF cfg.interlockPressure_mbar &lt;= cfg.crossoverPressure_mbar OR cfg.interlockPressure_mbar &gt; 1100 THEN ok := FALSE; END_IF
+IF cfg.maxPressureWithGas_mbar &lt;= 0 OR cfg.maxPressureWithGas_mbar &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.pumpdownTimeout_s &lt; 1 OR cfg.pumpdownTimeout_s &gt; 3600 THEN ok := FALSE; END_IF
+IF cfg.ventTimeout_s &lt; 1 OR cfg.ventTimeout_s &gt; 3600 THEN ok := FALSE; END_IF
+IF cfg.overventTime_s &lt; 0 OR cfg.overventTime_s &gt; 120 THEN ok := FALSE; END_IF
+IF cfg.purgeTime_s &lt; 0 OR cfg.purgeTime_s &gt; 3600 THEN ok := FALSE; END_IF
+IF cfg.leakCheckTime_s &lt; 10 OR cfg.leakCheckTime_s &gt; 3600 THEN ok := FALSE; END_IF
+IF cfg.leakAllowed_mbarPerMin &lt;= 0 OR cfg.leakAllowed_mbarPerMin &gt; 100 THEN ok := FALSE; END_IF
 // --- gas and pressure (MFC 1-4 are identical, so they share one loop) ---
 FOR mfc := 1 TO 4 DO
-    IF s.mfcFullScale_sccm[mfc] &lt;= 0 OR s.mfcFullScale_sccm[mfc] &gt; 50000 THEN ok := FALSE; END_IF
-    IF s.mfcAlarm_pct[mfc] &lt;= 0 OR s.mfcAlarm_pct[mfc] &gt; 100 THEN ok := FALSE; END_IF
-    IF s.mfcAlarmDelay_s[mfc] &lt; 0 OR s.mfcAlarmDelay_s[mfc] &gt; 600 THEN ok := FALSE; END_IF
+    IF cfg.mfcFullScale_sccm[mfc] &lt;= 0 OR cfg.mfcFullScale_sccm[mfc] &gt; 50000 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarm_pct[mfc] &lt;= 0 OR cfg.mfcAlarm_pct[mfc] &gt; 100 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarmDelay_s[mfc] &lt; 0 OR cfg.mfcAlarmDelay_s[mfc] &gt; 600 THEN ok := FALSE; END_IF
 END_FOR
-IF s.gasStabTime_s &lt; 0 OR s.gasStabTime_s &gt; 600 THEN ok := FALSE; END_IF
-IF s.pressureStab_pct &lt;= 0 OR s.pressureStab_pct &gt; 100 THEN ok := FALSE; END_IF
-IF s.pressureStabTime_s &lt; 0 OR s.pressureStabTime_s &gt; 600 THEN ok := FALSE; END_IF
-IF s.pressureCtlType &lt;&gt; E_PressureCtlType.ASCII_T2BA AND s.pressureCtlType &lt;&gt; E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
-IF s.pressureFullScale_mbar &lt;= 0 OR s.pressureFullScale_mbar &gt; 1100 THEN ok := FALSE; END_IF
+IF cfg.gasStabTime_s &lt; 0 OR cfg.gasStabTime_s &gt; 600 THEN ok := FALSE; END_IF
+IF cfg.pressureStab_pct &lt;= 0 OR cfg.pressureStab_pct &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.pressureStabTime_s &lt; 0 OR cfg.pressureStabTime_s &gt; 600 THEN ok := FALSE; END_IF
+IF cfg.pressureCtlType &lt;&gt; E_PressureCtlType.ASCII_T2BA AND cfg.pressureCtlType &lt;&gt; E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
+IF cfg.pressureFullScale_mbar &lt;= 0 OR cfg.pressureFullScale_mbar &gt; 1100 THEN ok := FALSE; END_IF
 // --- microwave power ---
-IF s.powerStab_pct &lt;= 0 OR s.powerStab_pct &gt; 100 THEN ok := FALSE; END_IF
-IF s.powerStabTime_s &lt; 0 OR s.powerStabTime_s &gt; 600 THEN ok := FALSE; END_IF
-IF s.powerAlarm_pct &lt;= 0 OR s.powerAlarm_pct &gt; 100 THEN ok := FALSE; END_IF
-IF s.powerAlarmDelay_s &lt; 0 OR s.powerAlarmDelay_s &gt; 600 THEN ok := FALSE; END_IF
+IF cfg.powerStab_pct &lt;= 0 OR cfg.powerStab_pct &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.powerStabTime_s &lt; 0 OR cfg.powerStabTime_s &gt; 600 THEN ok := FALSE; END_IF
+IF cfg.powerAlarm_pct &lt;= 0 OR cfg.powerAlarm_pct &gt; 100 THEN ok := FALSE; END_IF
+IF cfg.powerAlarmDelay_s &lt; 0 OR cfg.powerAlarmDelay_s &gt; 600 THEN ok := FALSE; END_IF
 // --- temperature ---
-IF s.maxTemp_C &lt;= 0 OR s.maxTemp_C &gt; 300 THEN ok := FALSE; END_IF
+IF cfg.maxTemp_C &lt;= 0 OR cfg.maxTemp_C &gt; 300 THEN ok := FALSE; END_IF
 // --- door ---
-IF s.doorAlarmDelay_s &lt; 1 OR s.doorAlarmDelay_s &gt; 600 THEN ok := FALSE; END_IF
-IF s.doorOpenJogSpeed &lt; 1 OR s.doorCloseJogSpeed &lt; 1 OR s.doorInitialCloseSpeed &lt; 1 THEN ok := FALSE; END_IF
-IF s.doorOpenJogAccel &lt; 1 OR s.doorCloseJogAccel &lt; 1 OR s.doorInitialCloseAccel &lt; 1 THEN ok := FALSE; END_IF
-IF s.doorOpenJogDecel &lt; 1 OR s.doorCloseJogDecel &lt; 1 OR s.doorInitialCloseDecel &lt; 1 THEN ok := FALSE; END_IF
-IF s.doorInitialClosePulses &lt; 0 THEN ok := FALSE; END_IF
+IF cfg.doorAlarmDelay_s &lt; 1 OR cfg.doorAlarmDelay_s &gt; 600 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogSpeed &lt; 1 OR cfg.doorCloseJogSpeed &lt; 1 OR cfg.doorInitialCloseSpeed &lt; 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogAccel &lt; 1 OR cfg.doorCloseJogAccel &lt; 1 OR cfg.doorInitialCloseAccel &lt; 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogDecel &lt; 1 OR cfg.doorCloseJogDecel &lt; 1 OR cfg.doorInitialCloseDecel &lt; 1 THEN ok := FALSE; END_IF
+IF cfg.doorInitialClosePulses &lt; 0 THEN ok := FALSE; END_IF
 SettingsAreValid := ok;</xhtml>
           </ST>
         </body>

@@ -2120,7 +2120,8 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
         </addData>
       </dataType>
     </dataTypes>
-    <pous />
+    <pous>
+    </pous>
   </types>
   <instances>
     <configurations />
@@ -2254,80 +2255,39 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
         </addData>
       </globalVars>
     </data>
-    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
-      <globalVars name="GVL_Persist" retain="true" persistent="true">
-        <variable name="settings">
-          <type>
-            <derived name="ST_Settings" />
-          </type>
-          <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">saved machine settings (survive power-off and download)</xhtml>
-          </documentation>
-        </variable>
-        <variable name="recipes">
-          <type>
-            <array>
-              <dimension lower="1" upper="20" />
-              <baseType>
-                <derived name="ST_Recipe" />
-              </baseType>
-            </array>
-          </type>
-          <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">saved recipes 1-20</xhtml>
-          </documentation>
-        </variable>
-        <variable name="selectedRecipe">
-          <type>
-            <INT />
-          </type>
-          <initialValue>
-            <simpleValue value="1" />
-          </initialValue>
-          <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">recipe Start will run</xhtml>
-          </documentation>
-        </variable>
-        <addData>
-          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
-            <Attributes>
-              <Attribute Name="qualified_only" Value="" />
-            </Attributes>
-          </data>
-          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
-            <ObjectId>ec44addb-20d8-5961-a049-4fa4d4182e02</ObjectId>
-          </data>
-        </addData>
-      </globalVars>
-    </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
         <Folder Name="contract_v1">
-          <Object Name="E_UnitState" ObjectId="5c8749ab-81d0-5b2a-bcac-a81cd2310312" />
-          <Object Name="E_UnitMode" ObjectId="06a1edf5-584f-51f9-8c73-18321a1802d7" />
-          <Object Name="E_StepPhase" ObjectId="c82e729d-c261-5699-96b4-4045da033116" />
-          <Object Name="E_ChamberState" ObjectId="28516a0b-e037-557d-94a0-3562d8b2fdf2" />
-          <Object Name="E_EmState" ObjectId="252c0485-d5a4-5cf9-92b2-37f7bdb189c2" />
-          <Object Name="E_EndMode" ObjectId="15194875-7dfe-51c9-bb7f-d7dc82540633" />
-          <Object Name="E_PressureCtlType" ObjectId="5e509e06-0d4a-5cbc-aca5-1004f41cf98d" />
-          <Object Name="E_AlarmSeverity" ObjectId="5f77af97-1268-5225-a3b3-73314217c165" />
-          <Object Name="E_RecipeCmd" ObjectId="476497e7-7aa1-50a7-8399-522b72fff150" />
-          <Object Name="E_CmdResult" ObjectId="98294331-ba85-50e0-bdef-6af8455ce6f4" />
-          <Object Name="E_SystemTest" ObjectId="03259da3-014a-5752-a3cb-6233c0a15c34" />
-          <Object Name="ST_RecipeStep" ObjectId="62744200-5fe5-508c-83cc-9f49abccdf86" />
-          <Object Name="ST_Recipe" ObjectId="7f454cf6-3d17-5faf-b418-c90404f29e7e" />
-          <Object Name="ST_Alarm" ObjectId="a4697a54-df38-5447-8b41-2c0fa6a960a4" />
-          <Object Name="ST_Settings" ObjectId="e9e3df8b-3a5f-5354-8bee-54fe6a087631" />
-          <Object Name="ST_HmiCmd" ObjectId="4169c779-778a-521d-8426-ca5c5c6737a9" />
-          <Object Name="ST_HmiSts" ObjectId="fa4efe70-205f-5534-bbbc-71452f4fc785" />
-          <Object Name="ST_HmiRecipe" ObjectId="b92f1722-02f1-54a5-95cb-85f1b4ea28a2" />
-          <Object Name="ST_HmiDevice" ObjectId="9c91f40e-7647-53b1-b698-2aee6cc98d74" />
-          <Object Name="ST_HmiManual" ObjectId="50fbd471-3129-58f4-bb8a-b99e6414a46d" />
-          <Object Name="ST_HmiAlarm" ObjectId="b60fed8f-b795-5c81-aae2-7701a974eb6a" />
-          <Object Name="ST_HmiTest" ObjectId="30ffd7d3-a03c-54c1-954e-46d04027c116" />
-          <Object Name="GVL_Const" ObjectId="12364ced-bf36-5c0b-941e-793857690f4b" />
-          <Object Name="GVL_HMI" ObjectId="28300043-3c83-56fe-a47f-b0109251134e" />
-          <Object Name="GVL_Persist" ObjectId="ec44addb-20d8-5961-a049-4fa4d4182e02" />
+          <Folder Name="enums">
+            <Object Name="E_UnitState" ObjectId="5c8749ab-81d0-5b2a-bcac-a81cd2310312" />
+            <Object Name="E_UnitMode" ObjectId="06a1edf5-584f-51f9-8c73-18321a1802d7" />
+            <Object Name="E_StepPhase" ObjectId="c82e729d-c261-5699-96b4-4045da033116" />
+            <Object Name="E_ChamberState" ObjectId="28516a0b-e037-557d-94a0-3562d8b2fdf2" />
+            <Object Name="E_EmState" ObjectId="252c0485-d5a4-5cf9-92b2-37f7bdb189c2" />
+            <Object Name="E_EndMode" ObjectId="15194875-7dfe-51c9-bb7f-d7dc82540633" />
+            <Object Name="E_PressureCtlType" ObjectId="5e509e06-0d4a-5cbc-aca5-1004f41cf98d" />
+            <Object Name="E_AlarmSeverity" ObjectId="5f77af97-1268-5225-a3b3-73314217c165" />
+            <Object Name="E_RecipeCmd" ObjectId="476497e7-7aa1-50a7-8399-522b72fff150" />
+            <Object Name="E_CmdResult" ObjectId="98294331-ba85-50e0-bdef-6af8455ce6f4" />
+            <Object Name="E_SystemTest" ObjectId="03259da3-014a-5752-a3cb-6233c0a15c34" />
+          </Folder>
+          <Folder Name="structs">
+            <Object Name="ST_RecipeStep" ObjectId="62744200-5fe5-508c-83cc-9f49abccdf86" />
+            <Object Name="ST_Recipe" ObjectId="7f454cf6-3d17-5faf-b418-c90404f29e7e" />
+            <Object Name="ST_Alarm" ObjectId="a4697a54-df38-5447-8b41-2c0fa6a960a4" />
+            <Object Name="ST_Settings" ObjectId="e9e3df8b-3a5f-5354-8bee-54fe6a087631" />
+            <Object Name="ST_HmiCmd" ObjectId="4169c779-778a-521d-8426-ca5c5c6737a9" />
+            <Object Name="ST_HmiSts" ObjectId="fa4efe70-205f-5534-bbbc-71452f4fc785" />
+            <Object Name="ST_HmiRecipe" ObjectId="b92f1722-02f1-54a5-95cb-85f1b4ea28a2" />
+            <Object Name="ST_HmiDevice" ObjectId="9c91f40e-7647-53b1-b698-2aee6cc98d74" />
+            <Object Name="ST_HmiManual" ObjectId="50fbd471-3129-58f4-bb8a-b99e6414a46d" />
+            <Object Name="ST_HmiAlarm" ObjectId="b60fed8f-b795-5c81-aae2-7701a974eb6a" />
+            <Object Name="ST_HmiTest" ObjectId="30ffd7d3-a03c-54c1-954e-46d04027c116" />
+          </Folder>
+          <Folder Name="gvls">
+            <Object Name="GVL_Const" ObjectId="12364ced-bf36-5c0b-941e-793857690f4b" />
+            <Object Name="GVL_HMI" ObjectId="28300043-3c83-56fe-a47f-b0109251134e" />
+          </Folder>
         </Folder>
       </ProjectStructure>
     </data>
