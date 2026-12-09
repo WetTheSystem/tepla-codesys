@@ -652,13 +652,15 @@ IsWithinTolerance := ABS(measured - setpoint) &lt;= band;</xhtml>
           <ST>
             <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
-    // ---------- digital inputs: present, normally open ----------
+    // ---------- digital inputs: present; polarity TRUE = the wire is on when the condition is NOT met ----------
     GVL.model.door_switch.Name := 'Door closed switch';
     GVL.model.door_switch.present := TRUE;
+    GVL.model.door_switch.polarity := TRUE;               // input is "door not closed" (old: closed = NOT input)
     GVL.model.atm_switch.Name := 'Atmosphere switch';
     GVL.model.atm_switch.present := TRUE;
     GVL.model.door_open_switch.Name := 'Door open switch';
     GVL.model.door_open_switch.present := TRUE;
+    GVL.model.door_open_switch.polarity := TRUE;          // input is "door not open" (old: open = NOT input)
     GVL.model.door_drive_error.Name := 'Door drive error';
     GVL.model.door_drive_error.present := TRUE;
     GVL.model.microwave_alarm.Name := 'Microwave generator alarm';
@@ -3641,15 +3643,37 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
             </variable>
           </localVars>
           <localVars constant="true">
+            <variable name="CONFIG_WORD_0">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="16#8005" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">configuration mode; IN1 = drive E-stop input, IN2/IN3 general purpose</xhtml>
+              </documentation>
+            </variable>
+            <variable name="CONFIG_WORD_1">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="16#0006" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">multi-word number format; IN1 normally closed, IN2/IN3 normally open</xhtml>
+              </documentation>
+            </variable>
             <variable name="STARTING_SPEED">
               <type>
                 <WORD />
               </type>
               <initialValue>
-                <simpleValue value="100" />
+                <simpleValue value="50" />
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps/s, 1-999 here (kept below 1000)</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps/s</xhtml>
               </documentation>
             </variable>
             <variable name="STEPS_PER_TURN">
@@ -3657,10 +3681,10 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
                 <WORD />
               </type>
               <initialValue>
-                <simpleValue value="200" />
+                <simpleValue value="1000" />
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">200-32767</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor resolution</xhtml>
               </documentation>
             </variable>
             <variable name="IDLE_CURRENT_PCT">
@@ -3668,7 +3692,7 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
                 <WORD />
               </type>
               <initialValue>
-                <simpleValue value="50" />
+                <simpleValue value="20" />
               </initialValue>
               <documentation>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">% of motor current when stopped</xhtml>
@@ -3679,10 +3703,10 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
                 <WORD />
               </type>
               <initialValue>
-                <simpleValue value="10" />
+                <simpleValue value="25" />
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor current x 10 (10 = 1.0 A). CHECK the motor nameplate</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor current x 10 (25 = 2.5 A)</xhtml>
               </documentation>
             </variable>
             <variable name="LOOP_GAIN">
@@ -3693,7 +3717,7 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
                 <simpleValue value="5" />
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">current loop gain, manual says start at 5</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">current loop gain</xhtml>
               </documentation>
             </variable>
             <variable name="COMM_TIMEOUT">
@@ -3735,9 +3759,9 @@ stepTimer(IN := TRUE, PT := T#24H);
 CASE step OF
 
 E_DriveStep.CONFIGURE:
-    // Write the configuration (word 0 bit 15 = configuration mode); inputs not used by the drive
-    toDrive[0] := 16#8000;             // configuration mode, IN1-IN3 general purpose
-    toDrive[1] := 16#0000;             // multi-word format, fault output
+    // Write the configuration (word 0 bit 15 = configuration mode)
+    toDrive[0] := CONFIG_WORD_0;
+    toDrive[1] := CONFIG_WORD_1;
     toDrive[2] := 0;                   // starting speed, thousands
     toDrive[3] := STARTING_SPEED;      // starting speed, units
     toDrive[4] := STEPS_PER_TURN;
@@ -3750,7 +3774,7 @@ E_DriveStep.CONFIGURE:
 
 E_DriveStep.WAIT_FOR_CONFIG:
     // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
-    IF fromDrive[0] = 16#8000 THEN
+    IF fromDrive[0] = CONFIG_WORD_0 THEN
         step := E_DriveStep.ENTER_COMMAND_MODE;
     ELSIF stepTimer.ET &gt; T#5S THEN
         step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
@@ -3787,8 +3811,12 @@ E_DriveStep.READY:
             toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
             toDrive[0] := 16#0002;         // relative move
         ELSIF jogCw THEN
+            toDrive[2] := 0;               // a jog needs the target words at 0
+            toDrive[3] := 0;
             toDrive[0] := 16#0080;         // jog CW (held)
         ELSE
+            toDrive[2] := 0;
+            toDrive[3] := 0;
             toDrive[0] := 16#0100;         // jog CCW (held)
         END_IF
         step := E_DriveStep.MOVING;
@@ -3970,10 +3998,10 @@ END_IF</xhtml>
                 <BOOL />
               </type>
               <initialValue>
-                <simpleValue value="TRUE" />
+                <simpleValue value="FALSE" />
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">CHECK ON SITE: which jog direction opens the door</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">old program: open = CCW jog, close = CW (move +pulses, then CW jog)</xhtml>
               </documentation>
             </variable>
           </localVars>

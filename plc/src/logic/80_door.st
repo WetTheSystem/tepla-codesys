@@ -112,12 +112,14 @@ VAR
     lastStep   : E_DriveStep;  // step on the previous scan
 END_VAR
 VAR CONSTANT
-    // CHECK BEFORE POWER-UP: motor and drive settings (old values not yet recovered from the .ACD).
-    STARTING_SPEED   : WORD := 100;  // steps/s, 1-999 here (kept below 1000)
-    STEPS_PER_TURN   : WORD := 200;  // 200-32767
-    IDLE_CURRENT_PCT : WORD := 50;   // % of motor current when stopped
-    MOTOR_CURRENT_X10 : WORD := 10;  // motor current x 10 (10 = 1.0 A). CHECK the motor nameplate
-    LOOP_GAIN        : WORD := 5;    // current loop gain, manual says start at 5
+    // Motor and drive settings: same values the old Rockwell program sent (Door_Driver:C).
+    CONFIG_WORD_0    : WORD := 16#8005;  // configuration mode; IN1 = drive E-stop input, IN2/IN3 general purpose
+    CONFIG_WORD_1    : WORD := 16#0006;  // multi-word number format; IN1 normally closed, IN2/IN3 normally open
+    STARTING_SPEED   : WORD := 50;   // steps/s
+    STEPS_PER_TURN   : WORD := 1000; // motor resolution
+    IDLE_CURRENT_PCT : WORD := 20;   // % of motor current when stopped
+    MOTOR_CURRENT_X10 : WORD := 25;  // motor current x 10 (25 = 2.5 A)
+    LOOP_GAIN        : WORD := 5;    // current loop gain
     COMM_TIMEOUT     : TIME := T#2S; // heartbeat toggles every 0.5 s; 2 s still = drive lost
 END_VAR
 
@@ -145,9 +147,9 @@ stepTimer(IN := TRUE, PT := T#24H);
 CASE step OF
 
 E_DriveStep.CONFIGURE:
-    // Write the configuration (word 0 bit 15 = configuration mode); inputs not used by the drive
-    toDrive[0] := 16#8000;             // configuration mode, IN1-IN3 general purpose
-    toDrive[1] := 16#0000;             // multi-word format, fault output
+    // Write the configuration (word 0 bit 15 = configuration mode)
+    toDrive[0] := CONFIG_WORD_0;
+    toDrive[1] := CONFIG_WORD_1;
     toDrive[2] := 0;                   // starting speed, thousands
     toDrive[3] := STARTING_SPEED;      // starting speed, units
     toDrive[4] := STEPS_PER_TURN;
@@ -160,7 +162,7 @@ E_DriveStep.CONFIGURE:
 
 E_DriveStep.WAIT_FOR_CONFIG:
     // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
-    IF fromDrive[0] = 16#8000 THEN
+    IF fromDrive[0] = CONFIG_WORD_0 THEN
         step := E_DriveStep.ENTER_COMMAND_MODE;
     ELSIF stepTimer.ET > T#5S THEN
         step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
@@ -197,8 +199,12 @@ E_DriveStep.READY:
             toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
             toDrive[0] := 16#0002;         // relative move
         ELSIF jogCw THEN
+            toDrive[2] := 0;               // a jog needs the target words at 0
+            toDrive[3] := 0;
             toDrive[0] := 16#0080;         // jog CW (held)
         ELSE
+            toDrive[2] := 0;
+            toDrive[3] := 0;
             toDrive[0] := 16#0100;         // jog CCW (held)
         END_IF
         step := E_DriveStep.MOVING;
@@ -272,7 +278,7 @@ VAR
     recipeRunning : BOOL;        // unit is running a recipe: door buttons ignored
 END_VAR
 VAR CONSTANT
-    OPEN_IS_CW : BOOL := TRUE;   // CHECK ON SITE: which jog direction opens the door
+    OPEN_IS_CW : BOOL := FALSE;  // old program: open = CCW jog, close = CW (move +pulses, then CW jog)
 END_VAR
 
 safeToOpen := GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vac_valve.ACTIVE;

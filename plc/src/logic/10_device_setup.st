@@ -16,13 +16,15 @@ END_VAR
 
 IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
-    // ---------- digital inputs: present, normally open ----------
+    // ---------- digital inputs: present; polarity TRUE = the wire is on when the condition is NOT met ----------
     GVL.model.door_switch.Name := 'Door closed switch';
     GVL.model.door_switch.present := TRUE;
+    GVL.model.door_switch.polarity := TRUE;               // input is "door not closed" (old: closed = NOT input)
     GVL.model.atm_switch.Name := 'Atmosphere switch';
     GVL.model.atm_switch.present := TRUE;
     GVL.model.door_open_switch.Name := 'Door open switch';
     GVL.model.door_open_switch.present := TRUE;
+    GVL.model.door_open_switch.polarity := TRUE;          // input is "door not open" (old: open = NOT input)
     GVL.model.door_drive_error.Name := 'Door drive error';
     GVL.model.door_drive_error.present := TRUE;
     GVL.model.microwave_alarm.Name := 'Microwave generator alarm';

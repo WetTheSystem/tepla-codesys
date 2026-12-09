@@ -18,13 +18,15 @@ IsWithinTolerance := ABS(measured - setpoint) <= band;
   localVars AI_COUNTS_AT_10V:REAL, AO_COUNTS_AT_10V:REAL, AI_COUNTS_AT_20MA:REAL
 IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
-    // ---------- digital inputs: present, normally open ----------
+    // ---------- digital inputs: present; polarity TRUE = the wire is on when the condition is NOT met ----------
     GVL.model.door_switch.Name := 'Door closed switch';
     GVL.model.door_switch.present := TRUE;
+    GVL.model.door_switch.polarity := TRUE;               // input is "door not closed" (old: closed = NOT input)
     GVL.model.atm_switch.Name := 'Atmosphere switch';
     GVL.model.atm_switch.present := TRUE;
     GVL.model.door_open_switch.Name := 'Door open switch';
     GVL.model.door_open_switch.present := TRUE;
+    GVL.model.door_open_switch.polarity := TRUE;          // input is "door not open" (old: open = NOT input)
     GVL.model.door_drive_error.Name := 'Door drive error';
     GVL.model.door_drive_error.present := TRUE;
     GVL.model.microwave_alarm.Name := 'Microwave generator alarm';
@@ -1508,7 +1510,7 @@ AmciJoin := INT_TO_DINT(WORD_TO_INT(thousands)) * 1000 + INT_TO_DINT(WORD_TO_INT
   outputVars step:E_DriveStep, ready:BOOL, moving:BOOL, moveComplete:BOOL, faulted:BOOL, commOk:BOOL, position:DINT
   inOutVars fromDrive:array, toDrive:array
   localVars status0:WORD, status1:WORD, moveEdge:R_TRIG, resetEdge:R_TRIG, lastHeartbeat:BOOL, heartbeatTimer:TON, stepTimer:TON, lastStep:E_DriveStep
-  localVars STARTING_SPEED:WORD, STEPS_PER_TURN:WORD, IDLE_CURRENT_PCT:WORD, MOTOR_CURRENT_X10:WORD, LOOP_GAIN:WORD, COMM_TIMEOUT:TIME
+  localVars CONFIG_WORD_0:WORD, CONFIG_WORD_1:WORD, STARTING_SPEED:WORD, STEPS_PER_TURN:WORD, IDLE_CURRENT_PCT:WORD, MOTOR_CURRENT_X10:WORD, LOOP_GAIN:WORD, COMM_TIMEOUT:TIME
 status0 := fromDrive[0];
 status1 := fromDrive[1];
 position := AmciJoin(fromDrive[2], fromDrive[3]);
@@ -1533,9 +1535,9 @@ stepTimer(IN := TRUE, PT := T#24H);
 CASE step OF
 
 E_DriveStep.CONFIGURE:
-    // Write the configuration (word 0 bit 15 = configuration mode); inputs not used by the drive
-    toDrive[0] := 16#8000;             // configuration mode, IN1-IN3 general purpose
-    toDrive[1] := 16#0000;             // multi-word format, fault output
+    // Write the configuration (word 0 bit 15 = configuration mode)
+    toDrive[0] := CONFIG_WORD_0;
+    toDrive[1] := CONFIG_WORD_1;
     toDrive[2] := 0;                   // starting speed, thousands
     toDrive[3] := STARTING_SPEED;      // starting speed, units
     toDrive[4] := STEPS_PER_TURN;
@@ -1548,7 +1550,7 @@ E_DriveStep.CONFIGURE:
 
 E_DriveStep.WAIT_FOR_CONFIG:
     // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
-    IF fromDrive[0] = 16#8000 THEN
+    IF fromDrive[0] = CONFIG_WORD_0 THEN
         step := E_DriveStep.ENTER_COMMAND_MODE;
     ELSIF stepTimer.ET > T#5S THEN
         step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
@@ -1585,8 +1587,12 @@ E_DriveStep.READY:
             toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
             toDrive[0] := 16#0002;         // relative move
         ELSIF jogCw THEN
+            toDrive[2] := 0;               // a jog needs the target words at 0
+            toDrive[3] := 0;
             toDrive[0] := 16#0080;         // jog CW (held)
         ELSE
+            toDrive[2] := 0;
+            toDrive[3] := 0;
             toDrive[0] := 16#0100;         // jog CCW (held)
         END_IF
         step := E_DriveStep.MOVING;

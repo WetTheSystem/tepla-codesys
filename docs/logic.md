@@ -158,6 +158,8 @@ the open switch, and closes with a fast move of `doorInitialClosePulses` then a 
 closed switch, as the old machine did. The door only opens at atmosphere with the roughing valve closed.
 Maintenance mode allows hold-to-jog from the Manual screen.
 
-Check before first power-up (constants at the top of `AmciDrive_FB` and `Door_PRG`): motor current,
-steps/turn, starting speed, and which jog direction opens the door. The jog parameter layout
-(words 4-9) is assumed to match Find Home's; the manual pages for jog were not read.
+Drive settings and directions are the old Rockwell program's (from `Door_Driver:C` and its door
+rungs): IN1 = drive E-stop (NC), 1000 steps/turn, start speed 50, 2.5 A, idle 20 %, loop gain 5;
+open = CCW jog, close = +140000 relative move then CW jog. The old program used signed 32-bit
+numbers over EtherNet/IP; this one keeps the drive's default multi-word format. The door open and
+closed inputs are inverted as in the old program (`polarity := TRUE`).
