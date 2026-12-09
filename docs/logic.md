@@ -33,7 +33,8 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`, `RecipeExec_PRG`,
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `RecipeExec_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`,
+   `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
    `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
    `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
