@@ -14,4 +14,9 @@ Severity: ABORT = run aborts to a safe state; HOLD = run pauses (RF and gas off)
 | 3 | GVL_HMI.Alarm.active[0].3 | ABORT | Chamber pressure too high with gas on | roughing pump running, vacuum valve open, MFC setpoints, Max pressure with gas setting | 2 | `anyGasOn AND GVL.model.press_gauge.VALUE > GVL_Persist.settings.maxPressureWithGas_mbar` |
 | 4 | GVL_HMI.Alarm.active[0].4 | ABORT | Door not closed while the chamber is under vacuum | door closed switch and its wiring, door seal, atmosphere switch | 1 | `NOT GVL.model.door_switch.ACTIVE AND NOT GVL.model.atm_switch.ACTIVE` |
 | 5 | GVL_HMI.Alarm.active[0].5 | START_INHIBIT | HMI not communicating | Ethernet cable between HMI and PLC, HMI running its project | 0 | `NOT GVL_HMI.Sts.hmiCommOk` |
+| 20 | GVL_HMI.Alarm.active[1].4 | HOLD | Pumpdown: door not closed | door fully closed, door closed switch and its wiring | 0 | `GVL_Vacuum.doorNotClosedTimeout` |
+| 21 | GVL_HMI.Alarm.active[1].5 | HOLD | Roughing or vent valve did not move | valve air supply, solenoid and its output, valve position switch | 0 | `GVL_Vacuum.valveDidNotMove` |
+| 22 | GVL_HMI.Alarm.active[1].6 | HOLD | Chamber did not rough down (crossover pressure not reached) | roughing pump running, door seal and O-ring, vent valve fully closed, pressure gauge | 0 | `GVL_Vacuum.crossoverNotReached` |
+| 23 | GVL_HMI.Alarm.active[1].7 | HOLD | Base pressure not reached in time | leaks (door seal, gas fittings), pump oil and condition, Pumpdown timeout setting | 0 | `GVL_Vacuum.basePressureNotReached` |
+| 24 | GVL_HMI.Alarm.active[1].8 | HOLD | Vent did not reach atmosphere in time | nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting | 0 | `GVL_Vacuum.atmosphereNotReached` |
 | 80 | GVL_HMI.Alarm.active[5].0 | START_INHIBIT | Door drive error | AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen | 0.5 | `GVL.model.door_drive_error.ACTIVE` |

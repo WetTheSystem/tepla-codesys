@@ -444,7 +444,7 @@ IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
     END_IF
 END_IF
 ========== Alarms_PRG program
-  localVars anyGasOn:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, doorDriveError:Alarm_FB
+  localVars anyGasOn:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, doorDriveError:Alarm_FB
 // Start the totals from zero; every Alarm_FB call below adds to them
 GVL_Alarms.counting.latchedCount := 0;
 GVL_Alarms.counting.unackedCount := 0;
@@ -491,6 +491,33 @@ doorOpenUnderVacuum(number := 4, severity := E_AlarmSeverity.ABORT, delay_s := 1
 // Check: Ethernet cable between HMI and PLC, HMI running its project
 hmiCommunicationLost(number := 5, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := NOT GVL_HMI.Sts.hmiCommOk);
+
+// ---------- 20-39 vacuum (faults come from Vacuum_PRG; they pause a run) ----------
+
+// Alarm 20: Pumpdown: door not closed
+// Check: door fully closed, door closed switch and its wiring
+pumpdownDoorNotClosed(number := 20, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.doorNotClosedTimeout);
+
+// Alarm 21: Roughing or vent valve did not move
+// Check: valve air supply, solenoid and its output, valve position switch
+vacuumValveDidNotMove(number := 21, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.valveDidNotMove);
+
+// Alarm 22: Chamber did not rough down (crossover pressure not reached)
+// Check: roughing pump running, door seal and O-ring, vent valve fully closed, pressure gauge
+crossoverNotReached(number := 22, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.crossoverNotReached);
+
+// Alarm 23: Base pressure not reached in time
+// Check: leaks (door seal, gas fittings), pump oil and condition, Pumpdown timeout setting
+basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.basePressureNotReached);
+
+// Alarm 24: Vent did not reach atmosphere in time
+// Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
+atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.atmosphereNotReached);
 
 // ---------- 80-99 door ----------
 
@@ -744,3 +771,182 @@ GVL.model.light_amber.permissives.0 := GVL_Unit.state = E_UnitState.IDLE
 GVL.model.light_red.permissives.0 := GVL_Alarms.summary.worstSeverity > E_AlarmSeverity.WARNING
                                   OR GVL_Unit.state = E_UnitState.ABORTING
                                   OR GVL_Unit.state = E_UnitState.ABORTED;
+========== Vacuum_PRG program
+  localVars stepTimer:TON, lastStep:E_VacuumStep, newCommand:E_VacuumCommand, recipeRunning:BOOL, shutDown:BOOL, pressure:REAL
+  localVars DOOR_TIMEOUT:TIME, VALVE_TIMEOUT:TIME
+pressure := GVL.model.press_gauge.VALUE;
+recipeRunning := GVL_Unit.state <> E_UnitState.IDLE AND GVL_Unit.state <> E_UnitState.STOPPED
+             AND GVL_Unit.state <> E_UnitState.COMPLETE AND GVL_Unit.state <> E_UnitState.ABORTED
+             AND GVL_Unit.state <> E_UnitState.UNDEFINED;
+shutDown := GVL_Unit.state = E_UnitState.ABORTING;  // once Aborted, the operator may pump or vent again
+
+// ---------- take a command ----------
+
+// HMI buttons only when no recipe is running (the recipe executor commands vacuum during a run)
+IF NOT recipeRunning THEN
+    IF GVL_Buttons.pressed.pumpdown THEN
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+    ELSIF GVL_Buttons.pressed.vent THEN
+        GVL_Vacuum.command := E_VacuumCommand.VENT;
+    END_IF
+END_IF
+// Abort: close both valves and leave the chamber as it is
+IF shutDown AND GVL_Vacuum.step <> E_VacuumStep.IDLE AND GVL_Vacuum.step <> E_VacuumStep.FAULTED THEN
+    GVL_Vacuum.command := E_VacuumCommand.CLOSE;
+END_IF
+
+newCommand := GVL_Vacuum.command;
+GVL_Vacuum.command := E_VacuumCommand.NONE;
+// A new command or the alarm Reset button clears the old faults (the step stays FAULTED until a new command)
+IF newCommand <> E_VacuumCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Vacuum.doorNotClosedTimeout := FALSE;
+    GVL_Vacuum.valveDidNotMove := FALSE;
+    GVL_Vacuum.crossoverNotReached := FALSE;
+    GVL_Vacuum.basePressureNotReached := FALSE;
+    GVL_Vacuum.atmosphereNotReached := FALSE;
+END_IF
+IF newCommand <> E_VacuumCommand.NONE THEN
+    CASE newCommand OF
+        E_VacuumCommand.PUMPDOWN: GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_DOOR_CLOSED;
+        E_VacuumCommand.VENT:     GVL_Vacuum.step := E_VacuumStep.CLOSE_ROUGHING_VALVE;
+        E_VacuumCommand.CLOSE:    GVL_Vacuum.step := E_VacuumStep.IDLE;
+    END_CASE
+END_IF
+
+// ---------- time in step ----------
+
+IF GVL_Vacuum.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Vacuum.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+
+CASE GVL_Vacuum.step OF
+
+E_VacuumStep.IDLE:
+    // Waiting for a command; both valves closed
+    GVL_HMI.Sts.vacuumText := 'Vacuum idle, valves closed';
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    GVL.model.vent_valve.permissives.0 := FALSE;
+
+E_VacuumStep.WAIT_FOR_DOOR_CLOSED:
+    // Pumpdown starts only with the door closed
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: close the door';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.OPEN_ROUGHING_VALVE;
+    ELSIF stepTimer.ET > DOOR_TIMEOUT THEN
+        GVL_Vacuum.doorNotClosedTimeout := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.OPEN_ROUGHING_VALVE:
+    // Vent closed, roughing valve open
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: opening roughing valve';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF GVL.model.vac_valve.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_CROSSOVER;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Vacuum.valveDidNotMove := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_CROSSOVER:
+    // Pressure falling below crossover proves the door sealed and the pump is working
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: roughing the chamber';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF pressure < GVL_Persist.settings.crossoverPressure_mbar AND NOT GVL.model.atm_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_BASE_PRESSURE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.pumpdownTimeout_s) THEN
+        GVL_Vacuum.crossoverNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_BASE_PRESSURE:
+    // Keep pumping until base pressure
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: pumping to base pressure';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF pressure < GVL_Persist.settings.basePressure_mbar THEN
+        GVL_Vacuum.step := E_VacuumStep.AT_BASE_PRESSURE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.pumpdownTimeout_s) THEN
+        GVL_Vacuum.basePressureNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.AT_BASE_PRESSURE:
+    // Pumpdown done; keep the roughing valve open (gas steps pump through it)
+    GVL_HMI.Sts.vacuumText := 'At base pressure, pumping';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+
+E_VacuumStep.CLOSE_ROUGHING_VALVE:
+    // Vent starts by closing the roughing valve
+    GVL_HMI.Sts.vacuumText := 'Vent: closing roughing valve';
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    IF NOT GVL.model.vac_valve.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_ATMOSPHERE;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Vacuum.valveDidNotMove := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_ATMOSPHERE:
+    // Vent valve open until the atmosphere switch makes
+    GVL_HMI.Sts.vacuumText := 'Vent: venting to atmosphere';
+    GVL.model.vent_valve.permissives.0 := TRUE;
+    IF GVL.model.atm_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.OVERVENT;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.ventTimeout_s) THEN
+        GVL_Vacuum.atmosphereNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.OVERVENT:
+    // Keep venting a little longer so the door is not held shut by vacuum
+    GVL_HMI.Sts.vacuumText := 'Vent: overventing';
+    GVL.model.vent_valve.permissives.0 := TRUE;
+    IF stepTimer.ET > SecondsToTime(GVL_Persist.settings.overventTime_s) THEN
+        GVL_Vacuum.step := E_VacuumStep.AT_ATMOSPHERE;
+    END_IF
+
+E_VacuumStep.AT_ATMOSPHERE:
+    // Vent done; both valves closed
+    GVL_HMI.Sts.vacuumText := 'At atmosphere';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+
+E_VacuumStep.FAULTED:
+    // A step timed out: both valves closed. The alarm says which; send Pumpdown or Vent to retry
+    GVL_HMI.Sts.vacuumText := 'Vacuum fault: see alarms, then Pumpdown or Vent to retry';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+
+ELSE
+    GVL_Vacuum.step := E_VacuumStep.FAULTED;
+END_CASE
+
+// ---------- results for other modules and the HMI ----------
+
+GVL_Vacuum.atBasePressure := GVL_Vacuum.step = E_VacuumStep.AT_BASE_PRESSURE
+                         AND pressure < GVL_Persist.settings.basePressure_mbar;
+GVL_Vacuum.atAtmosphere := GVL_Vacuum.step = E_VacuumStep.AT_ATMOSPHERE;
+
+IF GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vent_valve.ACTIVE THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.ATMOSPHERE;
+ELSIF GVL_Vacuum.step = E_VacuumStep.OPEN_ROUGHING_VALVE OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_CROSSOVER
+   OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_BASE_PRESSURE THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.PUMPING;
+ELSIF GVL_Vacuum.step = E_VacuumStep.CLOSE_ROUGHING_VALVE OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_ATMOSPHERE
+   OR GVL_Vacuum.step = E_VacuumStep.OVERVENT THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.VENTING;
+ELSIF GVL_HMI.Sts.mfcOn[1] OR GVL_HMI.Sts.mfcOn[2] OR GVL_HMI.Sts.mfcOn[3] OR GVL_HMI.Sts.mfcOn[4] THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.PROCESS;
+ELSIF GVL_Vacuum.atBasePressure THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.AT_BASE;
+ELSE
+    GVL_HMI.Sts.chamberState := E_ChamberState.UNKNOWN;
+END_IF

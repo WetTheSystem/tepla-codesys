@@ -33,11 +33,11 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `scanFirstScan_PRG`,
-   `vacuumControl_PRG`, `vacuumControl_SFC`, `processControl_PRG`, `processControl_SFC`, `model_PRG`,
-   `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
-   Take `monMFC_PRG` out of the task: `Interlocks_PRG` replaces it. The old SFC programs stay until
-   the new sequences replace them (a later PR removes them).
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `scanFirstScan_PRG`,
+   `processControl_PRG`, `processControl_SFC`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
+   Not called any more (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
+   `Interlocks_PRG`), `vacuumControl_PRG` and `vacuumControl_SFC` (replaced by `Vacuum_PRG`; two programs
+   must not both drive the roughing and vent valves). The old process SFC stays until the recipe executor lands.
 6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why

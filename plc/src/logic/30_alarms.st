@@ -109,6 +109,12 @@ VAR
     overPressureWithGasOn   : Alarm_FB;  // 3
     doorOpenUnderVacuum     : Alarm_FB;  // 4
     hmiCommunicationLost    : Alarm_FB;  // 5
+    // --- 20-39 vacuum ---
+    pumpdownDoorNotClosed   : Alarm_FB;  // 20
+    vacuumValveDidNotMove   : Alarm_FB;  // 21
+    crossoverNotReached     : Alarm_FB;  // 22
+    basePressureNotReached  : Alarm_FB;  // 23
+    atmosphereNotReached    : Alarm_FB;  // 24
     // --- 80-99 door ---
     doorDriveError          : Alarm_FB;  // 80
 END_VAR
@@ -159,6 +165,33 @@ doorOpenUnderVacuum(number := 4, severity := E_AlarmSeverity.ABORT, delay_s := 1
 // Check: Ethernet cable between HMI and PLC, HMI running its project
 hmiCommunicationLost(number := 5, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := NOT GVL_HMI.Sts.hmiCommOk);
+
+// ---------- 20-39 vacuum (faults come from Vacuum_PRG; they pause a run) ----------
+
+// Alarm 20: Pumpdown: door not closed
+// Check: door fully closed, door closed switch and its wiring
+pumpdownDoorNotClosed(number := 20, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.doorNotClosedTimeout);
+
+// Alarm 21: Roughing or vent valve did not move
+// Check: valve air supply, solenoid and its output, valve position switch
+vacuumValveDidNotMove(number := 21, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.valveDidNotMove);
+
+// Alarm 22: Chamber did not rough down (crossover pressure not reached)
+// Check: roughing pump running, door seal and O-ring, vent valve fully closed, pressure gauge
+crossoverNotReached(number := 22, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.crossoverNotReached);
+
+// Alarm 23: Base pressure not reached in time
+// Check: leaks (door seal, gas fittings), pump oil and condition, Pumpdown timeout setting
+basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.basePressureNotReached);
+
+// Alarm 24: Vent did not reach atmosphere in time
+// Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
+atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.atmosphereNotReached);
 
 // ---------- 80-99 door ----------
 

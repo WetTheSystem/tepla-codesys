@@ -12,6 +12,10 @@ TYPE ST_StartBlockers
   safetyRelayOpen : BOOL  // bit 3: E-stop pressed or safety relay open
   doorNotClosed : BOOL  // bit 4: door closed switch not made
   noValidRecipe : BOOL  // bit 5: selected recipe number is wrong or has no enabled step
+TYPE E_VacuumCommand
+
+TYPE E_VacuumStep
+
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -28,3 +32,13 @@ GVL GVL_Unit
   allStepsDone : BOOL  // every enabled recipe step has run
   shutdownDone : BOOL  // purge and vent after the steps (or after Stop) are finished
   resumeDone : BOOL  // after Unhold: gas and power are back and stable
+GVL GVL_Vacuum
+  command : E_VacuumCommand  // write PUMPDOWN, VENT or CLOSE; Vacuum_PRG clears it
+  step : E_VacuumStep  // what the vacuum module is doing now
+  atBasePressure : BOOL  // pumpdown finished and the chamber is still below base pressure
+  atAtmosphere : BOOL  // vent finished
+  doorNotClosedTimeout : BOOL  // door was not closed within the time allowed
+  valveDidNotMove : BOOL  // a valve did not report open/closed in time
+  crossoverNotReached : BOOL  // pressure never fell below crossover: door seal or pump
+  basePressureNotReached : BOOL  // pressure never reached base pressure in pumpdownTimeout_s
+  atmosphereNotReached : BOOL  // atmosphere switch did not make in ventTimeout_s
