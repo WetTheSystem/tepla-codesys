@@ -123,6 +123,7 @@ VAR
     mfc4FlowFault           : Alarm_FB;  // 43
     gasValvesDidNotOpen     : Alarm_FB;  // 44
     gasFlowNotStable        : Alarm_FB;  // 45
+    pressureControllerLost  : Alarm_FB;  // 46
     // --- 60-79 microwave ---
     microwaveInterlockNotMade : Alarm_FB;  // 60
     microwaveDidNotStabilize  : Alarm_FB;  // 61
@@ -238,6 +239,11 @@ gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0
 // Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
 gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// Alarm 46: Pressure controller not answering
+// Check: RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring)
+pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_Pressure.controllerOk);
 
 // ---------- 60-79 microwave ----------
 

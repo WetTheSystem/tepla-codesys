@@ -116,7 +116,7 @@ PROGRAM HmiOutput_PRG
 GVL_HMI.Sts.pressure_mbar := GVL.model.press_gauge.VALUE;
 GVL_HMI.Sts.chamberTemp_C := GVL.model.tc_temp.VALUE;
 GVL_HMI.Sts.endpointSignal := GVL.model.epd_signal.VALUE;
-GVL_HMI.Sts.throttlePos_pct := GVL.model.throttle_pos.VALUE;
+GVL_HMI.Sts.throttlePos_pct := GVL_Pressure.position_pct;
 
 // --- gas, MFC 1-4 ---
 GVL_HMI.Sts.mfcFlow_sccm[1] := GVL.model.mfc01.feedback.VALUE;

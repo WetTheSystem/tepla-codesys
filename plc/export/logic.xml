@@ -272,6 +272,42 @@ CLOSE_GAS_VALVES (20): setpoints to zero, gas valves closing
 FAULTED (90): a step timed out; all gas off; see statusText and alarms</xhtml>
         </documentation>
       </dataType>
+      <dataType name="E_PressureCommand">
+        <baseType>
+        <enum>
+          <values>
+            <value name="NONE" value="0" />
+            <value name="CONTROL" value="1" />
+            <value name="OPEN" value="2" />
+            <value name="CLOSE" value="3" />
+            <value name="HALT" value="4" />
+            <value name="HOME" value="5" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>e64e8598-6745-57d4-a097-309c68fcd5a4</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">NONE (0): nothing asked
+CONTROL (1): control pressure at GVL_Pressure.setpoint_mbar
+OPEN (2): open the throttle valve fully (pump at full speed)
+CLOSE (3): close the throttle valve
+HALT (4): stop the throttle valve where it is
+HOME (5): home the throttle valve (takes up to a minute)</xhtml>
+        </documentation>
+      </dataType>
       <dataType name="E_MicrowaveCommand">
         <baseType>
         <enum>
@@ -533,7 +569,7 @@ IsWithinTolerance := ABS(measured - setpoint) &lt;= band;</xhtml>
     GVL.model.ps_enable.permissive_mask := 2#11_1111;     // .0 request, .1 safety relay, .2 door closed,
                                                           // .3 under vacuum, .4 gas on, .5 no ABORT alarm
     GVL.model.throttle_enable.Name := 'Throttle valve enable';
-    GVL.model.throttle_enable.present := TRUE;
+    GVL.model.throttle_enable.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_enable.permissive_mask := 2#1;     // .0 request
 
     GVL.model.door_goopen.present := FALSE;               // old plain door output, not used with the stepper
@@ -719,8 +755,9 @@ IsWithinTolerance := ABS(measured - setpoint) &lt;= band;</xhtml>
     GVL.model.epd_signal.value_min := 0;
     GVL.model.epd_signal.value_max := 100;
 
-    // ---------- throttle valve (analog pressure control only): 0-10 V = 0-100 % open ----------
-    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the valve manual.
+    // ---------- analog pressure controller (only when Settings say ANALOG) ----------
+    // Setpoint out: 0-10 V = 0 to full scale mbar. Position in: 0-10 V = 0-100 % open.
+    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the controller manual.
     GVL.model.throttle_pos.Name := 'Throttle valve position';
     GVL.model.throttle_pos.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_pos.mode := 1;
@@ -730,15 +767,15 @@ IsWithinTolerance := ABS(measured - setpoint) &lt;= band;</xhtml>
     GVL.model.throttle_pos.scaled_max := 100;
     GVL.model.throttle_pos.value_min := 0;
     GVL.model.throttle_pos.value_max := 100;
-    GVL.model.throttle_setpt.Name := 'Throttle valve setpoint';
+    GVL.model.throttle_setpt.Name := 'Pressure controller setpoint';
     GVL.model.throttle_setpt.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_setpt.mode := 1;
-    GVL.model.throttle_setpt.raw_min := 0;
-    GVL.model.throttle_setpt.raw_max := 100;
+    GVL.model.throttle_setpt.raw_min := 0;                // setpoint: mbar in, counts out
+    GVL.model.throttle_setpt.raw_max := GVL_Persist.settings.pressureFullScale_mbar;
     GVL.model.throttle_setpt.scaled_min := 0;
     GVL.model.throttle_setpt.scaled_max := AO_COUNTS_AT_10V;
     GVL.model.throttle_setpt.value_min := 0;
-    GVL.model.throttle_setpt.value_max := 100;
+    GVL.model.throttle_setpt.value_max := GVL_Persist.settings.pressureFullScale_mbar;
 
     done := TRUE;
 END_IF</xhtml>
@@ -932,7 +969,7 @@ END_IF</xhtml>
 GVL_HMI.Sts.pressure_mbar := GVL.model.press_gauge.VALUE;
 GVL_HMI.Sts.chamberTemp_C := GVL.model.tc_temp.VALUE;
 GVL_HMI.Sts.endpointSignal := GVL.model.epd_signal.VALUE;
-GVL_HMI.Sts.throttlePos_pct := GVL.model.throttle_pos.VALUE;
+GVL_HMI.Sts.throttlePos_pct := GVL_Pressure.position_pct;
 
 // --- gas, MFC 1-4 ---
 GVL_HMI.Sts.mfcFlow_sccm[1] := GVL.model.mfc01.feedback.VALUE;
@@ -1335,6 +1372,14 @@ END_IF</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">45</xhtml>
               </documentation>
             </variable>
+            <variable name="pressureControllerLost">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">46</xhtml>
+              </documentation>
+            </variable>
             <variable name="microwaveInterlockNotMade">
               <type>
                 <derived name="Alarm_FB" />
@@ -1478,6 +1523,11 @@ gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0
 // Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
 gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// Alarm 46: Pressure controller not answering
+// Check: RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring)
+pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_Pressure.controllerOk);
 
 // ---------- 60-79 microwave ----------
 
@@ -2375,6 +2425,584 @@ GVL_Gas.flowStable := GVL_Gas.step = E_GasStep.FLOWING;</xhtml>
           </data>
         </addData>
       </pou>
+      <pou name="T2baSerial_FB" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="send">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">rising edge: send command (and read a reply if expectReply)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="command">
+              <type>
+                <string length="20" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">text to send, without CR LF (added here)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="expectReply">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = wait for a reply line after sending</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <outputVars>
+            <variable name="busy">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">sending or waiting for the reply</xhtml>
+              </documentation>
+            </variable>
+            <variable name="done">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE for one scan when the command (and reply) finished</xhtml>
+              </documentation>
+            </variable>
+            <variable name="error">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE for one scan when it failed (no port, no reply in time)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="reply">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">last reply line, CR LF removed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="portOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the serial port is open</xhtml>
+              </documentation>
+            </variable>
+          </outputVars>
+          <localVars>
+            <variable name="step">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">0 open port, 1 ready, 2 writing, 3 reading</xhtml>
+              </documentation>
+            </variable>
+            <variable name="sendEdge">
+              <type>
+                <derived name="R_TRIG" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">detects the rising edge of send</xhtml>
+              </documentation>
+            </variable>
+            <variable name="openPort">
+              <type>
+                <derived name="COM.Open" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">serial library: open the port</xhtml>
+              </documentation>
+            </variable>
+            <variable name="writePort">
+              <type>
+                <derived name="COM.Write" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">serial library: write bytes</xhtml>
+              </documentation>
+            </variable>
+            <variable name="readPort">
+              <type>
+                <derived name="COM.Read" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">serial library: read bytes</xhtml>
+              </documentation>
+            </variable>
+            <variable name="settings">
+              <type>
+                <array>
+                  <dimension lower="1" upper="5" />
+                  <baseType>
+                    <derived name="COM.PARAMETER" />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">port, baud, parity, stop bits, data bits</xhtml>
+              </documentation>
+            </variable>
+            <variable name="txText">
+              <type>
+                <string length="24" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command + CR LF</xhtml>
+              </documentation>
+            </variable>
+            <variable name="rxChunk">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">bytes from one read</xhtml>
+              </documentation>
+            </variable>
+            <variable name="rxLine">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">bytes collected until LF</xhtml>
+              </documentation>
+            </variable>
+            <variable name="replyTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">limits the wait for a reply</xhtml>
+              </documentation>
+            </variable>
+            <variable name="retryTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">waits before trying to open the port again</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="COM_PORT">
+              <type>
+                <UDINT />
+              </type>
+              <initialValue>
+                <simpleValue value="1" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NOT confirmed: P2CDS-622 port number is not in the device files</xhtml>
+              </documentation>
+            </variable>
+            <variable name="BAUD_RATE">
+              <type>
+                <UDINT />
+              </type>
+              <initialValue>
+                <simpleValue value="9600" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">NOT confirmed: old ProSoft module settings were not in the .ACD</xhtml>
+              </documentation>
+            </variable>
+            <variable name="REPLY_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#1S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">a reply must arrive within this</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">done := FALSE;
+error := FALSE;
+sendEdge(CLK := send);
+
+CASE step OF
+0:  // Open the serial port (retries every 5 s until it opens)
+    settings[1].udiParameterId := COM.CAA_Parameter_Constants.udiPort;
+    settings[1].udiValue := COM_PORT;
+    settings[2].udiParameterId := COM.CAA_Parameter_Constants.udiBaudrate;
+    settings[2].udiValue := BAUD_RATE;
+    settings[3].udiParameterId := COM.CAA_Parameter_Constants.udiParity;
+    settings[3].udiValue := INT_TO_UDINT(COM.PARITY.NONE);
+    settings[4].udiParameterId := COM.CAA_Parameter_Constants.udiStopBits;
+    settings[4].udiValue := INT_TO_UDINT(COM.STOPBIT.ONESTOPBIT);
+    settings[5].udiParameterId := COM.CAA_Parameter_Constants.udiByteSize;
+    settings[5].udiValue := 8;
+    retryTimer(IN := TRUE, PT := T#5S);
+    openPort(xExecute := TRUE, usiListLength := 5, pParameterList := ADR(settings));
+    IF openPort.xDone THEN
+        openPort(xExecute := FALSE);
+        retryTimer(IN := FALSE);
+        portOpen := TRUE;
+        step := 1;
+    ELSIF openPort.xError AND retryTimer.Q THEN
+        openPort(xExecute := FALSE);  // try again next scan
+        retryTimer(IN := FALSE);
+    END_IF
+
+1:  // Ready: wait for a command
+    busy := FALSE;
+    IF sendEdge.Q THEN
+        txText := CONCAT(command, '$R$N');
+        busy := TRUE;
+        step := 2;
+    END_IF
+
+2:  // Write the command
+    writePort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(txText), szSize := INT_TO_UDINT(LEN(txText)),
+              udiTimeOut := 500000);
+    IF writePort.xDone THEN
+        writePort(xExecute := FALSE);
+        rxLine := '';
+        IF expectReply THEN
+            step := 3;
+        ELSE
+            done := TRUE;
+            step := 1;
+        END_IF
+    ELSIF writePort.xError THEN
+        writePort(xExecute := FALSE);
+        error := TRUE;
+        portOpen := FALSE;
+        step := 0;  // reopen the port
+    END_IF
+
+3:  // Read until a whole line (ending in LF) has arrived, or time out
+    replyTimer(IN := TRUE, PT := REPLY_TIMEOUT);
+    readPort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(rxChunk), szBuffer := SIZEOF(rxChunk) - 1,
+             udiTimeOut := 0);
+    IF readPort.xDone OR readPort.xError THEN
+        IF readPort.xDone AND readPort.szSize &gt; 0 THEN
+            rxChunk[readPort.szSize] := 0;  // end the text after the bytes received
+            rxLine := CONCAT(rxLine, rxChunk);
+        END_IF
+        readPort(xExecute := FALSE);
+    END_IF
+    IF FIND(rxLine, '$N') &gt; 0 THEN
+        // Whole line: keep the text before CR / LF
+        IF FIND(rxLine, '$R') &gt; 0 THEN
+            reply := LEFT(rxLine, FIND(rxLine, '$R') - 1);
+        ELSE
+            reply := LEFT(rxLine, FIND(rxLine, '$N') - 1);
+        END_IF
+        replyTimer(IN := FALSE);
+        done := TRUE;
+        step := 1;
+    ELSIF replyTimer.Q THEN
+        replyTimer(IN := FALSE);
+        readPort(xExecute := FALSE);
+        error := TRUE;
+        step := 1;
+    END_IF
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>25bc08d8-f3ec-5469-839d-1990c356f77d</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="T2baReplyValue" pouType="function">
+        <interface>
+          <returnType>
+            <REAL />
+          </returnType>
+          <inputVars>
+            <variable name="reply">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">reply line from the T2BA</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">T2baReplyValue := STRING_TO_REAL(RIGHT(reply, LEN(reply) - 1));</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a819c53b-5291-563d-9bce-9a03b2705b2c</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="Pressure_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="link">
+              <type>
+                <derived name="T2baSerial_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">RS-232 link (ASCII controller only)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pollTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time between position reads</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stableTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while pressure is inside the stabilisation band</xhtml>
+              </documentation>
+            </variable>
+            <variable name="commLostTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while the T2BA is not answering</xhtml>
+              </documentation>
+            </variable>
+            <variable name="newCommand">
+              <type>
+                <derived name="E_PressureCommand" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command taken this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="sendText">
+              <type>
+                <string length="20" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">next text to send to the T2BA</xhtml>
+              </documentation>
+            </variable>
+            <variable name="sendNow">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">a command is queued for the T2BA</xhtml>
+              </documentation>
+            </variable>
+            <variable name="sentSetpoint_pct">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="-1" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">last setpoint sent, % of full scale (-1 = none yet)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="setpoint_pct">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">setpoint wanted, % of full scale</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastWasPositionRead">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the command in progress is the position read</xhtml>
+              </documentation>
+            </variable>
+            <variable name="useAscii">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Settings say the T2BA is fitted</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stopControl">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">unit state says stop controlling (Hold, Stop, Abort)</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="POLL_TIME">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#500MS" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">read the valve position this often</xhtml>
+              </documentation>
+            </variable>
+            <variable name="COMM_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#5S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">no good reply for this long = controller not talking</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">useAscii := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ASCII_T2BA;
+
+// Stop controlling on Hold, Stop and Abort: open the valve so the chamber pumps out
+stopControl := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+            OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopControl AND GVL_Pressure.controlling THEN
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+
+// Manual throttle buttons (Manual or Maintenance mode only)
+IF GVL_Unit.mode &lt;&gt; E_UnitMode.AUTO THEN
+    IF GVL_HMI.Manual.throttleOpen THEN GVL_Pressure.command := E_PressureCommand.OPEN; END_IF
+    IF GVL_HMI.Manual.throttleClose THEN GVL_Pressure.command := E_PressureCommand.CLOSE; END_IF
+    IF GVL_HMI.Manual.throttleHalt THEN GVL_Pressure.command := E_PressureCommand.HALT; END_IF
+    IF GVL_HMI.Manual.throttleHome THEN GVL_Pressure.command := E_PressureCommand.HOME; END_IF
+END_IF
+GVL_HMI.Manual.throttleOpen := FALSE;
+GVL_HMI.Manual.throttleClose := FALSE;
+GVL_HMI.Manual.throttleHalt := FALSE;
+GVL_HMI.Manual.throttleHome := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Pressure.command;
+GVL_Pressure.command := E_PressureCommand.NONE;
+CASE newCommand OF
+    E_PressureCommand.CONTROL:
+        GVL_Pressure.controlling := TRUE;
+        sentSetpoint_pct := -1;           // send the setpoint again
+    E_PressureCommand.OPEN:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'O';
+        sendNow := TRUE;
+    E_PressureCommand.CLOSE:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'C';
+        sendNow := TRUE;
+    E_PressureCommand.HALT:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'H';
+        sendNow := TRUE;
+    E_PressureCommand.HOME:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'J';
+        sendNow := TRUE;
+END_CASE
+
+// Setpoint as % of the controller's full scale (MKS convention; CHECK on the real T2BA)
+IF GVL_Persist.settings.pressureFullScale_mbar &gt; 0 THEN
+    setpoint_pct := GVL_Pressure.setpoint_mbar / GVL_Persist.settings.pressureFullScale_mbar * 100.0;
+END_IF
+
+IF useAscii THEN
+    // ---------- MKS T2BA over RS-232 ----------
+    // Queue the setpoint (S1) then "run setpoint 1" (D1) whenever the setpoint changes
+    IF GVL_Pressure.controlling AND setpoint_pct &lt;&gt; sentSetpoint_pct AND NOT sendNow AND NOT link.busy THEN
+        sendText := CONCAT('S1', REAL_TO_STRING(setpoint_pct));
+        sendNow := TRUE;
+    END_IF
+
+    // Read the valve position (R6) every POLL_TIME when nothing else is queued
+    pollTimer(IN := NOT pollTimer.Q, PT := POLL_TIME);
+    IF pollTimer.Q AND NOT sendNow AND NOT link.busy THEN
+        sendText := 'R6';
+        sendNow := TRUE;
+    END_IF
+
+    IF sendNow AND NOT link.busy AND link.portOpen THEN
+        lastWasPositionRead := sendText = 'R6';
+        link(send := TRUE, command := sendText, expectReply := lastWasPositionRead);
+        sendNow := FALSE;
+    ELSE
+        link(send := FALSE);
+    END_IF
+
+    IF link.done THEN
+        IF lastWasPositionRead THEN
+            GVL_Pressure.position_pct := T2baReplyValue(link.reply);
+        ELSIF LEFT(sendText, 2) = 'S1' THEN
+            sendText := 'D1';             // setpoint sent: now tell the T2BA to run it
+            sendNow := TRUE;
+        ELSIF sendText = 'D1' THEN
+            sentSetpoint_pct := setpoint_pct;
+        END_IF
+    END_IF
+    commLostTimer(IN := NOT (link.done AND lastWasPositionRead), PT := COMM_TIMEOUT);
+    GVL_Pressure.controllerOk := link.portOpen AND NOT commLostTimer.Q;
+ELSE
+    // ---------- analog throttle valve controller ----------
+    // Enable and setpoint while controlling; open/close/halt/home are not available on the analog interface
+    GVL.model.throttle_enable.permissives.0 := GVL_Pressure.controlling;
+    IF GVL_Pressure.controlling THEN
+        GVL.model.throttle_setpt.VALUE := GVL_Pressure.setpoint_mbar;
+    ELSE
+        GVL.model.throttle_setpt.VALUE := 0;
+    END_IF
+    GVL_Pressure.position_pct := GVL.model.throttle_pos.VALUE;
+    GVL_Pressure.controllerOk := GVL.model.throttle_enable.present;
+    link(send := FALSE);
+END_IF
+
+// ---------- at setpoint: inside pressureStab_pct for pressureStabTime_s ----------
+stableTimer(IN := GVL_Pressure.controlling
+                  AND IsWithinTolerance(GVL_Pressure.setpoint_mbar, GVL.model.press_gauge.VALUE,
+                                        GVL_Persist.settings.pressureStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.pressureStabTime_s));
+GVL_Pressure.atSetpoint := stableTimer.Q;
+
+// ---------- status ----------
+IF NOT GVL_Pressure.controllerOk THEN
+    GVL_Pressure.statusText := 'Pressure controller not answering';
+ELSIF GVL_Pressure.atSetpoint THEN
+    GVL_Pressure.statusText := 'Pressure at setpoint';
+ELSIF GVL_Pressure.controlling THEN
+    GVL_Pressure.statusText := 'Pressure control: moving to setpoint';
+ELSE
+    GVL_Pressure.statusText := 'Pressure control off';
+END_IF
+GVL_HMI.Sts.pressureSp_mbar := GVL_Pressure.setpoint_mbar;
+GVL_HMI.Sts.pressureCtlOk := GVL_Pressure.controllerOk;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>0e99cf45-f7ae-5e54-a35e-29fe68cf5183</ObjectId>
+          </data>
+        </addData>
+      </pou>
       <pou name="Microwave_PRG" pouType="program">
         <interface>
           <localVars>
@@ -2892,6 +3520,76 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
       </globalVars>
     </data>
     <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Pressure">
+        <variable name="command">
+          <type>
+            <derived name="E_PressureCommand" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">write a command; Pressure_PRG clears it</xhtml>
+          </documentation>
+        </variable>
+        <variable name="setpoint_mbar">
+          <type>
+            <REAL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure to hold while controlling</xhtml>
+          </documentation>
+        </variable>
+        <variable name="controlling">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">the controller is holding setpoint_mbar</xhtml>
+          </documentation>
+        </variable>
+        <variable name="atSetpoint">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure has stayed within pressureStab_pct for pressureStabTime_s</xhtml>
+          </documentation>
+        </variable>
+        <variable name="position_pct">
+          <type>
+            <REAL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">throttle valve position, 100 = fully open</xhtml>
+          </documentation>
+        </variable>
+        <variable name="controllerOk">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">the controller is talking (ASCII) or present (analog)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what pressure control is doing, in words</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>4f3e48ad-65a9-5919-8edb-4d32348074d1</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
       <globalVars name="GVL_Microwave">
         <variable name="command">
           <type>
@@ -3012,6 +3710,13 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
             <Object Name="E_GasCommand" ObjectId="1bd7fed5-967f-5b60-8fab-288a317f21a5" />
             <Object Name="E_GasStep" ObjectId="9429801b-26e7-58f4-b1af-b63c6305a298" />
             <Object Name="GVL_Gas" ObjectId="74b11aab-c2c5-526a-81a2-afe70d729ec5" />
+          </Folder>
+          <Folder Name="pressure">
+            <Object Name="T2baSerial_FB" ObjectId="25bc08d8-f3ec-5469-839d-1990c356f77d" />
+            <Object Name="T2baReplyValue" ObjectId="a819c53b-5291-563d-9bce-9a03b2705b2c" />
+            <Object Name="Pressure_PRG" ObjectId="0e99cf45-f7ae-5e54-a35e-29fe68cf5183" />
+            <Object Name="E_PressureCommand" ObjectId="e64e8598-6745-57d4-a097-309c68fcd5a4" />
+            <Object Name="GVL_Pressure" ObjectId="4f3e48ad-65a9-5919-8edb-4d32348074d1" />
           </Folder>
           <Folder Name="microwave">
             <Object Name="Microwave_PRG" ObjectId="7a9af215-51c8-510d-bbaa-6ba4e15605e4" />

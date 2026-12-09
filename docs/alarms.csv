@@ -16,6 +16,7 @@ number,word,bit,severity,text,check,delay_s,plc_name,condition
 43,GVL_HMI.Alarm.active[2],11,HOLD,MFC 4 flow out of tolerance,"gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting",0,mfc4FlowFault,checkFlow AND GVL.model.mfc04.faulted
 44,GVL_HMI.Alarm.active[2],12,HOLD,Gas valve did not open or close,"interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids",0,gasValvesDidNotOpen,GVL_Gas.valvesDidNotOpen
 45,GVL_HMI.Alarm.active[2],13,HOLD,Gas flows did not settle in time,"gas supply pressures, MFC readings against setpoints, MFC tolerance setting",0,gasFlowNotStable,checkFlow AND GVL_Gas.flowNotStable
+46,GVL_HMI.Alarm.active[2],14,START_INHIBIT,Pressure controller not answering,"RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring)",0,pressureControllerLost,NOT GVL_Pressure.controllerOk
 60,GVL_HMI.Alarm.active[3],12,HOLD,Microwave could not turn on (interlock missing),"Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on",0,microwaveInterlockNotMade,GVL_Microwave.interlockNotMade
 61,GVL_HMI.Alarm.active[3],13,HOLD,Microwave power did not settle at start-up,"generator power setpoint and forward power reading, tuning, Power stabilisation settings",0,microwaveDidNotStabilize,GVL_Microwave.powerDidNotStabilize
 62,GVL_HMI.Alarm.active[3],14,HOLD,Microwave power out of tolerance,"generator, magnetron, reflected power and tuning, Power tolerance settings",0,microwaveOutOfTolerance,GVL_Microwave.powerOutOfTolerance

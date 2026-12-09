@@ -47,7 +47,7 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.ps_enable.permissive_mask := 2#11_1111;     // .0 request, .1 safety relay, .2 door closed,
                                                           // .3 under vacuum, .4 gas on, .5 no ABORT alarm
     GVL.model.throttle_enable.Name := 'Throttle valve enable';
-    GVL.model.throttle_enable.present := TRUE;
+    GVL.model.throttle_enable.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_enable.permissive_mask := 2#1;     // .0 request
 
     GVL.model.door_goopen.present := FALSE;               // old plain door output, not used with the stepper
@@ -233,8 +233,9 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.epd_signal.value_min := 0;
     GVL.model.epd_signal.value_max := 100;
 
-    // ---------- throttle valve (analog pressure control only): 0-10 V = 0-100 % open ----------
-    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the valve manual.
+    // ---------- analog pressure controller (only when Settings say ANALOG) ----------
+    // Setpoint out: 0-10 V = 0 to full scale mbar. Position in: 0-10 V = 0-100 % open.
+    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the controller manual.
     GVL.model.throttle_pos.Name := 'Throttle valve position';
     GVL.model.throttle_pos.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_pos.mode := 1;
@@ -244,15 +245,15 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.throttle_pos.scaled_max := 100;
     GVL.model.throttle_pos.value_min := 0;
     GVL.model.throttle_pos.value_max := 100;
-    GVL.model.throttle_setpt.Name := 'Throttle valve setpoint';
+    GVL.model.throttle_setpt.Name := 'Pressure controller setpoint';
     GVL.model.throttle_setpt.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_setpt.mode := 1;
-    GVL.model.throttle_setpt.raw_min := 0;
-    GVL.model.throttle_setpt.raw_max := 100;
+    GVL.model.throttle_setpt.raw_min := 0;                // setpoint: mbar in, counts out
+    GVL.model.throttle_setpt.raw_max := GVL_Persist.settings.pressureFullScale_mbar;
     GVL.model.throttle_setpt.scaled_min := 0;
     GVL.model.throttle_setpt.scaled_max := AO_COUNTS_AT_10V;
     GVL.model.throttle_setpt.value_min := 0;
-    GVL.model.throttle_setpt.value_max := 100;
+    GVL.model.throttle_setpt.value_max := GVL_Persist.settings.pressureFullScale_mbar;
 
     done := TRUE;
 END_IF
@@ -344,7 +345,7 @@ END_IF
 GVL_HMI.Sts.pressure_mbar := GVL.model.press_gauge.VALUE;
 GVL_HMI.Sts.chamberTemp_C := GVL.model.tc_temp.VALUE;
 GVL_HMI.Sts.endpointSignal := GVL.model.epd_signal.VALUE;
-GVL_HMI.Sts.throttlePos_pct := GVL.model.throttle_pos.VALUE;
+GVL_HMI.Sts.throttlePos_pct := GVL_Pressure.position_pct;
 
 // --- gas, MFC 1-4 ---
 GVL_HMI.Sts.mfcFlow_sccm[1] := GVL.model.mfc01.feedback.VALUE;
@@ -477,7 +478,7 @@ IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
     END_IF
 END_IF
 ========== Alarms_PRG program
-  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB
+  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB
 // Start the totals from zero; every Alarm_FB call below adds to them
 GVL_Alarms.counting.latchedCount := 0;
 GVL_Alarms.counting.unackedCount := 0;
@@ -585,6 +586,11 @@ gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0
 // Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
 gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// Alarm 46: Pressure controller not answering
+// Check: RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring)
+pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_Pressure.controllerOk);
 
 // ---------- 60-79 microwave ----------
 
@@ -1151,6 +1157,219 @@ END_CASE
 stableTimer(IN := GVL_Gas.step = E_GasStep.WAIT_FOR_STABLE_FLOW AND flowsInBand,
             PT := SecondsToTime(MAX(GVL_Persist.settings.gasStabTime_s, 1.0)));
 GVL_Gas.flowStable := GVL_Gas.step = E_GasStep.FLOWING;
+========== T2baSerial_FB functionBlock
+  inputVars send:BOOL, command:string, expectReply:BOOL
+  outputVars busy:BOOL, done:BOOL, error:BOOL, reply:string, portOpen:BOOL
+  localVars step:INT, sendEdge:R_TRIG, openPort:COM.Open, writePort:COM.Write, readPort:COM.Read, settings:array, txText:string, rxChunk:string, rxLine:string, replyTimer:TON, retryTimer:TON
+  localVars COM_PORT:UDINT, BAUD_RATE:UDINT, REPLY_TIMEOUT:TIME
+done := FALSE;
+error := FALSE;
+sendEdge(CLK := send);
+
+CASE step OF
+0:  // Open the serial port (retries every 5 s until it opens)
+    settings[1].udiParameterId := COM.CAA_Parameter_Constants.udiPort;
+    settings[1].udiValue := COM_PORT;
+    settings[2].udiParameterId := COM.CAA_Parameter_Constants.udiBaudrate;
+    settings[2].udiValue := BAUD_RATE;
+    settings[3].udiParameterId := COM.CAA_Parameter_Constants.udiParity;
+    settings[3].udiValue := INT_TO_UDINT(COM.PARITY.NONE);
+    settings[4].udiParameterId := COM.CAA_Parameter_Constants.udiStopBits;
+    settings[4].udiValue := INT_TO_UDINT(COM.STOPBIT.ONESTOPBIT);
+    settings[5].udiParameterId := COM.CAA_Parameter_Constants.udiByteSize;
+    settings[5].udiValue := 8;
+    retryTimer(IN := TRUE, PT := T#5S);
+    openPort(xExecute := TRUE, usiListLength := 5, pParameterList := ADR(settings));
+    IF openPort.xDone THEN
+        openPort(xExecute := FALSE);
+        retryTimer(IN := FALSE);
+        portOpen := TRUE;
+        step := 1;
+    ELSIF openPort.xError AND retryTimer.Q THEN
+        openPort(xExecute := FALSE);  // try again next scan
+        retryTimer(IN := FALSE);
+    END_IF
+
+1:  // Ready: wait for a command
+    busy := FALSE;
+    IF sendEdge.Q THEN
+        txText := CONCAT(command, '$R$N');
+        busy := TRUE;
+        step := 2;
+    END_IF
+
+2:  // Write the command
+    writePort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(txText), szSize := INT_TO_UDINT(LEN(txText)),
+              udiTimeOut := 500000);
+    IF writePort.xDone THEN
+        writePort(xExecute := FALSE);
+        rxLine := '';
+        IF expectReply THEN
+            step := 3;
+        ELSE
+            done := TRUE;
+            step := 1;
+        END_IF
+    ELSIF writePort.xError THEN
+        writePort(xExecute := FALSE);
+        error := TRUE;
+        portOpen := FALSE;
+        step := 0;  // reopen the port
+    END_IF
+
+3:  // Read until a whole line (ending in LF) has arrived, or time out
+    replyTimer(IN := TRUE, PT := REPLY_TIMEOUT);
+    readPort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(rxChunk), szBuffer := SIZEOF(rxChunk) - 1,
+             udiTimeOut := 0);
+    IF readPort.xDone OR readPort.xError THEN
+        IF readPort.xDone AND readPort.szSize > 0 THEN
+            rxChunk[readPort.szSize] := 0;  // end the text after the bytes received
+            rxLine := CONCAT(rxLine, rxChunk);
+        END_IF
+        readPort(xExecute := FALSE);
+    END_IF
+    IF FIND(rxLine, '$N') > 0 THEN
+        // Whole line: keep the text before CR / LF
+        IF FIND(rxLine, '$R') > 0 THEN
+            reply := LEFT(rxLine, FIND(rxLine, '$R') - 1);
+        ELSE
+            reply := LEFT(rxLine, FIND(rxLine, '$N') - 1);
+        END_IF
+        replyTimer(IN := FALSE);
+        done := TRUE;
+        step := 1;
+    ELSIF replyTimer.Q THEN
+        replyTimer(IN := FALSE);
+        readPort(xExecute := FALSE);
+        error := TRUE;
+        step := 1;
+    END_IF
+END_CASE
+========== T2baReplyValue function
+  inputVars reply:string
+T2baReplyValue := STRING_TO_REAL(RIGHT(reply, LEN(reply) - 1));
+========== Pressure_PRG program
+  localVars link:T2baSerial_FB, pollTimer:TON, stableTimer:TON, commLostTimer:TON, newCommand:E_PressureCommand, sendText:string, sendNow:BOOL, sentSetpoint_pct:REAL, setpoint_pct:REAL, lastWasPositionRead:BOOL, useAscii:BOOL, stopControl:BOOL
+  localVars POLL_TIME:TIME, COMM_TIMEOUT:TIME
+useAscii := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ASCII_T2BA;
+
+// Stop controlling on Hold, Stop and Abort: open the valve so the chamber pumps out
+stopControl := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+            OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopControl AND GVL_Pressure.controlling THEN
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+
+// Manual throttle buttons (Manual or Maintenance mode only)
+IF GVL_Unit.mode <> E_UnitMode.AUTO THEN
+    IF GVL_HMI.Manual.throttleOpen THEN GVL_Pressure.command := E_PressureCommand.OPEN; END_IF
+    IF GVL_HMI.Manual.throttleClose THEN GVL_Pressure.command := E_PressureCommand.CLOSE; END_IF
+    IF GVL_HMI.Manual.throttleHalt THEN GVL_Pressure.command := E_PressureCommand.HALT; END_IF
+    IF GVL_HMI.Manual.throttleHome THEN GVL_Pressure.command := E_PressureCommand.HOME; END_IF
+END_IF
+GVL_HMI.Manual.throttleOpen := FALSE;
+GVL_HMI.Manual.throttleClose := FALSE;
+GVL_HMI.Manual.throttleHalt := FALSE;
+GVL_HMI.Manual.throttleHome := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Pressure.command;
+GVL_Pressure.command := E_PressureCommand.NONE;
+CASE newCommand OF
+    E_PressureCommand.CONTROL:
+        GVL_Pressure.controlling := TRUE;
+        sentSetpoint_pct := -1;           // send the setpoint again
+    E_PressureCommand.OPEN:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'O';
+        sendNow := TRUE;
+    E_PressureCommand.CLOSE:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'C';
+        sendNow := TRUE;
+    E_PressureCommand.HALT:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'H';
+        sendNow := TRUE;
+    E_PressureCommand.HOME:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'J';
+        sendNow := TRUE;
+END_CASE
+
+// Setpoint as % of the controller's full scale (MKS convention; CHECK on the real T2BA)
+IF GVL_Persist.settings.pressureFullScale_mbar > 0 THEN
+    setpoint_pct := GVL_Pressure.setpoint_mbar / GVL_Persist.settings.pressureFullScale_mbar * 100.0;
+END_IF
+
+IF useAscii THEN
+    // ---------- MKS T2BA over RS-232 ----------
+    // Queue the setpoint (S1) then "run setpoint 1" (D1) whenever the setpoint changes
+    IF GVL_Pressure.controlling AND setpoint_pct <> sentSetpoint_pct AND NOT sendNow AND NOT link.busy THEN
+        sendText := CONCAT('S1', REAL_TO_STRING(setpoint_pct));
+        sendNow := TRUE;
+    END_IF
+
+    // Read the valve position (R6) every POLL_TIME when nothing else is queued
+    pollTimer(IN := NOT pollTimer.Q, PT := POLL_TIME);
+    IF pollTimer.Q AND NOT sendNow AND NOT link.busy THEN
+        sendText := 'R6';
+        sendNow := TRUE;
+    END_IF
+
+    IF sendNow AND NOT link.busy AND link.portOpen THEN
+        lastWasPositionRead := sendText = 'R6';
+        link(send := TRUE, command := sendText, expectReply := lastWasPositionRead);
+        sendNow := FALSE;
+    ELSE
+        link(send := FALSE);
+    END_IF
+
+    IF link.done THEN
+        IF lastWasPositionRead THEN
+            GVL_Pressure.position_pct := T2baReplyValue(link.reply);
+        ELSIF LEFT(sendText, 2) = 'S1' THEN
+            sendText := 'D1';             // setpoint sent: now tell the T2BA to run it
+            sendNow := TRUE;
+        ELSIF sendText = 'D1' THEN
+            sentSetpoint_pct := setpoint_pct;
+        END_IF
+    END_IF
+    commLostTimer(IN := NOT (link.done AND lastWasPositionRead), PT := COMM_TIMEOUT);
+    GVL_Pressure.controllerOk := link.portOpen AND NOT commLostTimer.Q;
+ELSE
+    // ---------- analog throttle valve controller ----------
+    // Enable and setpoint while controlling; open/close/halt/home are not available on the analog interface
+    GVL.model.throttle_enable.permissives.0 := GVL_Pressure.controlling;
+    IF GVL_Pressure.controlling THEN
+        GVL.model.throttle_setpt.VALUE := GVL_Pressure.setpoint_mbar;
+    ELSE
+        GVL.model.throttle_setpt.VALUE := 0;
+    END_IF
+    GVL_Pressure.position_pct := GVL.model.throttle_pos.VALUE;
+    GVL_Pressure.controllerOk := GVL.model.throttle_enable.present;
+    link(send := FALSE);
+END_IF
+
+// ---------- at setpoint: inside pressureStab_pct for pressureStabTime_s ----------
+stableTimer(IN := GVL_Pressure.controlling
+                  AND IsWithinTolerance(GVL_Pressure.setpoint_mbar, GVL.model.press_gauge.VALUE,
+                                        GVL_Persist.settings.pressureStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.pressureStabTime_s));
+GVL_Pressure.atSetpoint := stableTimer.Q;
+
+// ---------- status ----------
+IF NOT GVL_Pressure.controllerOk THEN
+    GVL_Pressure.statusText := 'Pressure controller not answering';
+ELSIF GVL_Pressure.atSetpoint THEN
+    GVL_Pressure.statusText := 'Pressure at setpoint';
+ELSIF GVL_Pressure.controlling THEN
+    GVL_Pressure.statusText := 'Pressure control: moving to setpoint';
+ELSE
+    GVL_Pressure.statusText := 'Pressure control off';
+END_IF
+GVL_HMI.Sts.pressureSp_mbar := GVL_Pressure.setpoint_mbar;
+GVL_HMI.Sts.pressureCtlOk := GVL_Pressure.controllerOk;
 ========== Microwave_PRG program
   localVars stepTimer:TON, lastStep:E_MicrowaveStep, stableTimer:TON, driftTimer:TON, newCommand:E_MicrowaveCommand, forward_W:REAL, stopPower:BOOL
   localVars ENABLE_TIMEOUT:TIME, STABILIZE_TIMEOUT:TIME

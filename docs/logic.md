@@ -33,7 +33,7 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Microwave_PRG`,
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`,
    `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
    `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
@@ -129,3 +129,18 @@ to `GVL_Unit.runningRecipe`, so editing recipes during a run cannot change it.
 | `mfC_fxn` | flow fault delay fixed at `T#5s` | uses the struct's own `fault_timeout` (ms), set from `mfcAlarmDelay_s` |
 | `mfC_fxn` | setpoint `aoC_fxn` output not connected, so `out_setpoint` (the analog output) stayed 0 | connected to `out_setpoint` |
 | `monMFC_PRG` | MFC 2 bits written twice, MFC 3 never | replaced by `Interlocks_PRG` |
+
+## Pressure control and the serial port
+
+`Pressure_PRG` supports the MKS T2BA over RS-232 (same commands as the old machine: O, C, H, J,
+S1<setpoint>, D1, R6) and an analog controller. `Settings.pressureCtlType` picks one. Chamber pressure
+always comes from the gauge input. Setpoint and position are % of full scale for the T2BA (MKS
+convention, check on the real controller).
+
+Before the T2BA can talk:
+- In the device tree, set the P2CDS-622 serial port (RJ12 or terminal block) to RS232.
+- Library Manager: add **CAA SerialCom** (namespace `COM`).
+- Check `COM_PORT` and `BAUD_RATE` at the top of `T2baSerial_FB`. Neither is confirmed: the P2 port
+  number is not in the device files and the old ProSoft settings were not in the .ACD.
+
+`T2baSerial_FB` is the only place in the project that uses `ADR()`, because the serial library needs it.

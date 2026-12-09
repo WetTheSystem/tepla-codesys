@@ -20,6 +20,8 @@ TYPE E_GasCommand
 
 TYPE E_GasStep
 
+TYPE E_PressureCommand
+
 TYPE E_MicrowaveCommand
 
 TYPE E_MicrowaveStep
@@ -58,6 +60,14 @@ GVL GVL_Gas
   flowStable : BOOL  // every MFC in use is at its setpoint
   valvesDidNotOpen : BOOL  // a gas valve did not turn on (check interlocks)
   flowNotStable : BOOL  // flow did not settle within the time allowed
+GVL GVL_Pressure
+  command : E_PressureCommand  // write a command; Pressure_PRG clears it
+  setpoint_mbar : REAL  // pressure to hold while controlling
+  controlling : BOOL  // the controller is holding setpoint_mbar
+  atSetpoint : BOOL  // pressure has stayed within pressureStab_pct for pressureStabTime_s
+  position_pct : REAL  // throttle valve position, 100 = fully open
+  controllerOk : BOOL  // the controller is talking (ASCII) or present (analog)
+  statusText : STRING(80)  // what pressure control is doing, in words
 GVL GVL_Microwave
   command : E_MicrowaveCommand  // write ON or OFF; Microwave_PRG clears it
   power_W : REAL  // power wanted

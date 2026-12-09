@@ -45,7 +45,7 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.ps_enable.permissive_mask := 2#11_1111;     // .0 request, .1 safety relay, .2 door closed,
                                                           // .3 under vacuum, .4 gas on, .5 no ABORT alarm
     GVL.model.throttle_enable.Name := 'Throttle valve enable';
-    GVL.model.throttle_enable.present := TRUE;
+    GVL.model.throttle_enable.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_enable.permissive_mask := 2#1;     // .0 request
 
     GVL.model.door_goopen.present := FALSE;               // old plain door output, not used with the stepper
@@ -231,8 +231,9 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.epd_signal.value_min := 0;
     GVL.model.epd_signal.value_max := 100;
 
-    // ---------- throttle valve (analog pressure control only): 0-10 V = 0-100 % open ----------
-    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the valve manual.
+    // ---------- analog pressure controller (only when Settings say ANALOG) ----------
+    // Setpoint out: 0-10 V = 0 to full scale mbar. Position in: 0-10 V = 0-100 % open.
+    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the controller manual.
     GVL.model.throttle_pos.Name := 'Throttle valve position';
     GVL.model.throttle_pos.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_pos.mode := 1;
@@ -242,15 +243,15 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     GVL.model.throttle_pos.scaled_max := 100;
     GVL.model.throttle_pos.value_min := 0;
     GVL.model.throttle_pos.value_max := 100;
-    GVL.model.throttle_setpt.Name := 'Throttle valve setpoint';
+    GVL.model.throttle_setpt.Name := 'Pressure controller setpoint';
     GVL.model.throttle_setpt.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
     GVL.model.throttle_setpt.mode := 1;
-    GVL.model.throttle_setpt.raw_min := 0;
-    GVL.model.throttle_setpt.raw_max := 100;
+    GVL.model.throttle_setpt.raw_min := 0;                // setpoint: mbar in, counts out
+    GVL.model.throttle_setpt.raw_max := GVL_Persist.settings.pressureFullScale_mbar;
     GVL.model.throttle_setpt.scaled_min := 0;
     GVL.model.throttle_setpt.scaled_max := AO_COUNTS_AT_10V;
     GVL.model.throttle_setpt.value_min := 0;
-    GVL.model.throttle_setpt.value_max := 100;
+    GVL.model.throttle_setpt.value_max := GVL_Persist.settings.pressureFullScale_mbar;
 
     done := TRUE;
 END_IF
