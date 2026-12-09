@@ -32,6 +32,8 @@ TYPE E_DriveStep
 
 TYPE E_DoorStep
 
+TYPE E_RecipeStep
+
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -93,3 +95,9 @@ GVL GVL_Door
   closeTimedOut : BOOL  // closed switch not made within doorAlarmDelay_s
   notSafeToOpen : BOOL  // Open refused: chamber not at atmosphere or roughing valve open
   driveFaulted : BOOL  // the drive reports a fault, input error or command error
+GVL GVL_Recipe
+  step : E_RecipeStep  // what the recipe executor is doing
+  stepNumber : INT  // recipe step running now (1-10, 0 = none)
+  processElapsed_s : REAL  // etch time so far in this step (paused while held)
+  pressureNotReached : BOOL  // gas and pressure were not stable within the step's pressure alarm delay
+  endpointNotFound : BOOL  // an endpoint step ended on its longest allowed time instead

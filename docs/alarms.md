@@ -26,6 +26,7 @@ Severity: ABORT = run aborts to a safe state; HOLD = run pauses (RF and gas off)
 | 44 | GVL_HMI.Alarm.active[2].12 | HOLD | Gas valve did not open or close | interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids | 0 | `GVL_Gas.valvesDidNotOpen` |
 | 45 | GVL_HMI.Alarm.active[2].13 | HOLD | Gas flows did not settle in time | gas supply pressures, MFC readings against setpoints, MFC tolerance setting | 0 | `checkFlow AND GVL_Gas.flowNotStable` |
 | 46 | GVL_HMI.Alarm.active[2].14 | START_INHIBIT | Pressure controller not answering | RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring) | 0 | `NOT GVL_Pressure.controllerOk` |
+| 47 | GVL_HMI.Alarm.active[2].15 | HOLD | Recipe step: gas flow and pressure not stable in time | step pressure setpoint is reachable with its flows, throttle valve, step pressure alarm delay | 0 | `GVL_Recipe.pressureNotReached` |
 | 60 | GVL_HMI.Alarm.active[3].12 | HOLD | Microwave could not turn on (interlock missing) | Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on | 0 | `GVL_Microwave.interlockNotMade` |
 | 61 | GVL_HMI.Alarm.active[3].13 | HOLD | Microwave power did not settle at start-up | generator power setpoint and forward power reading, tuning, Power stabilisation settings | 0 | `GVL_Microwave.powerDidNotStabilize` |
 | 62 | GVL_HMI.Alarm.active[3].14 | HOLD | Microwave power out of tolerance | generator, magnetron, reflected power and tuning, Power tolerance settings | 0 | `GVL_Microwave.powerOutOfTolerance` |
@@ -35,3 +36,4 @@ Severity: ABORT = run aborts to a safe state; HOLD = run pauses (RF and gas off)
 | 83 | GVL_HMI.Alarm.active[5].3 | WARNING | Door open refused: chamber not at atmosphere | vent the chamber first; atmosphere switch; roughing valve closed | 0 | `GVL_Door.notSafeToOpen` |
 | 84 | GVL_HMI.Alarm.active[5].4 | START_INHIBIT | Door drive not communicating | Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree | 0 | `NOT GVL_HMI.Sts.doorCommOk` |
 | 85 | GVL_HMI.Alarm.active[5].5 | START_INHIBIT | Door drive reports a fault (driver, input or command error) | AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen | 0 | `GVL_Door.driveFaulted` |
+| 100 | GVL_HMI.Alarm.active[6].4 | WARNING | Endpoint not seen; step ended on its longest time | endpoint detector signal, the step's endpoint level/slope/change settings | 0 | `GVL_Recipe.endpointNotFound` |

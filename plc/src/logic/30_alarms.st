@@ -124,6 +124,7 @@ VAR
     gasValvesDidNotOpen     : Alarm_FB;  // 44
     gasFlowNotStable        : Alarm_FB;  // 45
     pressureControllerLost  : Alarm_FB;  // 46
+    stepPressureNotReached  : Alarm_FB;  // 47
     // --- 60-79 microwave ---
     microwaveInterlockNotMade : Alarm_FB;  // 60
     microwaveDidNotStabilize  : Alarm_FB;  // 61
@@ -135,6 +136,8 @@ VAR
     doorNotSafeToOpen       : Alarm_FB;  // 83
     doorDriveNotTalking     : Alarm_FB;  // 84
     doorDriveReportsFault   : Alarm_FB;  // 85
+    // --- 100-119 recipe and tests ---
+    endpointNotFound        : Alarm_FB;  // 100
 END_VAR
 
 // Start the totals from zero; every Alarm_FB call below adds to them
@@ -250,6 +253,11 @@ gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
 pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := NOT GVL_Pressure.controllerOk);
 
+// Alarm 47: Recipe step: gas flow and pressure not stable in time
+// Check: step pressure setpoint is reachable with its flows, throttle valve, step pressure alarm delay
+stepPressureNotReached(number := 47, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Recipe.pressureNotReached);
+
 // ---------- 60-79 microwave ----------
 
 // Alarm 60: Microwave could not turn on (interlock missing)
@@ -298,6 +306,13 @@ doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, del
 // Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
 doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := GVL_Door.driveFaulted);
+
+// ---------- 100-119 recipe and tests ----------
+
+// Alarm 100: Endpoint not seen; step ended on its longest time
+// Check: endpoint detector signal, the step's endpoint level/slope/change settings
+endpointNotFound(number := 100, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Recipe.endpointNotFound);
 
 // Publish the totals
 GVL_Alarms.summary := GVL_Alarms.counting;

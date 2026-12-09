@@ -480,7 +480,7 @@ IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
     END_IF
 END_IF
 ========== Alarms_PRG program
-  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB, doorDidNotOpen:Alarm_FB, doorDidNotClose:Alarm_FB, doorNotSafeToOpen:Alarm_FB, doorDriveNotTalking:Alarm_FB, doorDriveReportsFault:Alarm_FB
+  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, stepPressureNotReached:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB, doorDidNotOpen:Alarm_FB, doorDidNotClose:Alarm_FB, doorNotSafeToOpen:Alarm_FB, doorDriveNotTalking:Alarm_FB, doorDriveReportsFault:Alarm_FB, endpointNotFound:Alarm_FB
 // Start the totals from zero; every Alarm_FB call below adds to them
 GVL_Alarms.counting.latchedCount := 0;
 GVL_Alarms.counting.unackedCount := 0;
@@ -594,6 +594,11 @@ gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
 pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := NOT GVL_Pressure.controllerOk);
 
+// Alarm 47: Recipe step: gas flow and pressure not stable in time
+// Check: step pressure setpoint is reachable with its flows, throttle valve, step pressure alarm delay
+stepPressureNotReached(number := 47, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Recipe.pressureNotReached);
+
 // ---------- 60-79 microwave ----------
 
 // Alarm 60: Microwave could not turn on (interlock missing)
@@ -642,6 +647,13 @@ doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, del
 // Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
 doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
     condition := GVL_Door.driveFaulted);
+
+// ---------- 100-119 recipe and tests ----------
+
+// Alarm 100: Endpoint not seen; step ended on its longest time
+// Check: endpoint detector signal, the step's endpoint level/slope/change settings
+endpointNotFound(number := 100, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Recipe.endpointNotFound);
 
 // Publish the totals
 GVL_Alarms.summary := GVL_Alarms.counting;
@@ -1804,3 +1816,305 @@ GVL_HMI.Sts.doorMoving := drive.moving;
 GVL_HMI.Sts.doorFault := GVL_Door.driveFaulted OR GVL.model.door_drive_error.ACTIVE;
 GVL_HMI.Sts.doorCommOk := drive.commOk;
 GVL_HMI.Sts.doorPosition := drive.position;
+========== Endpoint_FB functionBlock
+  inputVars run:BOOL, mode:E_EndMode, signal:REAL, delay_s:REAL, level:REAL, slope_pctPer10s:REAL, change_pct:REAL
+  outputVars reached:BOOL, baseline:REAL, slope_pct:REAL
+  localVars delayTimer:TON, sampleTimer:TON, lastSample:REAL, haveSample:BOOL, delayWasDone:BOOL
+IF NOT run THEN
+    reached := FALSE;
+    haveSample := FALSE;
+    delayWasDone := FALSE;
+    slope_pct := 0;
+END_IF
+delayTimer(IN := run, PT := SecondsToTime(delay_s));
+
+// Take the baseline once, when the delay ends
+IF delayTimer.Q AND NOT delayWasDone THEN
+    baseline := signal;
+    lastSample := signal;
+    delayWasDone := TRUE;
+END_IF
+
+// Slope: compare with the reading 10 s ago
+sampleTimer(IN := delayTimer.Q AND NOT sampleTimer.Q, PT := T#10S);
+IF sampleTimer.Q THEN
+    IF ABS(lastSample) > 0.001 THEN
+        slope_pct := ABS(signal - lastSample) / ABS(lastSample) * 100.0;
+    ELSE
+        slope_pct := 100.0;  // no usable reading 10 s ago: treat as still changing
+    END_IF
+    lastSample := signal;
+    haveSample := TRUE;
+END_IF
+
+IF delayTimer.Q THEN
+    CASE mode OF
+        E_EndMode.EPD_SLOPE:
+            // Signal has flattened out
+            reached := haveSample AND slope_pct < slope_pctPer10s;
+        E_EndMode.EPD_ABS:
+            // Signal has reached the level, from whichever side it started
+            IF baseline < level THEN
+                reached := signal >= level;
+            ELSE
+                reached := signal <= level;
+            END_IF
+        E_EndMode.EPD_REL:
+            // Signal has moved change_pct away from where it started
+            IF ABS(baseline) > 0.001 THEN
+                reached := ABS(signal - baseline) / ABS(baseline) * 100.0 >= change_pct;
+            END_IF
+    ELSE
+        reached := FALSE;  // TIME_ONLY: the recipe executor ends the step on time
+    END_CASE
+END_IF
+========== RecipeExec_PRG program
+  localVars stepTimer:TON, entering:BOOL, lastStep:E_RecipeStep, endpoint:Endpoint_FB, runTimer:TON, now_ms:TIME, last_ms:TIME, scanTime_s:REAL, resumeTo:E_RecipeStep, resuming:BOOL, rs:ST_RecipeStep, n:INT, enabledSteps:INT, stepTimeLimit_s:REAL
+now_ms := TIME();
+scanTime_s := TimeToSeconds(now_ms - last_ms);
+last_ms := now_ms;
+
+// The running step, if the step number is valid (protects against reading past step 10)
+IF GVL_Recipe.stepNumber >= 1 AND GVL_Recipe.stepNumber <= GVL_Const.MAX_STEPS THEN
+    rs := GVL_Unit.runningRecipe.steps[GVL_Recipe.stepNumber];
+END_IF
+
+// ---------- follow the unit state ----------
+CASE GVL_Unit.state OF
+E_UnitState.EXECUTE:
+    IF GVL_Recipe.step = E_RecipeStep.NOT_RUNNING AND NOT GVL_Unit.allStepsDone THEN
+        GVL_Recipe.stepNumber := 0;
+        GVL_Recipe.pressureNotReached := FALSE;
+        GVL_Recipe.endpointNotFound := FALSE;
+        GVL_Recipe.step := E_RecipeStep.PUMP_DOWN;
+    END_IF
+E_UnitState.HOLDING, E_UnitState.HELD:
+    // Gas and microwave turn themselves off on Hold; open the throttle and remember where we were
+    IF GVL_Recipe.step >= E_RecipeStep.START_GAS AND GVL_Recipe.step <= E_RecipeStep.OVERETCH THEN
+        resumeTo := GVL_Recipe.step;
+        IF resumeTo = E_RecipeStep.START_GAS OR resumeTo = E_RecipeStep.START_POWER THEN
+            resumeTo := E_RecipeStep.PROCESS;
+        END_IF
+        GVL_Recipe.step := E_RecipeStep.END_STEP;  // parked; END_STEP does nothing while held
+        resuming := TRUE;
+    END_IF
+E_UnitState.UNHOLDING:
+    // Bring gas and power back for the same step, then return to resumeTo
+    IF resuming AND GVL_Recipe.step = E_RecipeStep.END_STEP THEN
+        GVL_Unit.resumeDone := FALSE;
+        GVL_Recipe.step := E_RecipeStep.START_GAS;
+    ELSIF NOT resuming THEN
+        GVL_Unit.resumeDone := TRUE;       // held outside a step (pumpdown): nothing to restore
+    END_IF
+E_UnitState.STOPPING, E_UnitState.COMPLETING:
+    IF GVL_Recipe.step < E_RecipeStep.PURGE THEN
+        GVL_Recipe.step := E_RecipeStep.PURGE;
+    END_IF
+E_UnitState.ABORTING, E_UnitState.ABORTED, E_UnitState.STOPPED, E_UnitState.IDLE, E_UnitState.CLEARING,
+E_UnitState.RESETTING:
+    // Not running (modules make themselves safe on Abort)
+    GVL_Recipe.step := E_RecipeStep.NOT_RUNNING;
+    GVL_Recipe.stepNumber := 0;
+    resuming := FALSE;
+END_CASE
+
+// ---------- time in step ----------
+entering := GVL_Recipe.step <> lastStep;
+IF entering THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Recipe.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Recipe.step OF
+
+E_RecipeStep.NOT_RUNNING:
+    // Nothing to do
+
+E_RecipeStep.PUMP_DOWN:
+    // Pump to base pressure (the vacuum module has its own timeouts and alarms)
+    GVL_HMI.Sts.statusText := 'Pumping down to base pressure';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PUMPDOWN;
+    IF entering AND NOT GVL_Vacuum.atBasePressure THEN
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+    END_IF
+    IF GVL_Vacuum.atBasePressure THEN
+        GVL_Recipe.step := E_RecipeStep.FIND_NEXT_STEP;
+    END_IF
+
+E_RecipeStep.FIND_NEXT_STEP:
+    // Next enabled step after the current one; past step 10 means the recipe is finished
+    n := GVL_Recipe.stepNumber + 1;
+    WHILE n <= GVL_Const.MAX_STEPS AND NOT GVL_Unit.runningRecipe.steps[MIN(n, GVL_Const.MAX_STEPS)].enabled DO
+        n := n + 1;
+    END_WHILE
+    IF n <= GVL_Const.MAX_STEPS THEN
+        GVL_Recipe.stepNumber := n;
+        GVL_Recipe.processElapsed_s := 0;
+        GVL_Recipe.step := E_RecipeStep.START_GAS;
+    ELSE
+        GVL_Recipe.step := E_RecipeStep.ALL_STEPS_DONE;
+    END_IF
+
+E_RecipeStep.START_GAS:
+    // Gas at the step's flows and pressure control at its setpoint; both must be stable
+    GVL_HMI.Sts.statusText := 'Gas on: waiting for flow and pressure to settle';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.GAS_STAB;
+    IF entering THEN
+        FOR n := 1 TO 4 DO
+            GVL_Gas.setpoint_sccm[n] := rs.mfcSp_sccm[n];
+        END_FOR
+        GVL_Gas.command := E_GasCommand.FLOW;
+        GVL_Pressure.setpoint_mbar := rs.pressureSp_mbar;
+        GVL_Pressure.command := E_PressureCommand.CONTROL;
+    END_IF
+    IF GVL_Gas.flowStable AND GVL_Pressure.atSetpoint AND stepTimer.ET > T#500MS THEN
+        GVL_Recipe.step := E_RecipeStep.START_POWER;
+    ELSIF stepTimer.ET > SecondsToTime(rs.pressureAlarmDelay_s) THEN
+        GVL_Recipe.pressureNotReached := TRUE;   // HOLD alarm: the unit pauses the run
+    END_IF
+
+E_RecipeStep.START_POWER:
+    // Microwave on at the step's power (gas-only steps skip this)
+    GVL_HMI.Sts.statusText := 'Microwave on: waiting for power to settle';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.POWER_STAB;
+    IF NOT rs.powerEnabled THEN
+        IF resuming THEN
+            GVL_Recipe.step := resumeTo;
+        ELSE
+            GVL_Recipe.step := E_RecipeStep.PROCESS;
+        END_IF
+    ELSE
+        IF entering THEN
+            GVL_Microwave.power_W := rs.powerSp_W;
+            GVL_Microwave.command := E_MicrowaveCommand.ON;
+        END_IF
+        IF GVL_Microwave.powerStable THEN
+            IF resuming THEN
+                GVL_Recipe.step := resumeTo;      // back to where the Hold interrupted
+            ELSE
+                GVL_Recipe.step := E_RecipeStep.PROCESS;
+            END_IF
+        END_IF
+        // the microwave module has its own start-up timeout and alarm
+    END_IF
+    IF resuming AND GVL_Recipe.step <> E_RecipeStep.START_POWER THEN
+        resuming := FALSE;
+        GVL_Unit.resumeDone := TRUE;
+    END_IF
+
+E_RecipeStep.PROCESS:
+    // Etch until the end condition; etch time counts only here (it pauses while held)
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PROCESS;
+    GVL_Recipe.processElapsed_s := GVL_Recipe.processElapsed_s + scanTime_s;
+    IF rs.endMode = E_EndMode.TIME_ONLY THEN
+        GVL_HMI.Sts.statusText := 'Etching (timed)';
+        IF GVL_Recipe.processElapsed_s >= rs.processTime_s OR GVL_Buttons.pressed.skipStep THEN
+            GVL_Recipe.step := E_RecipeStep.END_STEP;    // timed steps have no overetch
+        END_IF
+    ELSE
+        GVL_HMI.Sts.statusText := 'Etching: watching for endpoint';
+        IF endpoint.reached OR GVL_Buttons.pressed.skipStep THEN
+            GVL_Recipe.processElapsed_s := 0;
+            GVL_Recipe.step := E_RecipeStep.OVERETCH;
+        ELSIF GVL_Recipe.processElapsed_s >= rs.processTime_s THEN
+            GVL_Recipe.endpointNotFound := TRUE;         // warning only; the step ends on its longest time
+            GVL_Recipe.step := E_RecipeStep.END_STEP;
+        END_IF
+    END_IF
+
+E_RecipeStep.OVERETCH:
+    // Extra etch time after the endpoint
+    GVL_HMI.Sts.statusText := 'Overetch';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.OVERETCH;
+    GVL_Recipe.processElapsed_s := GVL_Recipe.processElapsed_s + scanTime_s;
+    IF GVL_Recipe.processElapsed_s >= rs.overetch_s OR GVL_Buttons.pressed.skipStep THEN
+        GVL_Recipe.step := E_RecipeStep.END_STEP;
+    END_IF
+
+E_RecipeStep.END_STEP:
+    // Microwave off; gas stays on for the next step (Gas module restarts it at the new flows)
+    IF GVL_Unit.state = E_UnitState.EXECUTE THEN
+        IF entering THEN
+            GVL_Microwave.command := E_MicrowaveCommand.OFF;
+        END_IF
+        IF GVL_Microwave.step = E_MicrowaveStep.IDLE THEN
+            GVL_Recipe.step := E_RecipeStep.FIND_NEXT_STEP;
+        END_IF
+    END_IF
+
+E_RecipeStep.ALL_STEPS_DONE:
+    // Tell the unit; it moves to COMPLETING, which starts the purge
+    GVL_Unit.allStepsDone := TRUE;
+
+E_RecipeStep.PURGE:
+    // Gas and power off, throttle open, pump out for purgeTime_s
+    GVL_HMI.Sts.statusText := 'Purging: gas off, pumping out';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PURGE;
+    IF entering THEN
+        GVL_Microwave.command := E_MicrowaveCommand.OFF;
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Pressure.command := E_PressureCommand.OPEN;
+    END_IF
+    IF stepTimer.ET >= SecondsToTime(GVL_Persist.settings.purgeTime_s) AND GVL_Gas.step = E_GasStep.IDLE THEN
+        IF GVL_Persist.settings.ventAfterRecipe THEN
+            GVL_Recipe.step := E_RecipeStep.VENT;
+        ELSE
+            GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;
+        END_IF
+    END_IF
+
+E_RecipeStep.VENT:
+    // Vent to atmosphere (the vacuum module has its own timeout and alarm)
+    GVL_HMI.Sts.statusText := 'Venting to atmosphere';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.VENT;
+    IF entering THEN
+        GVL_Vacuum.command := E_VacuumCommand.VENT;
+    END_IF
+    IF GVL_Vacuum.atAtmosphere THEN
+        GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;
+    END_IF
+
+E_RecipeStep.SHUTDOWN_DONE:
+    // Tell the unit; it moves to COMPLETE or STOPPED
+    GVL_Unit.shutdownDone := TRUE;
+    GVL_HMI.Sts.stepPhase := E_StepPhase.NONE;
+END_CASE
+
+// Endpoint watching runs only while etching an endpoint step
+endpoint(run := GVL_Recipe.step = E_RecipeStep.PROCESS AND rs.endMode <> E_EndMode.TIME_ONLY,
+         mode := rs.endMode, signal := GVL.model.epd_signal.VALUE, delay_s := rs.endpointDelay_s,
+         level := rs.endpointLevel, slope_pctPer10s := rs.endpointSlope_pctPer10s,
+         change_pct := rs.endpointChange_pct);
+
+// Alarm Reset clears the recipe warnings
+IF GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Recipe.pressureNotReached := FALSE;
+    GVL_Recipe.endpointNotFound := FALSE;
+END_IF
+
+// ---------- recipe progress for the HMI ----------
+enabledSteps := 0;
+FOR n := 1 TO GVL_Const.MAX_STEPS DO
+    IF GVL_Unit.runningRecipe.steps[n].enabled THEN
+        enabledSteps := enabledSteps + 1;
+    END_IF
+END_FOR
+runTimer(IN := GVL_Recipe.step <> E_RecipeStep.NOT_RUNNING, PT := T#24H);
+GVL_HMI.Sts.recipeName := GVL_Unit.runningRecipe.name;
+GVL_HMI.Sts.stepNumber := GVL_Recipe.stepNumber;
+GVL_HMI.Sts.stepCount := enabledSteps;
+GVL_HMI.Sts.stepElapsed_s := GVL_Recipe.processElapsed_s;
+GVL_HMI.Sts.runElapsed_s := TimeToSeconds(runTimer.ET);
+IF GVL_Recipe.step = E_RecipeStep.PROCESS AND rs.endMode = E_EndMode.TIME_ONLY THEN
+    GVL_HMI.Sts.stepRemaining_s := MAX(rs.processTime_s - GVL_Recipe.processElapsed_s, 0);
+ELSIF GVL_Recipe.step = E_RecipeStep.OVERETCH THEN
+    GVL_HMI.Sts.stepRemaining_s := MAX(rs.overetch_s - GVL_Recipe.processElapsed_s, 0);
+ELSE
+    GVL_HMI.Sts.stepRemaining_s := 0;
+END_IF
+GVL_HMI.Sts.endpointStart := endpoint.baseline;
+IF GVL_Recipe.step = E_RecipeStep.NOT_RUNNING THEN
+    GVL_HMI.Sts.stepPhase := E_StepPhase.NONE;
+END_IF

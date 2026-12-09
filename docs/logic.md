@@ -33,12 +33,11 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`, `RecipeExec_PRG`,
    `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
    `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
-   (its gas and power parts are replaced by `Gas_PRG` and `Microwave_PRG`; the recipe executor replaces the
-   rest). Two programs must never drive the same output request bit.
+   (replaced by `RecipeExec_PRG` with `Gas_PRG`, `Pressure_PRG` and `Microwave_PRG`). Two programs must never drive the same output request bit.
 6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why
@@ -163,3 +162,14 @@ rungs): IN1 = drive E-stop (NC), 1000 steps/turn, start speed 50, 2.5 A, idle 20
 open = CCW jog, close = +140000 relative move then CW jog. The old program used signed 32-bit
 numbers over EtherNet/IP; this one keeps the drive's default multi-word format. The door open and
 closed inputs are inverted as in the old program (`polarity := TRUE`).
+
+## Recipe executor
+
+`RecipeExec_PRG` runs `GVL_Unit.runningRecipe` (the copy locked at Start): pump down, then for each
+enabled step: gas and pressure stable (timeout = the step's pressure alarm delay), microwave stable
+(skipped for gas-only steps), etch until time or endpoint, overetch (endpoint steps only), microwave off.
+After the last step (or on Stop): purge for `purgeTime_s`, then vent if `ventAfterRecipe`.
+Etch time pauses while held; Unhold restores gas and power before the etch continues.
+`Endpoint_FB`: EPD_SLOPE = change over 10 s below the limit; EPD_ABS = signal reaches the level from
+whichever side it started; EPD_REL = signal moved the given % from the baseline taken when the
+endpoint delay ends. An endpoint step that reaches its process time ends anyway and raises warning 100.
