@@ -33,7 +33,7 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`,
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
    `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
    `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
@@ -144,3 +144,20 @@ Before the T2BA can talk:
   number is not in the device files and the old ProSoft settings were not in the .ACD.
 
 `T2baSerial_FB` is the only place in the project that uses `ADR()`, because the serial library needs it.
+
+## Door (AMCI SD4840E2 over Modbus TCP)
+
+Device tree: CPU > Ethernet > Modbus TCP Client > Modbus TCP Server (drive IP, port 502) with one
+channel: Read/Write Multiple Registers (FC23), 20 ms, read 10 registers from 0 into
+`GVL_Door.fromDrive`, write 10 registers to 1024 from `GVL_Door.toDrive`. On the drive, select Modbus
+TCP with AMCI NET Configurator.
+
+`AmciDrive_FB` configures the drive at every power-up (the drive has no motor power until it is
+configured), then runs jog, relative move, hold and reset errors. `Door_PRG` opens by jogging until
+the open switch, and closes with a fast move of `doorInitialClosePulses` then a slow jog until the
+closed switch, as the old machine did. The door only opens at atmosphere with the roughing valve closed.
+Maintenance mode allows hold-to-jog from the Manual screen.
+
+Check before first power-up (constants at the top of `AmciDrive_FB` and `Door_PRG`): motor current,
+steps/turn, starting speed, and which jog direction opens the door. The jog parameter layout
+(words 4-9) is assumed to match Find Home's; the manual pages for jog were not read.

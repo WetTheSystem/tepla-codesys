@@ -30,3 +30,8 @@ Severity: ABORT = run aborts to a safe state; HOLD = run pauses (RF and gas off)
 | 61 | GVL_HMI.Alarm.active[3].13 | HOLD | Microwave power did not settle at start-up | generator power setpoint and forward power reading, tuning, Power stabilisation settings | 0 | `GVL_Microwave.powerDidNotStabilize` |
 | 62 | GVL_HMI.Alarm.active[3].14 | HOLD | Microwave power out of tolerance | generator, magnetron, reflected power and tuning, Power tolerance settings | 0 | `GVL_Microwave.powerOutOfTolerance` |
 | 80 | GVL_HMI.Alarm.active[5].0 | START_INHIBIT | Door drive error | AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen | 0.5 | `GVL.model.door_drive_error.ACTIVE` |
+| 81 | GVL_HMI.Alarm.active[5].1 | START_INHIBIT | Door did not open in time | door open switch, door mechanism not jammed, Door alarm delay setting | 0 | `GVL_Door.openTimedOut` |
+| 82 | GVL_HMI.Alarm.active[5].2 | START_INHIBIT | Door did not close in time | nothing in the door path, door closed switch, close speeds and pulses on Door Setup | 0 | `GVL_Door.closeTimedOut` |
+| 83 | GVL_HMI.Alarm.active[5].3 | WARNING | Door open refused: chamber not at atmosphere | vent the chamber first; atmosphere switch; roughing valve closed | 0 | `GVL_Door.notSafeToOpen` |
+| 84 | GVL_HMI.Alarm.active[5].4 | START_INHIBIT | Door drive not communicating | Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree | 0 | `NOT GVL_HMI.Sts.doorCommOk` |
+| 85 | GVL_HMI.Alarm.active[5].5 | START_INHIBIT | Door drive reports a fault (driver, input or command error) | AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen | 0 | `GVL_Door.driveFaulted` |

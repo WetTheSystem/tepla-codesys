@@ -478,7 +478,7 @@ IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
     END_IF
 END_IF
 ========== Alarms_PRG program
-  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB
+  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB, doorDidNotOpen:Alarm_FB, doorDidNotClose:Alarm_FB, doorNotSafeToOpen:Alarm_FB, doorDriveNotTalking:Alarm_FB, doorDriveReportsFault:Alarm_FB
 // Start the totals from zero; every Alarm_FB call below adds to them
 GVL_Alarms.counting.latchedCount := 0;
 GVL_Alarms.counting.unackedCount := 0;
@@ -615,6 +615,31 @@ microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s 
 // Check: AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen
 doorDriveError(number := 80, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0.5,
     condition := GVL.model.door_drive_error.ACTIVE);
+
+// Alarm 81: Door did not open in time
+// Check: door open switch, door mechanism not jammed, Door alarm delay setting
+doorDidNotOpen(number := 81, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.openTimedOut);
+
+// Alarm 82: Door did not close in time
+// Check: nothing in the door path, door closed switch, close speeds and pulses on Door Setup
+doorDidNotClose(number := 82, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.closeTimedOut);
+
+// Alarm 83: Door open refused: chamber not at atmosphere
+// Check: vent the chamber first; atmosphere switch; roughing valve closed
+doorNotSafeToOpen(number := 83, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Door.notSafeToOpen);
+
+// Alarm 84: Door drive not communicating
+// Check: Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree
+doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.doorCommOk);
+
+// Alarm 85: Door drive reports a fault (driver, input or command error)
+// Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
+doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.driveFaulted);
 
 // Publish the totals
 GVL_Alarms.summary := GVL_Alarms.counting;
@@ -1475,3 +1500,301 @@ driftTimer(IN := GVL_Microwave.step = E_MicrowaveStep.RUNNING
                  AND NOT IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerAlarm_pct),
            PT := SecondsToTime(GVL_Persist.settings.powerAlarmDelay_s));
 GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;
+========== AmciJoin function
+  inputVars thousands:WORD, units:WORD
+AmciJoin := INT_TO_DINT(WORD_TO_INT(thousands)) * 1000 + INT_TO_DINT(WORD_TO_INT(units));
+========== AmciDrive_FB functionBlock
+  inputVars jogCw:BOOL, jogCcw:BOOL, moveRelative:BOOL, movePulses:DINT, stop:BOOL, resetFault:BOOL, speed:DINT, accel:DINT, decel:DINT
+  outputVars step:E_DriveStep, ready:BOOL, moving:BOOL, moveComplete:BOOL, faulted:BOOL, commOk:BOOL, position:DINT
+  inOutVars fromDrive:array, toDrive:array
+  localVars status0:WORD, status1:WORD, moveEdge:R_TRIG, resetEdge:R_TRIG, lastHeartbeat:BOOL, heartbeatTimer:TON, stepTimer:TON, lastStep:E_DriveStep
+  localVars STARTING_SPEED:WORD, STEPS_PER_TURN:WORD, IDLE_CURRENT_PCT:WORD, MOTOR_CURRENT_X10:WORD, LOOP_GAIN:WORD, COMM_TIMEOUT:TIME
+status0 := fromDrive[0];
+status1 := fromDrive[1];
+position := AmciJoin(fromDrive[2], fromDrive[3]);
+moveEdge(CLK := moveRelative);
+resetEdge(CLK := resetFault);
+
+// Communication: status word 1 bit 11 toggles every 0.5 s in command mode
+heartbeatTimer(IN := status1.11 = lastHeartbeat, PT := COMM_TIMEOUT);
+lastHeartbeat := status1.11;
+commOk := NOT heartbeatTimer.Q OR step < E_DriveStep.READY;  // no heartbeat before command mode
+
+moving := status0.0 OR status0.1;              // moving CW or CCW
+moveComplete := status0.7;
+faulted := status1.7 OR status0.11 OR status0.12 OR status0.13;  // driver fault, input, command, config error
+
+IF step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+CASE step OF
+
+E_DriveStep.CONFIGURE:
+    // Write the configuration (word 0 bit 15 = configuration mode); inputs not used by the drive
+    toDrive[0] := 16#8000;             // configuration mode, IN1-IN3 general purpose
+    toDrive[1] := 16#0000;             // multi-word format, fault output
+    toDrive[2] := 0;                   // starting speed, thousands
+    toDrive[3] := STARTING_SPEED;      // starting speed, units
+    toDrive[4] := STEPS_PER_TURN;
+    toDrive[5] := 0;                   // reserved
+    toDrive[6] := 0;                   // no encoder
+    toDrive[7] := IDLE_CURRENT_PCT;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    toDrive[9] := LOOP_GAIN;
+    step := E_DriveStep.WAIT_FOR_CONFIG;
+
+E_DriveStep.WAIT_FOR_CONFIG:
+    // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
+    IF fromDrive[0] = 16#8000 THEN
+        step := E_DriveStep.ENTER_COMMAND_MODE;
+    ELSIF stepTimer.ET > T#5S THEN
+        step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
+    END_IF
+
+E_DriveStep.ENTER_COMMAND_MODE:
+    // All command bits 0 (bit 15 = 0 is command mode), driver enabled
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;             // command word 1 bit 15: enable driver
+    IF NOT status0.15 AND status0.14 THEN   // mode flag = command mode, module OK
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET > T#5S THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+
+E_DriveStep.READY:
+    // Waiting for a command. The drive only starts a command on a 0 -> 1 change, so word 0 is 0 here
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;
+    IF status0.13 THEN
+        step := E_DriveStep.CONFIGURE;    // drive lost its configuration (power cycle)
+    ELSIF resetEdge.Q THEN
+        step := E_DriveStep.RESETTING;
+    ELSIF NOT faulted AND (jogCw OR jogCcw OR moveEdge.Q) AND NOT stop THEN
+        // Parameters: words 4-5 speed (multi-word), 6 accel, 7 decel, 8 current, 9 jerk
+        toDrive[4] := DINT_TO_WORD(speed / 1000);
+        toDrive[5] := DINT_TO_WORD(speed MOD 1000);
+        toDrive[6] := DINT_TO_WORD(accel);
+        toDrive[7] := DINT_TO_WORD(decel);
+        toDrive[8] := MOTOR_CURRENT_X10;
+        toDrive[9] := 0;                   // no jerk limit
+        IF moveEdge.Q THEN
+            toDrive[2] := DINT_TO_WORD(movePulses / 1000);
+            toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
+            toDrive[0] := 16#0002;         // relative move
+        ELSIF jogCw THEN
+            toDrive[0] := 16#0080;         // jog CW (held)
+        ELSE
+            toDrive[0] := 16#0100;         // jog CCW (held)
+        END_IF
+        step := E_DriveStep.MOVING;
+    END_IF
+    ready := step = E_DriveStep.READY AND NOT faulted AND NOT moving;
+
+E_DriveStep.MOVING:
+    // Keep the command bit on; a jog stops when its input drops, a move when it completes
+    IF stop OR faulted OR (toDrive[0] = 16#0080 AND NOT jogCw) OR (toDrive[0] = 16#0100 AND NOT jogCcw) THEN
+        step := E_DriveStep.STOPPING;
+    ELSIF toDrive[0] = 16#0002 AND moveComplete AND stepTimer.ET > T#200MS THEN
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.STOPPING:
+    // Hold Move (decelerate), then back to ready once stopped
+    toDrive[0] := 16#0004;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF status0.3 AND stepTimer.ET > T#200MS THEN   // stopped
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET > T#5S THEN
+        toDrive[0] := 16#0010;          // immediate stop if it did not stop by itself
+    END_IF
+
+E_DriveStep.RESETTING:
+    // Reset Errors with driver disabled and Clear Driver Fault, then enable again
+    toDrive[0] := 16#0400;
+    toDrive[1] := 16#0400;             // clear driver fault, driver disabled
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF stepTimer.ET > T#500MS THEN
+        toDrive[0] := 0;
+        toDrive[1] := 16#8000;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.NO_COMMUNICATION:
+    // Heartbeat lost: start again from configuration when it comes back
+    toDrive[0] := 0;
+    IF NOT heartbeatTimer.Q THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+END_CASE
+
+IF step >= E_DriveStep.READY AND step < E_DriveStep.NO_COMMUNICATION AND heartbeatTimer.Q THEN
+    step := E_DriveStep.NO_COMMUNICATION;
+END_IF
+IF step <> E_DriveStep.READY THEN
+    ready := FALSE;
+END_IF
+========== Door_PRG program
+  localVars drive:AmciDrive_FB, stepTimer:TON, lastStep:E_DoorStep, newCommand:E_DoorCommand, jogOpen:BOOL, jogClose:BOOL, moveClose:BOOL, stopDrive:BOOL, resetDrive:BOOL, speed:DINT, accel:DINT, decel:DINT, safeToOpen:BOOL, recipeRunning:BOOL
+  localVars OPEN_IS_CW:BOOL
+safeToOpen := GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vac_valve.ACTIVE;
+recipeRunning := GVL_Unit.state = E_UnitState.EXECUTE OR GVL_Unit.state = E_UnitState.STARTING
+              OR GVL_Unit.state = E_UnitState.HOLDING OR GVL_Unit.state = E_UnitState.HELD
+              OR GVL_Unit.state = E_UnitState.UNHOLDING OR GVL_Unit.state = E_UnitState.STOPPING
+              OR GVL_Unit.state = E_UnitState.COMPLETING;
+
+// HMI buttons
+IF NOT recipeRunning THEN
+    IF GVL_Buttons.pressed.doorOpen THEN GVL_Door.command := E_DoorCommand.OPEN; END_IF
+    IF GVL_Buttons.pressed.doorClose THEN GVL_Door.command := E_DoorCommand.CLOSE; END_IF
+END_IF
+IF GVL_HMI.Manual.doorStop THEN GVL_Door.command := E_DoorCommand.STOP; END_IF
+IF GVL_HMI.Manual.doorResetFault THEN GVL_Door.command := E_DoorCommand.RESET_FAULT; END_IF
+GVL_HMI.Manual.doorStop := FALSE;
+GVL_HMI.Manual.doorResetFault := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Door.command;
+GVL_Door.command := E_DoorCommand.NONE;
+IF newCommand <> E_DoorCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Door.openTimedOut := FALSE;
+    GVL_Door.closeTimedOut := FALSE;
+    GVL_Door.notSafeToOpen := FALSE;
+END_IF
+CASE newCommand OF
+    E_DoorCommand.OPEN:        GVL_Door.step := E_DoorStep.CHECK_SAFE_TO_OPEN;
+    E_DoorCommand.CLOSE:       GVL_Door.step := E_DoorStep.FAST_CLOSE;
+    E_DoorCommand.STOP:        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    E_DoorCommand.RESET_FAULT: GVL_Door.step := E_DoorStep.STOP_DOOR;
+END_CASE
+
+// ---------- time in step ----------
+IF GVL_Door.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Door.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+jogOpen := FALSE;
+jogClose := FALSE;
+moveClose := FALSE;
+stopDrive := FALSE;
+resetDrive := newCommand = E_DoorCommand.RESET_FAULT;
+
+// ---------- the steps ----------
+CASE GVL_Door.step OF
+
+E_DoorStep.IDLE:
+    // Not moving. Maintenance: the jog buttons move the door by hand (still only open at atmosphere)
+    GVL_Door.statusText := 'Door idle';
+    IF GVL_Unit.mode = E_UnitMode.MAINTENANCE THEN
+        jogOpen := GVL_HMI.Manual.doorJogOpen AND safeToOpen;
+        jogClose := GVL_HMI.Manual.doorJogClose;
+        speed := GVL_Persist.settings.doorOpenJogSpeed;
+        accel := GVL_Persist.settings.doorOpenJogAccel;
+        decel := GVL_Persist.settings.doorOpenJogDecel;
+        IF jogClose THEN
+            speed := GVL_Persist.settings.doorCloseJogSpeed;
+            accel := GVL_Persist.settings.doorCloseJogAccel;
+            decel := GVL_Persist.settings.doorCloseJogDecel;
+        END_IF
+    END_IF
+
+E_DoorStep.CHECK_SAFE_TO_OPEN:
+    // The door only opens with the chamber at atmosphere and the roughing valve closed
+    GVL_Door.statusText := 'Door: checking it is safe to open';
+    IF GVL.model.door_open_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.IDLE;                // already open
+    ELSIF safeToOpen THEN
+        GVL_Door.step := E_DoorStep.JOG_OPEN;
+    ELSE
+        GVL_Door.notSafeToOpen := TRUE;
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.JOG_OPEN:
+    // Jog open until the open switch makes
+    GVL_Door.statusText := 'Door opening';
+    jogOpen := safeToOpen;
+    speed := GVL_Persist.settings.doorOpenJogSpeed;
+    accel := GVL_Persist.settings.doorOpenJogAccel;
+    decel := GVL_Persist.settings.doorOpenJogDecel;
+    IF GVL.model.door_open_switch.ACTIVE OR NOT safeToOpen THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.openTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.FAST_CLOSE:
+    // Fast relative move of doorInitialClosePulses toward closed
+    GVL_Door.statusText := 'Door closing (fast)';
+    moveClose := TRUE;
+    speed := GVL_Persist.settings.doorInitialCloseSpeed;
+    accel := GVL_Persist.settings.doorInitialCloseAccel;
+    decel := GVL_Persist.settings.doorInitialCloseDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;               // closed early
+    ELSIF drive.moveComplete AND stepTimer.ET > T#500MS THEN
+        GVL_Door.step := E_DoorStep.SLOW_CLOSE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.SLOW_CLOSE:
+    // Slow jog until the closed switch makes
+    GVL_Door.statusText := 'Door closing (slow)';
+    jogClose := TRUE;
+    speed := GVL_Persist.settings.doorCloseJogSpeed;
+    accel := GVL_Persist.settings.doorCloseJogAccel;
+    decel := GVL_Persist.settings.doorCloseJogDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.STOP_DOOR:
+    // Stop the motor, then idle
+    GVL_Door.statusText := 'Door stopping';
+    stopDrive := TRUE;
+    IF NOT drive.moving AND stepTimer.ET > T#300MS THEN
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.FAULTED:
+    // Timed out: motor stopped. Send Open, Close or Reset door fault to retry
+    GVL_Door.statusText := 'Door fault: see alarms';
+    stopDrive := TRUE;
+
+ELSE
+    GVL_Door.step := E_DoorStep.FAULTED;
+END_CASE
+
+// ---------- the drive ----------
+// Direction: open = CW when OPEN_IS_CW; close is the other way (negative pulses when open is CW)
+IF OPEN_IS_CW THEN
+    drive(jogCw := jogOpen, jogCcw := jogClose, movePulses := -GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+ELSE
+    drive(jogCw := jogClose, jogCcw := jogOpen, movePulses := GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+END_IF
+GVL_Door.driveFaulted := drive.faulted AND drive.commOk;
+
+// ---------- HMI ----------
+GVL_HMI.Sts.doorText := GVL_Door.statusText;
+GVL_HMI.Sts.doorMoving := drive.moving;
+GVL_HMI.Sts.doorFault := GVL_Door.driveFaulted OR GVL.model.door_drive_error.ACTIVE;
+GVL_HMI.Sts.doorCommOk := drive.commOk;
+GVL_HMI.Sts.doorPosition := drive.position;

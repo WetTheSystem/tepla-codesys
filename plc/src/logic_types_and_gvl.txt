@@ -26,6 +26,12 @@ TYPE E_MicrowaveCommand
 
 TYPE E_MicrowaveStep
 
+TYPE E_DoorCommand
+
+TYPE E_DriveStep
+
+TYPE E_DoorStep
+
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -77,3 +83,13 @@ GVL GVL_Microwave
   interlockNotMade : BOOL  // enable output did not turn on: an interlock is missing
   powerDidNotStabilize : BOOL  // power did not reach the start-up band in time
   powerOutOfTolerance : BOOL  // power drifted out of tolerance while running
+GVL GVL_Door
+  fromDrive : ARRAY[0..9] OF WORD  // Modbus input registers 0-9 from the drive (status), mapped in the device tree
+  toDrive : ARRAY[0..9] OF WORD  // Modbus holding registers 1024-1033 to the drive (commands), mapped in the device tree
+  command : E_DoorCommand  // write a command; Door_PRG clears it
+  step : E_DoorStep  // what the door sequence is doing
+  statusText : STRING(80)  // what the door is doing, in words
+  openTimedOut : BOOL  // open switch not made within doorAlarmDelay_s
+  closeTimedOut : BOOL  // closed switch not made within doorAlarmDelay_s
+  notSafeToOpen : BOOL  // Open refused: chamber not at atmosphere or roughing valve open
+  driveFaulted : BOOL  // the drive reports a fault, input error or command error

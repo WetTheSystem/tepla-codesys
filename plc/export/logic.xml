@@ -374,6 +374,118 @@ TURN_OFF (20): enable off, setpoint zero
 FAULTED (90): a check failed; generator off; see alarms</xhtml>
         </documentation>
       </dataType>
+      <dataType name="E_DoorCommand">
+        <baseType>
+        <enum>
+          <values>
+            <value name="NONE" value="0" />
+            <value name="OPEN" value="1" />
+            <value name="CLOSE" value="2" />
+            <value name="STOP" value="3" />
+            <value name="RESET_FAULT" value="4" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>43dae9e5-9d4f-5617-9ced-e8335567209d</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">NONE (0): nothing asked
+OPEN (1): open the door (only at atmosphere with the roughing valve closed)
+CLOSE (2): close the door: fast move, then slow until the closed switch
+STOP (3): stop the door now
+RESET_FAULT (4): clear a drive fault and try again</xhtml>
+        </documentation>
+      </dataType>
+      <dataType name="E_DriveStep">
+        <baseType>
+        <enum>
+          <values>
+            <value name="CONFIGURE" value="0" />
+            <value name="WAIT_FOR_CONFIG" value="1" />
+            <value name="ENTER_COMMAND_MODE" value="2" />
+            <value name="READY" value="10" />
+            <value name="MOVING" value="11" />
+            <value name="STOPPING" value="12" />
+            <value name="RESETTING" value="13" />
+            <value name="NO_COMMUNICATION" value="90" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a3add645-eecf-5a24-b0c0-e9564a1f8e82</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">CONFIGURE (0): drive just powered up: send the configuration
+WAIT_FOR_CONFIG (1): wait for the drive to accept the configuration
+ENTER_COMMAND_MODE (2): switch the drive to command mode
+READY (10): command mode, driver enabled, waiting for a move
+MOVING (11): a jog or move command is running
+STOPPING (12): stop sent, waiting for the motor to stop
+RESETTING (13): reset errors sent
+NO_COMMUNICATION (90): no heartbeat from the drive</xhtml>
+        </documentation>
+      </dataType>
+      <dataType name="E_DoorStep">
+        <baseType>
+        <enum>
+          <values>
+            <value name="IDLE" value="0" />
+            <value name="CHECK_SAFE_TO_OPEN" value="10" />
+            <value name="JOG_OPEN" value="11" />
+            <value name="FAST_CLOSE" value="20" />
+            <value name="SLOW_CLOSE" value="21" />
+            <value name="STOP_DOOR" value="30" />
+            <value name="FAULTED" value="90" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>0c15170b-b8ef-53d5-b724-98e5216ac5a3</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">IDLE (0): waiting for a command, door not moving
+CHECK_SAFE_TO_OPEN (10): open: chamber at atmosphere and roughing valve closed?
+JOG_OPEN (11): open: jogging open until the door open switch
+FAST_CLOSE (20): close: fast move of doorInitialClosePulses toward closed
+SLOW_CLOSE (21): close: slow jog until the door closed switch
+STOP_DOOR (30): stop sent (operator Stop, a switch made, or a fault)
+FAULTED (90): timed out or drive fault; see alarms</xhtml>
+        </documentation>
+      </dataType>
     </dataTypes>
     <pous>
       <pou name="SecondsToTime" pouType="function">
@@ -1412,6 +1524,46 @@ END_IF</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">80</xhtml>
               </documentation>
             </variable>
+            <variable name="doorDidNotOpen">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">81</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorDidNotClose">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">82</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorNotSafeToOpen">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">83</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorDriveNotTalking">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">84</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorDriveReportsFault">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">85</xhtml>
+              </documentation>
+            </variable>
           </localVars>
         </interface>
         <body>
@@ -1552,6 +1704,31 @@ microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s 
 // Check: AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen
 doorDriveError(number := 80, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0.5,
     condition := GVL.model.door_drive_error.ACTIVE);
+
+// Alarm 81: Door did not open in time
+// Check: door open switch, door mechanism not jammed, Door alarm delay setting
+doorDidNotOpen(number := 81, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.openTimedOut);
+
+// Alarm 82: Door did not close in time
+// Check: nothing in the door path, door closed switch, close speeds and pulses on Door Setup
+doorDidNotClose(number := 82, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.closeTimedOut);
+
+// Alarm 83: Door open refused: chamber not at atmosphere
+// Check: vent the chamber first; atmosphere switch; roughing valve closed
+doorNotSafeToOpen(number := 83, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Door.notSafeToOpen);
+
+// Alarm 84: Door drive not communicating
+// Check: Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree
+doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.doorCommOk);
+
+// Alarm 85: Door drive reports a fault (driver, input or command error)
+// Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
+doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.driveFaulted);
 
 // Publish the totals
 GVL_Alarms.summary := GVL_Alarms.counting;
@@ -3200,6 +3377,774 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
           </data>
         </addData>
       </pou>
+      <pou name="AmciJoin" pouType="function">
+        <interface>
+          <returnType>
+            <DINT />
+          </returnType>
+          <inputVars>
+            <variable name="thousands">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">first word: value / 1000</xhtml>
+              </documentation>
+            </variable>
+            <variable name="units">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">second word: value MOD 1000</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">AmciJoin := INT_TO_DINT(WORD_TO_INT(thousands)) * 1000 + INT_TO_DINT(WORD_TO_INT(units));</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>658eff60-a018-59b1-8e49-4d43c97eed4c</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="AmciDrive_FB" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="jogCw">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = jog clockwise (held)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="jogCcw">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = jog counter-clockwise (held)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveRelative">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">rising edge: move by movePulses</xhtml>
+              </documentation>
+            </variable>
+            <variable name="movePulses">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pulses to move, + = clockwise</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stop">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = stop (decelerate)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="resetFault">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">rising edge: clear drive errors and faults</xhtml>
+              </documentation>
+            </variable>
+            <variable name="speed">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pulses/s for the jog or move</xhtml>
+              </documentation>
+            </variable>
+            <variable name="accel">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">acceleration, steps/ms/s (1-5000)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="decel">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">deceleration, steps/ms/s (1-5000)</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <outputVars>
+            <variable name="step">
+              <type>
+                <derived name="E_DriveStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what the drive handling is doing</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ready">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command mode, driver enabled, not moving, no error</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moving">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor is turning</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveComplete">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">last relative move finished without error</xhtml>
+              </documentation>
+            </variable>
+            <variable name="faulted">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">driver fault, input error, command error or configuration error</xhtml>
+              </documentation>
+            </variable>
+            <variable name="commOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">drive heartbeat is toggling</xhtml>
+              </documentation>
+            </variable>
+            <variable name="position">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor position, pulses</xhtml>
+              </documentation>
+            </variable>
+          </outputVars>
+          <inOutVars>
+            <variable name="fromDrive">
+              <type>
+                <array>
+                  <dimension lower="0" upper="9" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">status registers from the drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="toDrive">
+              <type>
+                <array>
+                  <dimension lower="0" upper="9" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command registers to the drive</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <localVars>
+            <variable name="status0">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">status word 0 from the drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="status1">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">status word 1 from the drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveEdge">
+              <type>
+                <derived name="R_TRIG" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">rising edge of moveRelative</xhtml>
+              </documentation>
+            </variable>
+            <variable name="resetEdge">
+              <type>
+                <derived name="R_TRIG" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">rising edge of resetFault</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastHeartbeat">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">heartbeat bit on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="heartbeatTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while the heartbeat bit is not changing</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in the current step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastStep">
+              <type>
+                <derived name="E_DriveStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step on the previous scan</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="STARTING_SPEED">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="100" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps/s, 1-999 here (kept below 1000)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="STEPS_PER_TURN">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="200" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">200-32767</xhtml>
+              </documentation>
+            </variable>
+            <variable name="IDLE_CURRENT_PCT">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">% of motor current when stopped</xhtml>
+              </documentation>
+            </variable>
+            <variable name="MOTOR_CURRENT_X10">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="10" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">motor current x 10 (10 = 1.0 A). CHECK the motor nameplate</xhtml>
+              </documentation>
+            </variable>
+            <variable name="LOOP_GAIN">
+              <type>
+                <WORD />
+              </type>
+              <initialValue>
+                <simpleValue value="5" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">current loop gain, manual says start at 5</xhtml>
+              </documentation>
+            </variable>
+            <variable name="COMM_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#2S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">heartbeat toggles every 0.5 s; 2 s still = drive lost</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">status0 := fromDrive[0];
+status1 := fromDrive[1];
+position := AmciJoin(fromDrive[2], fromDrive[3]);
+moveEdge(CLK := moveRelative);
+resetEdge(CLK := resetFault);
+
+// Communication: status word 1 bit 11 toggles every 0.5 s in command mode
+heartbeatTimer(IN := status1.11 = lastHeartbeat, PT := COMM_TIMEOUT);
+lastHeartbeat := status1.11;
+commOk := NOT heartbeatTimer.Q OR step &lt; E_DriveStep.READY;  // no heartbeat before command mode
+
+moving := status0.0 OR status0.1;              // moving CW or CCW
+moveComplete := status0.7;
+faulted := status1.7 OR status0.11 OR status0.12 OR status0.13;  // driver fault, input, command, config error
+
+IF step &lt;&gt; lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+CASE step OF
+
+E_DriveStep.CONFIGURE:
+    // Write the configuration (word 0 bit 15 = configuration mode); inputs not used by the drive
+    toDrive[0] := 16#8000;             // configuration mode, IN1-IN3 general purpose
+    toDrive[1] := 16#0000;             // multi-word format, fault output
+    toDrive[2] := 0;                   // starting speed, thousands
+    toDrive[3] := STARTING_SPEED;      // starting speed, units
+    toDrive[4] := STEPS_PER_TURN;
+    toDrive[5] := 0;                   // reserved
+    toDrive[6] := 0;                   // no encoder
+    toDrive[7] := IDLE_CURRENT_PCT;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    toDrive[9] := LOOP_GAIN;
+    step := E_DriveStep.WAIT_FOR_CONFIG;
+
+E_DriveStep.WAIT_FOR_CONFIG:
+    // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
+    IF fromDrive[0] = 16#8000 THEN
+        step := E_DriveStep.ENTER_COMMAND_MODE;
+    ELSIF stepTimer.ET &gt; T#5S THEN
+        step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
+    END_IF
+
+E_DriveStep.ENTER_COMMAND_MODE:
+    // All command bits 0 (bit 15 = 0 is command mode), driver enabled
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;             // command word 1 bit 15: enable driver
+    IF NOT status0.15 AND status0.14 THEN   // mode flag = command mode, module OK
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET &gt; T#5S THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+
+E_DriveStep.READY:
+    // Waiting for a command. The drive only starts a command on a 0 -&gt; 1 change, so word 0 is 0 here
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;
+    IF status0.13 THEN
+        step := E_DriveStep.CONFIGURE;    // drive lost its configuration (power cycle)
+    ELSIF resetEdge.Q THEN
+        step := E_DriveStep.RESETTING;
+    ELSIF NOT faulted AND (jogCw OR jogCcw OR moveEdge.Q) AND NOT stop THEN
+        // Parameters: words 4-5 speed (multi-word), 6 accel, 7 decel, 8 current, 9 jerk
+        toDrive[4] := DINT_TO_WORD(speed / 1000);
+        toDrive[5] := DINT_TO_WORD(speed MOD 1000);
+        toDrive[6] := DINT_TO_WORD(accel);
+        toDrive[7] := DINT_TO_WORD(decel);
+        toDrive[8] := MOTOR_CURRENT_X10;
+        toDrive[9] := 0;                   // no jerk limit
+        IF moveEdge.Q THEN
+            toDrive[2] := DINT_TO_WORD(movePulses / 1000);
+            toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
+            toDrive[0] := 16#0002;         // relative move
+        ELSIF jogCw THEN
+            toDrive[0] := 16#0080;         // jog CW (held)
+        ELSE
+            toDrive[0] := 16#0100;         // jog CCW (held)
+        END_IF
+        step := E_DriveStep.MOVING;
+    END_IF
+    ready := step = E_DriveStep.READY AND NOT faulted AND NOT moving;
+
+E_DriveStep.MOVING:
+    // Keep the command bit on; a jog stops when its input drops, a move when it completes
+    IF stop OR faulted OR (toDrive[0] = 16#0080 AND NOT jogCw) OR (toDrive[0] = 16#0100 AND NOT jogCcw) THEN
+        step := E_DriveStep.STOPPING;
+    ELSIF toDrive[0] = 16#0002 AND moveComplete AND stepTimer.ET &gt; T#200MS THEN
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.STOPPING:
+    // Hold Move (decelerate), then back to ready once stopped
+    toDrive[0] := 16#0004;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF status0.3 AND stepTimer.ET &gt; T#200MS THEN   // stopped
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET &gt; T#5S THEN
+        toDrive[0] := 16#0010;          // immediate stop if it did not stop by itself
+    END_IF
+
+E_DriveStep.RESETTING:
+    // Reset Errors with driver disabled and Clear Driver Fault, then enable again
+    toDrive[0] := 16#0400;
+    toDrive[1] := 16#0400;             // clear driver fault, driver disabled
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF stepTimer.ET &gt; T#500MS THEN
+        toDrive[0] := 0;
+        toDrive[1] := 16#8000;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.NO_COMMUNICATION:
+    // Heartbeat lost: start again from configuration when it comes back
+    toDrive[0] := 0;
+    IF NOT heartbeatTimer.Q THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+END_CASE
+
+IF step &gt;= E_DriveStep.READY AND step &lt; E_DriveStep.NO_COMMUNICATION AND heartbeatTimer.Q THEN
+    step := E_DriveStep.NO_COMMUNICATION;
+END_IF
+IF step &lt;&gt; E_DriveStep.READY THEN
+    ready := FALSE;
+END_IF</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>0eaaf2d2-8f00-5dab-bbe3-f31c3d977064</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="Door_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="drive">
+              <type>
+                <derived name="AmciDrive_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the AMCI drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in the current step (door alarm delay)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastStep">
+              <type>
+                <derived name="E_DoorStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="newCommand">
+              <type>
+                <derived name="E_DoorCommand" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command taken this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="jogOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ask the drive to jog the door open this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="jogClose">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ask the drive to jog the door closed this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveClose">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ask the drive for the fast close move</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stopDrive">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ask the drive to stop</xhtml>
+              </documentation>
+            </variable>
+            <variable name="resetDrive">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ask the drive to clear its faults</xhtml>
+              </documentation>
+            </variable>
+            <variable name="speed">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">speed for this scan's motion, pulses/s</xhtml>
+              </documentation>
+            </variable>
+            <variable name="accel">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">acceleration for this scan's motion</xhtml>
+              </documentation>
+            </variable>
+            <variable name="decel">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">deceleration for this scan's motion</xhtml>
+              </documentation>
+            </variable>
+            <variable name="safeToOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber at atmosphere and roughing valve closed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="recipeRunning">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">unit is running a recipe: door buttons ignored</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="OPEN_IS_CW">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="TRUE" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">CHECK ON SITE: which jog direction opens the door</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">safeToOpen := GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vac_valve.ACTIVE;
+recipeRunning := GVL_Unit.state = E_UnitState.EXECUTE OR GVL_Unit.state = E_UnitState.STARTING
+              OR GVL_Unit.state = E_UnitState.HOLDING OR GVL_Unit.state = E_UnitState.HELD
+              OR GVL_Unit.state = E_UnitState.UNHOLDING OR GVL_Unit.state = E_UnitState.STOPPING
+              OR GVL_Unit.state = E_UnitState.COMPLETING;
+
+// HMI buttons
+IF NOT recipeRunning THEN
+    IF GVL_Buttons.pressed.doorOpen THEN GVL_Door.command := E_DoorCommand.OPEN; END_IF
+    IF GVL_Buttons.pressed.doorClose THEN GVL_Door.command := E_DoorCommand.CLOSE; END_IF
+END_IF
+IF GVL_HMI.Manual.doorStop THEN GVL_Door.command := E_DoorCommand.STOP; END_IF
+IF GVL_HMI.Manual.doorResetFault THEN GVL_Door.command := E_DoorCommand.RESET_FAULT; END_IF
+GVL_HMI.Manual.doorStop := FALSE;
+GVL_HMI.Manual.doorResetFault := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Door.command;
+GVL_Door.command := E_DoorCommand.NONE;
+IF newCommand &lt;&gt; E_DoorCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Door.openTimedOut := FALSE;
+    GVL_Door.closeTimedOut := FALSE;
+    GVL_Door.notSafeToOpen := FALSE;
+END_IF
+CASE newCommand OF
+    E_DoorCommand.OPEN:        GVL_Door.step := E_DoorStep.CHECK_SAFE_TO_OPEN;
+    E_DoorCommand.CLOSE:       GVL_Door.step := E_DoorStep.FAST_CLOSE;
+    E_DoorCommand.STOP:        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    E_DoorCommand.RESET_FAULT: GVL_Door.step := E_DoorStep.STOP_DOOR;
+END_CASE
+
+// ---------- time in step ----------
+IF GVL_Door.step &lt;&gt; lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Door.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+jogOpen := FALSE;
+jogClose := FALSE;
+moveClose := FALSE;
+stopDrive := FALSE;
+resetDrive := newCommand = E_DoorCommand.RESET_FAULT;
+
+// ---------- the steps ----------
+CASE GVL_Door.step OF
+
+E_DoorStep.IDLE:
+    // Not moving. Maintenance: the jog buttons move the door by hand (still only open at atmosphere)
+    GVL_Door.statusText := 'Door idle';
+    IF GVL_Unit.mode = E_UnitMode.MAINTENANCE THEN
+        jogOpen := GVL_HMI.Manual.doorJogOpen AND safeToOpen;
+        jogClose := GVL_HMI.Manual.doorJogClose;
+        speed := GVL_Persist.settings.doorOpenJogSpeed;
+        accel := GVL_Persist.settings.doorOpenJogAccel;
+        decel := GVL_Persist.settings.doorOpenJogDecel;
+        IF jogClose THEN
+            speed := GVL_Persist.settings.doorCloseJogSpeed;
+            accel := GVL_Persist.settings.doorCloseJogAccel;
+            decel := GVL_Persist.settings.doorCloseJogDecel;
+        END_IF
+    END_IF
+
+E_DoorStep.CHECK_SAFE_TO_OPEN:
+    // The door only opens with the chamber at atmosphere and the roughing valve closed
+    GVL_Door.statusText := 'Door: checking it is safe to open';
+    IF GVL.model.door_open_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.IDLE;                // already open
+    ELSIF safeToOpen THEN
+        GVL_Door.step := E_DoorStep.JOG_OPEN;
+    ELSE
+        GVL_Door.notSafeToOpen := TRUE;
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.JOG_OPEN:
+    // Jog open until the open switch makes
+    GVL_Door.statusText := 'Door opening';
+    jogOpen := safeToOpen;
+    speed := GVL_Persist.settings.doorOpenJogSpeed;
+    accel := GVL_Persist.settings.doorOpenJogAccel;
+    decel := GVL_Persist.settings.doorOpenJogDecel;
+    IF GVL.model.door_open_switch.ACTIVE OR NOT safeToOpen THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET &gt; SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.openTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.FAST_CLOSE:
+    // Fast relative move of doorInitialClosePulses toward closed
+    GVL_Door.statusText := 'Door closing (fast)';
+    moveClose := TRUE;
+    speed := GVL_Persist.settings.doorInitialCloseSpeed;
+    accel := GVL_Persist.settings.doorInitialCloseAccel;
+    decel := GVL_Persist.settings.doorInitialCloseDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;               // closed early
+    ELSIF drive.moveComplete AND stepTimer.ET &gt; T#500MS THEN
+        GVL_Door.step := E_DoorStep.SLOW_CLOSE;
+    ELSIF stepTimer.ET &gt; SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.SLOW_CLOSE:
+    // Slow jog until the closed switch makes
+    GVL_Door.statusText := 'Door closing (slow)';
+    jogClose := TRUE;
+    speed := GVL_Persist.settings.doorCloseJogSpeed;
+    accel := GVL_Persist.settings.doorCloseJogAccel;
+    decel := GVL_Persist.settings.doorCloseJogDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET &gt; SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.STOP_DOOR:
+    // Stop the motor, then idle
+    GVL_Door.statusText := 'Door stopping';
+    stopDrive := TRUE;
+    IF NOT drive.moving AND stepTimer.ET &gt; T#300MS THEN
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.FAULTED:
+    // Timed out: motor stopped. Send Open, Close or Reset door fault to retry
+    GVL_Door.statusText := 'Door fault: see alarms';
+    stopDrive := TRUE;
+
+ELSE
+    GVL_Door.step := E_DoorStep.FAULTED;
+END_CASE
+
+// ---------- the drive ----------
+// Direction: open = CW when OPEN_IS_CW; close is the other way (negative pulses when open is CW)
+IF OPEN_IS_CW THEN
+    drive(jogCw := jogOpen, jogCcw := jogClose, movePulses := -GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+ELSE
+    drive(jogCw := jogClose, jogCcw := jogOpen, movePulses := GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+END_IF
+GVL_Door.driveFaulted := drive.faulted AND drive.commOk;
+
+// ---------- HMI ----------
+GVL_HMI.Sts.doorText := GVL_Door.statusText;
+GVL_HMI.Sts.doorMoving := drive.moving;
+GVL_HMI.Sts.doorFault := GVL_Door.driveFaulted OR GVL.model.door_drive_error.ACTIVE;
+GVL_HMI.Sts.doorCommOk := drive.commOk;
+GVL_HMI.Sts.doorPosition := drive.position;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>3e691b58-076c-54aa-a1ea-c081491014f0</ObjectId>
+          </data>
+        </addData>
+      </pou>
     </pous>
   </types>
   <instances>
@@ -3667,6 +4612,102 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
         </addData>
       </globalVars>
     </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Door">
+        <variable name="fromDrive">
+          <type>
+            <array>
+              <dimension lower="0" upper="9" />
+              <baseType>
+                <WORD />
+              </baseType>
+            </array>
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Modbus input registers 0-9 from the drive (status), mapped in the device tree</xhtml>
+          </documentation>
+        </variable>
+        <variable name="toDrive">
+          <type>
+            <array>
+              <dimension lower="0" upper="9" />
+              <baseType>
+                <WORD />
+              </baseType>
+            </array>
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Modbus holding registers 1024-1033 to the drive (commands), mapped in the device tree</xhtml>
+          </documentation>
+        </variable>
+        <variable name="command">
+          <type>
+            <derived name="E_DoorCommand" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">write a command; Door_PRG clears it</xhtml>
+          </documentation>
+        </variable>
+        <variable name="step">
+          <type>
+            <derived name="E_DoorStep" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the door sequence is doing</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the door is doing, in words</xhtml>
+          </documentation>
+        </variable>
+        <variable name="openTimedOut">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">open switch not made within doorAlarmDelay_s</xhtml>
+          </documentation>
+        </variable>
+        <variable name="closeTimedOut">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">closed switch not made within doorAlarmDelay_s</xhtml>
+          </documentation>
+        </variable>
+        <variable name="notSafeToOpen">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Open refused: chamber not at atmosphere or roughing valve open</xhtml>
+          </documentation>
+        </variable>
+        <variable name="driveFaulted">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">the drive reports a fault, input error or command error</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a0bbf1c0-d3af-5ec1-81a2-512cc96f679e</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
         <Folder Name="logic">
@@ -3723,6 +4764,15 @@ GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtm
             <Object Name="E_MicrowaveCommand" ObjectId="6264eca6-e6ce-5f25-8bd1-9f0995851074" />
             <Object Name="E_MicrowaveStep" ObjectId="50fe1102-0e7c-5304-98e7-717805bd55ed" />
             <Object Name="GVL_Microwave" ObjectId="a0bc0272-e40b-5217-855e-fc86c6e8fbca" />
+          </Folder>
+          <Folder Name="door">
+            <Object Name="AmciJoin" ObjectId="658eff60-a018-59b1-8e49-4d43c97eed4c" />
+            <Object Name="AmciDrive_FB" ObjectId="0eaaf2d2-8f00-5dab-bbe3-f31c3d977064" />
+            <Object Name="Door_PRG" ObjectId="3e691b58-076c-54aa-a1ea-c081491014f0" />
+            <Object Name="E_DoorCommand" ObjectId="43dae9e5-9d4f-5617-9ced-e8335567209d" />
+            <Object Name="E_DriveStep" ObjectId="a3add645-eecf-5a24-b0c0-e9564a1f8e82" />
+            <Object Name="E_DoorStep" ObjectId="0c15170b-b8ef-53d5-b724-98e5216ac5a3" />
+            <Object Name="GVL_Door" ObjectId="a0bbf1c0-d3af-5ec1-81a2-512cc96f679e" />
           </Folder>
         </Folder>
       </ProjectStructure>

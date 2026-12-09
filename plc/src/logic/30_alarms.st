@@ -130,6 +130,11 @@ VAR
     microwaveOutOfTolerance   : Alarm_FB;  // 62
     // --- 80-99 door ---
     doorDriveError          : Alarm_FB;  // 80
+    doorDidNotOpen          : Alarm_FB;  // 81
+    doorDidNotClose         : Alarm_FB;  // 82
+    doorNotSafeToOpen       : Alarm_FB;  // 83
+    doorDriveNotTalking     : Alarm_FB;  // 84
+    doorDriveReportsFault   : Alarm_FB;  // 85
 END_VAR
 
 // Start the totals from zero; every Alarm_FB call below adds to them
@@ -268,6 +273,31 @@ microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s 
 // Check: AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen
 doorDriveError(number := 80, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0.5,
     condition := GVL.model.door_drive_error.ACTIVE);
+
+// Alarm 81: Door did not open in time
+// Check: door open switch, door mechanism not jammed, Door alarm delay setting
+doorDidNotOpen(number := 81, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.openTimedOut);
+
+// Alarm 82: Door did not close in time
+// Check: nothing in the door path, door closed switch, close speeds and pulses on Door Setup
+doorDidNotClose(number := 82, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.closeTimedOut);
+
+// Alarm 83: Door open refused: chamber not at atmosphere
+// Check: vent the chamber first; atmosphere switch; roughing valve closed
+doorNotSafeToOpen(number := 83, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Door.notSafeToOpen);
+
+// Alarm 84: Door drive not communicating
+// Check: Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree
+doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.doorCommOk);
+
+// Alarm 85: Door drive reports a fault (driver, input or command error)
+// Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
+doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.driveFaulted);
 
 // Publish the totals
 GVL_Alarms.summary := GVL_Alarms.counting;
