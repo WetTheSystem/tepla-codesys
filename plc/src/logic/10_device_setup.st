@@ -19,18 +19,24 @@ IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Sett
     // ---------- digital inputs: present; polarity TRUE = the wire is on when the condition is NOT met ----------
     GVL.model.door_switch.Name := 'Door closed switch';
     GVL.model.door_switch.present := TRUE;
+    GVL.model.door_switch.mode := 1;                          // auto
     GVL.model.door_switch.polarity := TRUE;               // input is "door not closed" (old: closed = NOT input)
     GVL.model.atm_switch.Name := 'Atmosphere switch';
     GVL.model.atm_switch.present := TRUE;
+    GVL.model.atm_switch.mode := 1;                          // auto
     GVL.model.door_open_switch.Name := 'Door open switch';
     GVL.model.door_open_switch.present := TRUE;
+    GVL.model.door_open_switch.mode := 1;                          // auto
     GVL.model.door_open_switch.polarity := TRUE;          // input is "door not open" (old: open = NOT input)
     GVL.model.door_drive_error.Name := 'Door drive error';
     GVL.model.door_drive_error.present := TRUE;
+    GVL.model.door_drive_error.mode := 1;                          // auto
     GVL.model.microwave_alarm.Name := 'Microwave generator alarm';
     GVL.model.microwave_alarm.present := TRUE;
+    GVL.model.microwave_alarm.mode := 1;                          // auto
     GVL.model.safety_relay_ok.Name := 'Safety relay OK';
     GVL.model.safety_relay_ok.present := TRUE;
+    GVL.model.safety_relay_ok.mode := 1;                          // auto
 
     // ---------- digital outputs: present and interlock mask ----------
     // Mask bits: .0 = request from sequence or manual screen, .1 and up = interlocks in Interlocks_PRG

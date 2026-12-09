@@ -30,7 +30,7 @@ Import at the project root (select the project name first) unless it says Applic
 
 1. `contract_v1.xml` (types, GVL_HMI, GVL_Const).
 2. `contract_v1_persist.xml`, with **Application** selected.
-3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
+3. `io_model.xml`. Let it replace `model`, `model_PRG`, `scaling_fxn`, `mfC_fxn` and `aiC_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
    `SimChamber_PRG` (does nothing unless `GVL_Sim.enabled`), `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`,
@@ -128,6 +128,9 @@ to `GVL_Unit.runningRecipe`, so editing recipes during a run cannot change it.
 | `mfC_fxn` | low flow limit used `+1`, so low = high and `flow_ok` was never TRUE (every MFC faulted after 5 s) | `low_limit := (1 - allowed_variance/100) * setpoint` |
 | `mfC_fxn` | flow fault delay fixed at `T#5s` | uses the struct's own `fault_timeout` (ms), set from `mfcAlarmDelay_s` |
 | `mfC_fxn` | setpoint `aoC_fxn` output not connected, so `out_setpoint` (the analog output) stayed 0 | connected to `out_setpoint` |
+| `model_PRG`, `mfC_fxn` | every `diC_fxn`/`aiC_fxn` box had EN but no output pin, and CODESYS never calls such a box: no digital or analog input ever updated (found in simulation) | ENO pin added to every box (editor: Ladder > EN/ENO > ENO) |
+| `aiC_fxn` | the limited result was written back to `scaled_out`, so `VALUE` (the reading everything uses) stayed 0 | the auto and manual `LIMIT` boxes write `aiC.VALUE` |
+| `DeviceSetup_PRG` | the six digital inputs started in mode 0 (no `ACTIVE` until `diC_fxn` puts itself in auto) | set to mode 1 (auto) at startup, like the analog channels |
 | `monMFC_PRG` | MFC 2 bits written twice, MFC 3 never | replaced by `Interlocks_PRG` |
 
 ## Pressure control and the serial port

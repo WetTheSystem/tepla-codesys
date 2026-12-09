@@ -428,7 +428,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -490,7 +494,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -935,7 +943,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1464,7 +1476,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1526,7 +1542,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1588,7 +1608,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1650,7 +1674,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1712,7 +1740,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1774,7 +1806,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1836,7 +1872,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -1898,7 +1938,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -2169,7 +2213,7 @@
         </body>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
-            <ObjectId>4787b26d-177c-4148-a038-8025c093e8dd</ObjectId>
+            <ObjectId>eb8c7589-7491-43cd-b95a-1a888273956a</ObjectId>
           </data>
         </addData>
       </pou>
@@ -2629,7 +2673,11 @@
                 </variable>
               </inputVariables>
               <inOutVariables />
-              <outputVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
               <addData>
                 <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
                   <CallType xmlns="">functionblock</CallType>
@@ -3078,6 +3126,703 @@ END_IF;</STCode>
           </data>
         </addData>
       </pou>
+      <pou name="aiC_fxn" pouType="functionBlock">
+        <interface>
+          <localVars>
+            <variable name="scan_first_scan">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="TRUE" />
+              </initialValue>
+            </variable>
+            <variable name="scaling_fxn01">
+              <type>
+                <derived name="scaling_fxn" />
+              </type>
+            </variable>
+            <variable name="in_real">
+              <type>
+                <REAL />
+              </type>
+            </variable>
+          </localVars>
+          <inOutVars>
+            <variable name="aiC">
+              <type>
+                <derived name="aiC" />
+              </type>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="in">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <LD>
+            <!--ObjectVersion: LD2-->
+            <leftPowerRail localId="0">
+              <position x="0" y="0" />
+              <connectionPointOut formalParameter="none" />
+            </leftPowerRail>
+            <comment localId="3" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">handle pb for auto mode</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="2">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="4">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.pb_auto</variable>
+            </contact>
+            <inVariable localId="7">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#1</expression>
+            </inVariable>
+            <block localId="6" typeName="MOVE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="4" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="7" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <outVariable localId="8">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="6" formalParameter="" />
+              </connectionPointIn>
+              <expression>aiC.mode</expression>
+            </outVariable>
+            <coil localId="9" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="4" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.pb_auto</variable>
+            </coil>
+            <comment localId="12" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">handle pb for manual mode if manual permissive is allowed</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="11">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="13">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.manual_perm</variable>
+            </contact>
+            <contact localId="14">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="13" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.pb_manual</variable>
+            </contact>
+            <inVariable localId="17">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#2</expression>
+            </inVariable>
+            <block localId="16" typeName="MOVE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="14" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="17" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <outVariable localId="18">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="16" formalParameter="" />
+              </connectionPointIn>
+              <expression>aiC.mode</expression>
+            </outVariable>
+            <coil localId="19" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="14" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.pb_manual</variable>
+            </coil>
+            <comment localId="22" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">if manual permissive is removed put back to auto mode</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="21">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="23" negated="true">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>aiC.manual_perm</variable>
+            </contact>
+            <inVariable localId="25">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#1</expression>
+            </inVariable>
+            <block localId="24" typeName="MOVE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="23" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="25" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <outVariable localId="26">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="24" formalParameter="" />
+              </connectionPointIn>
+              <expression>aiC.mode</expression>
+            </outVariable>
+            <comment localId="29" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">convert input value to a real</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="28">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <inVariable localId="31">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>in</expression>
+            </inVariable>
+            <block localId="30" typeName="TO_REAL">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="31" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <outVariable localId="32">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="30" formalParameter="" />
+              </connectionPointIn>
+              <expression>in_real</expression>
+            </outVariable>
+            <comment localId="35" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">if auto use 'in', if manual use .value_force then if not in default mode use scaling_fxn to scale analog output, bound it by the limits
+</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="34">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <inVariable localId="38">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.mode</expression>
+            </inVariable>
+            <inVariable localId="39">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#0</expression>
+            </inVariable>
+            <block localId="37" typeName="NE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="38" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="39" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <inVariable localId="41">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>in_real</expression>
+            </inVariable>
+            <inVariable localId="42">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.raw_max</expression>
+            </inVariable>
+            <inVariable localId="43">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.raw_min</expression>
+            </inVariable>
+            <inVariable localId="44">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.scaled_max</expression>
+            </inVariable>
+            <inVariable localId="45">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.scaled_min</expression>
+            </inVariable>
+            <inVariable localId="46">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.scaled_offset</expression>
+            </inVariable>
+            <inVariable localId="47">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.scaled_factor</expression>
+            </inVariable>
+            <inVariable localId="48">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.noise_floor</expression>
+            </inVariable>
+            <block localId="40" typeName="scaling_fxn" instanceName="scaling_fxn01">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="37" formalParameter="" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="41" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="inRawMax">
+                  <connectionPointIn>
+                    <connection refLocalId="42" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="inRawMin">
+                  <connectionPointIn>
+                    <connection refLocalId="43" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="inScaledMax">
+                  <connectionPointIn>
+                    <connection refLocalId="44" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="inScaledMin">
+                  <connectionPointIn>
+                    <connection refLocalId="45" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="offset">
+                  <connectionPointIn>
+                    <connection refLocalId="46" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="factor">
+                  <connectionPointIn>
+                    <connection refLocalId="47" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="noiseLevel">
+                  <connectionPointIn>
+                    <connection refLocalId="48" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out">
+                  <connectionPointOut>
+                    <expression>aiC.scaled_out</expression>
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <inVariable localId="51">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.mode</expression>
+            </inVariable>
+            <inVariable localId="52">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#1</expression>
+            </inVariable>
+            <block localId="50" typeName="EQ">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="51" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="52" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <inVariable localId="54">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.value_min</expression>
+            </inVariable>
+            <inVariable localId="55">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.scaled_out</expression>
+            </inVariable>
+            <inVariable localId="56">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.value_max</expression>
+            </inVariable>
+            <block localId="53" typeName="LIMIT">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="50" formalParameter="" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="MN">
+                  <connectionPointIn>
+                    <connection refLocalId="54" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="IN">
+                  <connectionPointIn>
+                    <connection refLocalId="55" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="MX">
+                  <connectionPointIn>
+                    <connection refLocalId="56" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointOut>
+                    <expression>aiC.VALUE</expression>
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+            </block>
+            <inVariable localId="59">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.mode</expression>
+            </inVariable>
+            <inVariable localId="60">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>INT#2</expression>
+            </inVariable>
+            <block localId="58" typeName="EQ">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="59" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="60" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <inVariable localId="62">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.value_min</expression>
+            </inVariable>
+            <inVariable localId="63">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.value_force</expression>
+            </inVariable>
+            <inVariable localId="64">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>aiC.value_max</expression>
+            </inVariable>
+            <block localId="61" typeName="LIMIT">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="58" formalParameter="" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="MN">
+                  <connectionPointIn>
+                    <connection refLocalId="62" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="IN">
+                  <connectionPointIn>
+                    <connection refLocalId="63" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="MX">
+                  <connectionPointIn>
+                    <connection refLocalId="64" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointOut>
+                    <expression>aiC.VALUE</expression>
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+            </block>
+            <vendorElement localId="36">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ParallelBranch</xhtml>
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/ldparallelbranch" handleUnknown="implementation">
+                  <ParallelBranch mode="sce" xmlns="">
+                    <BranchInput>
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                    </BranchInput>
+                    <BranchTrees>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="40" formalParameter="ENO" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="53" formalParameter="ENO" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="61" formalParameter="ENO" />
+                        </connectionPointIn>
+                      </Tree>
+                    </BranchTrees>
+                  </ParallelBranch>
+                </data>
+              </addData>
+            </vendorElement>
+            <comment localId="68" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">unlatch sfs after first scan</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="67">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <coil localId="69" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>scan_first_scan</variable>
+            </coil>
+            <rightPowerRail localId="2147483647">
+              <position x="0" y="0" />
+              <connectionPointIn />
+            </rightPowerRail>
+          </LD>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>71ec4e93-c434-431f-934f-f5e7c030977b</ObjectId>
+          </data>
+        </addData>
+      </pou>
       <pou name="scaling_fxn" pouType="functionBlock">
         <interface>
           <inputVars>
@@ -3213,7 +3958,7 @@ END_IF</xhtml>
         </body>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
-            <ObjectId>71ec4e93-c434-431f-934f-f5e7c030977b</ObjectId>
+            <ObjectId>0be220d1-7664-5b1d-86e3-7ac279b93ea0</ObjectId>
           </data>
         </addData>
       </pou>
@@ -3232,6 +3977,7 @@ END_IF</xhtml>
           <Object Name="scaling_fxn" ObjectId="71ec4e93-c434-431f-934f-f5e7c030977b" />
         </Folder>
         <Folder Name="fxns_IO">
+          <Object Name="aiC_fxn" ObjectId="eb8c7589-7491-43cd-b95a-1a888273956a" />
           <Object Name="mfC_fxn" ObjectId="4787b26d-177c-4148-a038-8025c093e8dd" />
         </Folder>
         <Object Name="model_PRG" ObjectId="5ea4945d-ae65-4a9b-bfd0-508db99088a0" />

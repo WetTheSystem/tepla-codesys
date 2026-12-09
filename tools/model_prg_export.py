@@ -159,6 +159,30 @@ def strip_out_cpo(pou):
                   r'\1', pou, flags=re.S)
 
 
+ENO_ONLY = ('<outputVariables>\n                <variable formalParameter="ENO">\n'
+            '                  <connectionPointOut />\n                </variable>\n'
+            '              </outputVariables>')
+
+
+def add_eno(pou):
+    """A box with EN but no output pin ends the rung, and CODESYS then never calls it (found in the
+    soft-PLC simulation: every diC_fxn/aiC_fxn box in model_PRG and mfC_fxn's mfc_feedback box never ran).
+    Giving the box its ENO pin, as Ladder > EN/ENO > ENO does in the editor, makes it run."""
+    return pou.replace('<outputVariables />', ENO_ONLY)
+
+
+def patch_aic_fxn(base):
+    """Thomas's aiC_fxn wrote the limited result back to aiC.scaled_out, so aiC.VALUE (the reading every
+    other program uses) stayed 0. The two LIMIT boxes (auto and manual) now write aiC.VALUE."""
+    pou = re.search(r'      <pou name="aiC_fxn".*?</pou>\n', base, re.S).group(0)
+    blocks = re.findall(r'<block localId="\d+" typeName="LIMIT".*?</block>', pou, re.S)
+    assert len(blocks) == 2
+    for b in blocks:
+        assert b.count('<expression>aiC.scaled_out</expression>') == 1
+        pou = pou.replace(b, b.replace('<expression>aiC.scaled_out</expression>', '<expression>aiC.VALUE</expression>'))
+    return add_eno(strip_out_cpo(pou))
+
+
 def patch_mfc_fxn(base):
     """Thomas's mfC_fxn with three fixes (see docs/logic.md, IO layer fixes)."""
     pou = re.search(r'      <pou name="mfC_fxn".*?</pou>\n', base, re.S).group(0)
@@ -200,11 +224,11 @@ def main():
         fb = 'diC_fxn' if kind == 'di' else 'doC_fxn'
         locals_ += (f'            <variable name="{m}_fxn">\n              <type>\n'
                     f'                <derived name="{fb}" />\n              </type>\n            </variable>\n')
-    pou = pou.replace('            <rightPowerRail localId="2147483647">', rungs + '            <rightPowerRail localId="2147483647">')
+    pou = add_eno(pou.replace('            <rightPowerRail localId="2147483647">', rungs + '            <rightPowerRail localId="2147483647">'))
     pou = pou.replace('          </localVars>\n        </interface>', locals_ + '          </localVars>\n        </interface>', 1)
     dtypes, gvls = [], []
     text = '\n'.join(s2p.strip_block_comments(open(f, encoding='utf-8').read()) for f in sources)
-    pous = [pou, strip_out_cpo(patch_mfc_fxn(base))]
+    pous = [pou, add_eno(strip_out_cpo(patch_mfc_fxn(base))), patch_aic_fxn(base)]
     for m in s2p.POU.finditer(text):
         pous.append(s2p.pou_xml(m)[2])
     s2p.parse_types_and_gvls(s2p.POU.sub('', text), dtypes, gvls)

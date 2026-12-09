@@ -58,6 +58,7 @@ VAR_INPUT
 END_VAR
 VAR
     dt_s          : REAL;      // scan time in seconds
+    position_steps : DINT;     // door position as a whole number of steps
     status0       : WORD;      // status word 0 being built
     status1       : WORD;      // status word 1 being built
     command       : WORD;      // command word 0 from Door_PRG
@@ -134,8 +135,9 @@ ELSE
     status1.11 := heartbeatBit;
     GVL_Door.fromDrive[0] := status0;
     GVL_Door.fromDrive[1] := status1;
-    GVL_Door.fromDrive[2] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) / 1000);
-    GVL_Door.fromDrive[3] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) - TRUNC(ABS(GVL_Sim.doorPosition) / 1000) * 1000);
+    position_steps := REAL_TO_DINT(ABS(GVL_Sim.doorPosition));
+    GVL_Door.fromDrive[2] := DINT_TO_WORD(position_steps / 1000);    // position, thousands
+    GVL_Door.fromDrive[3] := DINT_TO_WORD(position_steps MOD 1000);  // position, units
 END_IF
 lastCommand := command;
 END_PROGRAM
