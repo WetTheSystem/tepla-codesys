@@ -534,6 +534,46 @@ VENT (85): venting to atmosphere (if ventAfterRecipe)
 SHUTDOWN_DONE (90): purge and vent finished</xhtml>
         </documentation>
       </dataType>
+      <dataType name="E_TestStep">
+        <baseType>
+        <enum>
+          <values>
+            <value name="IDLE" value="0" />
+            <value name="PUMP_DOWN" value="10" />
+            <value name="ISOLATE_CHAMBER" value="20" />
+            <value name="MEASURE_LEAK" value="21" />
+            <value name="START_GAS" value="30" />
+            <value name="MEASURE_GAS" value="31" />
+            <value name="FINISH" value="40" />
+            <value name="STOPPED_BY_FAULT" value="90" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>b85929a4-abec-5c07-a438-fa0358e91f16</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">IDLE (0): no test running
+PUMP_DOWN (10): pumping the chamber to base pressure
+ISOLATE_CHAMBER (20): LEAK_UP: roughing valve closed, letting the pressure settle
+MEASURE_LEAK (21): LEAK_UP: measuring the pressure rise for leakCheckTime_s
+START_GAS (30): MFC tests: gas on at the test flow, waiting until it is stable
+MEASURE_GAS (31): MFC tests: averaging the reading for 10 s
+FINISH (40): gas off; result is shown
+STOPPED_BY_FAULT (90): a module faulted or a step timed out; see statusText and alarms</xhtml>
+        </documentation>
+      </dataType>
     </dataTypes>
     <pous>
       <pou name="SecondsToTime" pouType="function">
@@ -4811,6 +4851,950 @@ END_IF</xhtml>
           </data>
         </addData>
       </pou>
+      <pou name="SystemTests_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="stepTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in the current step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastStep">
+              <type>
+                <derived name="E_TestStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="entering">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE on the first scan of a step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="startPressure_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">LEAK_UP: pressure when measuring started</xhtml>
+              </documentation>
+            </variable>
+            <variable name="sum">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC tests: sum of the readings</xhtml>
+              </documentation>
+            </variable>
+            <variable name="samples">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC tests: number of readings summed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="reading">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC tests: this scan's reading (sccm or mbar)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 being tested</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="PUMPDOWN_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#10M" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the vacuum module has its own timeouts; this is a backstop</xhtml>
+              </documentation>
+            </variable>
+            <variable name="SETTLE_TIME">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#5S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">LEAK_UP: wait after closing the valve before measuring</xhtml>
+              </documentation>
+            </variable>
+            <variable name="GAS_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#60S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas must be stable within this</xhtml>
+              </documentation>
+            </variable>
+            <variable name="MEASURE_TIME">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#10S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC tests: averaging time</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// ---------- buttons ----------
+// Start only in Maintenance mode, with the unit not running a recipe
+IF GVL_HMI.Test.start AND GVL_Tests.step = E_TestStep.IDLE THEN
+    IF GVL_Unit.mode &lt;&gt; E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    ELSIF GVL_HMI.Test.test = E_SystemTest.NONE THEN
+        GVL_Tests.statusText := 'Choose a test first';
+    ELSIF GVL_HMI.Test.test &lt;&gt; E_SystemTest.LEAK_UP AND (GVL_HMI.Test.mfc &lt; 1 OR GVL_HMI.Test.mfc &gt; 4 OR GVL_HMI.Test.setpoint &lt;= 0) THEN
+        GVL_Tests.statusText := 'Choose MFC 1-4 and a test flow above 0';
+    ELSE
+        mfc := GVL_HMI.Test.mfc;
+        GVL_HMI.Test.running := TRUE;
+        GVL_HMI.Test.done := FALSE;
+        GVL_HMI.Test.passed := FALSE;
+        GVL_HMI.Test.measured := 0;
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+        GVL_Tests.step := E_TestStep.PUMP_DOWN;
+    END_IF
+END_IF
+GVL_HMI.Test.start := FALSE;
+
+// Abort button, an abort alarm, or leaving Maintenance mode stops the test with the gas off
+IF GVL_Tests.step &lt;&gt; E_TestStep.IDLE AND GVL_Tests.step &lt;&gt; E_TestStep.FINISH
+   AND GVL_Tests.step &lt;&gt; E_TestStep.STOPPED_BY_FAULT
+   AND (GVL_HMI.Test.abort OR GVL_Alarms.summary.abortActive OR GVL_Unit.mode &lt;&gt; E_UnitMode.MAINTENANCE) THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+    GVL_Vacuum.command := E_VacuumCommand.CLOSE;
+    GVL_Tests.statusText := 'Test stopped (Abort, alarm or mode change)';
+    GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+END_IF
+GVL_HMI.Test.abort := FALSE;
+
+// ---------- time in step ----------
+entering := GVL_Tests.step &lt;&gt; lastStep;
+IF entering THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Tests.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Tests.step OF
+
+E_TestStep.IDLE:
+    // Waiting for the Start button
+    GVL_HMI.Test.running := FALSE;
+    IF GVL_Unit.mode &lt;&gt; E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    END_IF
+
+E_TestStep.PUMP_DOWN:
+    // Pump down first (every test starts from base pressure)
+    GVL_Tests.statusText := 'Test: pumping down';
+    IF GVL_Vacuum.atBasePressure THEN
+        IF GVL_HMI.Test.test = E_SystemTest.LEAK_UP THEN
+            GVL_Vacuum.command := E_VacuumCommand.CLOSE;   // roughing valve closed
+            GVL_Tests.step := E_TestStep.ISOLATE_CHAMBER;
+        ELSE
+            GVL_Tests.step := E_TestStep.START_GAS;
+        END_IF
+    ELSIF GVL_Vacuum.step = E_VacuumStep.FAULTED OR stepTimer.ET &gt; PUMPDOWN_TIMEOUT THEN
+        GVL_Tests.statusText := 'Test stopped: pumpdown failed';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.ISOLATE_CHAMBER:
+    // LEAK_UP: roughing valve closed; let the pressure settle before measuring
+    GVL_Tests.statusText := 'Leak-up: chamber isolated, settling';
+    IF stepTimer.ET &gt; SETTLE_TIME THEN
+        startPressure_mbar := GVL.model.press_gauge.VALUE;
+        GVL_Tests.step := E_TestStep.MEASURE_LEAK;
+    END_IF
+
+E_TestStep.MEASURE_LEAK:
+    // LEAK_UP: watch the pressure rise; rate = rise / minutes
+    GVL_Tests.statusText := 'Leak-up: measuring pressure rise';
+    GVL_HMI.Test.limitLow := 0;
+    GVL_HMI.Test.limitHigh := GVL_Persist.settings.leakAllowed_mbarPerMin;
+    IF stepTimer.ET &gt; T#1S THEN
+        GVL_HMI.Test.measured := (GVL.model.press_gauge.VALUE - startPressure_mbar) / (TimeToSeconds(stepTimer.ET) / 60);
+    END_IF
+    IF TimeToSeconds(stepTimer.ET) &gt;= GVL_Persist.settings.leakCheckTime_s THEN
+        GVL_HMI.Test.passed := GVL_HMI.Test.measured &lt;= GVL_HMI.Test.limitHigh;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.START_GAS:
+    // MFC tests: only the chosen MFC flows, at the test setpoint
+    GVL_Tests.statusText := 'MFC test: starting gas';
+    IF entering THEN
+        GVL_Gas.setpoint_sccm[1] := 0;
+        GVL_Gas.setpoint_sccm[2] := 0;
+        GVL_Gas.setpoint_sccm[3] := 0;
+        GVL_Gas.setpoint_sccm[4] := 0;
+        GVL_Gas.setpoint_sccm[mfc] := GVL_HMI.Test.setpoint;
+        GVL_Gas.command := E_GasCommand.FLOW;
+    ELSIF GVL_Gas.step = E_GasStep.FLOWING THEN
+        GVL_Tests.step := E_TestStep.MEASURE_GAS;
+    ELSIF GVL_Gas.step = E_GasStep.FAULTED OR stepTimer.ET &gt; GAS_TIMEOUT THEN
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.statusText := 'MFC test stopped: gas did not become stable';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.MEASURE_GAS:
+    // MFC tests: average the reading for 10 s
+    GVL_Tests.statusText := 'MFC test: measuring';
+    IF entering THEN
+        sum := 0;
+        samples := 0;
+    END_IF
+    IF GVL_HMI.Test.test = E_SystemTest.MFC_FLOW THEN
+        CASE mfc OF
+            1: reading := GVL.model.mfc01.feedback.VALUE;
+            2: reading := GVL.model.mfc02.feedback.VALUE;
+            3: reading := GVL.model.mfc03.feedback.VALUE;
+            4: reading := GVL.model.mfc04.feedback.VALUE;
+        END_CASE
+        // Pass band: the MFC's alarm tolerance around the test setpoint
+        GVL_HMI.Test.limitLow := GVL_HMI.Test.setpoint * (1 - GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+        GVL_HMI.Test.limitHigh := GVL_HMI.Test.setpoint * (1 + GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+    ELSE
+        reading := GVL.model.press_gauge.VALUE;  // MFC_PRESS: limits are typed in on the HMI from the log book
+    END_IF
+    sum := sum + reading;
+    samples := samples + 1;
+    GVL_HMI.Test.measured := sum / DINT_TO_REAL(samples);
+    IF stepTimer.ET &gt;= MEASURE_TIME THEN
+        IF GVL_HMI.Test.test = E_SystemTest.MFC_PRESS AND GVL_HMI.Test.limitHigh &lt;= 0 THEN
+            GVL_HMI.Test.passed := TRUE;   // no limits typed in: report the pressure only
+        ELSE
+            GVL_HMI.Test.passed := GVL_HMI.Test.measured &gt;= GVL_HMI.Test.limitLow
+                               AND GVL_HMI.Test.measured &lt;= GVL_HMI.Test.limitHigh;
+        END_IF
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.FINISH:
+    // Test done; the chamber stays under vacuum (Vent from the Manual screen when needed)
+    IF GVL_HMI.Test.passed THEN
+        GVL_Tests.statusText := 'Test finished: PASSED';
+    ELSE
+        GVL_Tests.statusText := 'Test finished: FAILED';
+    END_IF
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+E_TestStep.STOPPED_BY_FAULT:
+    // Gas off; the result is not valid
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_HMI.Test.passed := FALSE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+END_CASE
+
+// While the leak-up runs, the chamber is isolated on purpose: show that on the HMI
+IF GVL_Tests.step = E_TestStep.ISOLATE_CHAMBER OR GVL_Tests.step = E_TestStep.MEASURE_LEAK THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.LEAK_CHECK;
+END_IF</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>ad313e4e-9479-5e18-8f46-f0bed6f0c64c</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="SimScale" pouType="function">
+        <interface>
+          <returnType>
+            <REAL />
+          </returnType>
+          <inputVars>
+            <variable name="x">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to convert</xhtml>
+              </documentation>
+            </variable>
+            <variable name="fromMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">input range low end</xhtml>
+              </documentation>
+            </variable>
+            <variable name="fromMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">input range high end</xhtml>
+              </documentation>
+            </variable>
+            <variable name="toMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">output range low end</xhtml>
+              </documentation>
+            </variable>
+            <variable name="toMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">output range high end</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF fromMax = fromMin THEN
+    SimScale := toMin;
+ELSE
+    SimScale := (x - fromMin) * (toMax - toMin) / (fromMax - fromMin) + toMin;
+END_IF</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>0a079d6a-126f-5b84-b144-073d4338cc88</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="SimCounts" pouType="function">
+        <interface>
+          <returnType>
+            <DINT />
+          </returnType>
+          <inputVars>
+            <variable name="value">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">engineering value the sensor should show</xhtml>
+              </documentation>
+            </variable>
+            <variable name="rawMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">aiC.raw_min</xhtml>
+              </documentation>
+            </variable>
+            <variable name="rawMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">aiC.raw_max</xhtml>
+              </documentation>
+            </variable>
+            <variable name="scaledMin">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">aiC.scaled_min</xhtml>
+              </documentation>
+            </variable>
+            <variable name="scaledMax">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">aiC.scaled_max</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="counts">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">counts before limiting to the card's range</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">counts := SimScale(value, scaledMin, scaledMax, rawMin, rawMax);
+SimCounts := REAL_TO_DINT(LIMIT(0, counts, 65535));</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>49af6a4a-15cc-54c8-8607-73169c590e30</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="SimDoorDrive_PRG" pouType="program">
+        <interface>
+          <inputVars>
+            <variable name="scanTime_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">seconds since the last scan</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="dt_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">scan time in seconds</xhtml>
+              </documentation>
+            </variable>
+            <variable name="status0">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">status word 0 being built</xhtml>
+              </documentation>
+            </variable>
+            <variable name="status1">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">status word 1 being built</xhtml>
+              </documentation>
+            </variable>
+            <variable name="command">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command word 0 from Door_PRG</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastCommand">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command word 0 on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="speed_steps_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">speed asked for, steps per second</xhtml>
+              </documentation>
+            </variable>
+            <variable name="target">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">relative move: where the move ends</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveActive">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">relative move running</xhtml>
+              </documentation>
+            </variable>
+            <variable name="moveComplete">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">relative move reached its target</xhtml>
+              </documentation>
+            </variable>
+            <variable name="movingCw">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door moving CW (closing)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="movingCcw">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door moving CCW (opening)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="heartbeat">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">toggles the heartbeat bit every 0.5 s</xhtml>
+              </documentation>
+            </variable>
+            <variable name="heartbeatBit">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">heartbeat bit value</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="CLOSED_POSITION">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="150000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door closed switch makes here</xhtml>
+              </documentation>
+            </variable>
+            <variable name="OPEN_POSITION">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door open switch makes here</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">dt_s := scanTime_s;
+command := GVL_Door.toDrive[0];
+speed_steps_s := WORD_TO_REAL(GVL_Door.toDrive[4]) * 1000 + WORD_TO_REAL(GVL_Door.toDrive[5]);
+
+IF command.15 THEN
+    // Configuration mode: the drive mirrors config word 0 back when it accepts it
+    GVL_Door.fromDrive[0] := command;
+    GVL_Door.fromDrive[1] := 0;
+    movingCw := FALSE;
+    movingCcw := FALSE;
+    moveActive := FALSE;
+ELSE
+    // Command mode. A relative move starts on the 0 -&gt; 1 change of its bit
+    IF command.1 AND NOT lastCommand.1 THEN
+        target := GVL_Sim.doorPosition + DINT_TO_REAL(AmciJoin(GVL_Door.toDrive[2], GVL_Door.toDrive[3]));
+        moveActive := TRUE;
+        moveComplete := FALSE;
+    END_IF
+    IF command.2 OR command.4 THEN
+        moveActive := FALSE;          // hold or immediate stop ends a move
+    END_IF
+    IF command.7 OR command.8 THEN
+        moveComplete := FALSE;
+    END_IF
+    movingCw := command.7 OR (moveActive AND target &gt; GVL_Sim.doorPosition);
+    movingCcw := command.8 OR (moveActive AND target &lt; GVL_Sim.doorPosition);
+    IF movingCw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition + speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition &gt;= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    ELSIF movingCcw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition - speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition &lt;= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    END_IF
+    // Mechanical end stops
+    GVL_Sim.doorPosition := LIMIT(OPEN_POSITION - 5000, GVL_Sim.doorPosition, CLOSED_POSITION + 5000);
+
+    status0 := 0;
+    status0.14 := TRUE;                                   // module OK
+    status0.0 := movingCw;
+    status0.1 := movingCcw;
+    status0.3 := NOT movingCw AND NOT movingCcw;          // stopped
+    status0.7 := moveComplete;
+    heartbeat(IN := NOT heartbeat.Q, PT := T#500MS);
+    IF heartbeat.Q THEN
+        heartbeatBit := NOT heartbeatBit;
+    END_IF
+    status1 := 0;
+    status1.11 := heartbeatBit;
+    GVL_Door.fromDrive[0] := status0;
+    GVL_Door.fromDrive[1] := status1;
+    GVL_Door.fromDrive[2] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) / 1000);
+    GVL_Door.fromDrive[3] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) - TRUNC(ABS(GVL_Sim.doorPosition) / 1000) * 1000);
+END_IF
+lastCommand := command;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>d7ea5fc6-852f-56b5-9d4a-2086dab3a62c</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="SimChamber_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="lastTime">
+              <type>
+                <TIME />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TIME() on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="firstScanDone">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">scan time is known from the second scan on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="dt_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">seconds since the last scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vacValveOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">roughing valve output is on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventValveOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent valve output is on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleOn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">analog throttle controller enabled</xhtml>
+              </documentation>
+            </variable>
+            <variable name="plasmaOn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave generator enabled</xhtml>
+              </documentation>
+            </variable>
+            <variable name="flow_sccm">
+              <type>
+                <array>
+                  <dimension lower="1" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated MFC 1-4 flow</xhtml>
+              </documentation>
+            </variable>
+            <variable name="totalFlow_sccm">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">sum of the four flows</xhtml>
+              </documentation>
+            </variable>
+            <variable name="target_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure the chamber is heading for</xhtml>
+              </documentation>
+            </variable>
+            <variable name="epd">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="80" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated endpoint detector signal (falls while etching)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="power_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated forward power</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleSetpoint_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure asked of the analog throttle controller</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="PUMP_TAU_S">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="2" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pumping speed: time constant in seconds</xhtml>
+              </documentation>
+            </variable>
+            <variable name="VENT_TAU_S">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="2" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">venting speed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="BASE_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0.05" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">best pressure the pump reaches with no gas</xhtml>
+              </documentation>
+            </variable>
+            <variable name="MBAR_PER_SCCM">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0.003" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure added by gas flow with the throttle fully open</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ATMOSPHERE_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="1013" />
+              </initialValue>
+            </variable>
+            <variable name="ATM_SWITCH_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="900" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">atmosphere switch makes above this</xhtml>
+              </documentation>
+            </variable>
+            <variable name="EPD_END_LEVEL">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="20" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">endpoint signal after the material is etched away</xhtml>
+              </documentation>
+            </variable>
+            <variable name="EPD_TAU_S">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="15" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">how fast the endpoint signal falls while etching</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT GVL_Sim.enabled THEN
+    firstScanDone := FALSE;
+    RETURN;
+END_IF
+
+// ---------- scan time ----------
+IF firstScanDone THEN
+    dt_s := TIME_TO_REAL(TIME() - lastTime) / 1000.0;
+ELSE
+    dt_s := 0;
+    firstScanDone := TRUE;
+END_IF
+lastTime := TIME();
+
+// ---------- what the outputs ask for ----------
+vacValveOpen := GVL.local_do01_byte1.1;
+ventValveOpen := GVL.local_do01_byte1.2;
+throttleOn := GVL.local_do01_byte1.4;
+plasmaOn := GVL.local_do01_byte1.0;
+
+// MFC flow follows its setpoint while both of its valves are on (in = even bit, out = odd bit)
+flow_sccm[1] := SEL(GVL.local_do01_byte3.0 AND GVL.local_do01_byte3.1, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch1), GVL.model.mfc01.setpoint.scaled_min, GVL.model.mfc01.setpoint.scaled_max,
+             GVL.model.mfc01.setpoint.raw_min, GVL.model.mfc01.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[2] := SEL(GVL.local_do01_byte3.2 AND GVL.local_do01_byte3.3, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch2), GVL.model.mfc02.setpoint.scaled_min, GVL.model.mfc02.setpoint.scaled_max,
+             GVL.model.mfc02.setpoint.raw_min, GVL.model.mfc02.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[3] := SEL(GVL.local_do01_byte3.4 AND GVL.local_do01_byte3.5, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch3), GVL.model.mfc03.setpoint.scaled_min, GVL.model.mfc03.setpoint.scaled_max,
+             GVL.model.mfc03.setpoint.raw_min, GVL.model.mfc03.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[4] := SEL(GVL.local_do01_byte3.6 AND GVL.local_do01_byte3.7, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch4), GVL.model.mfc04.setpoint.scaled_min, GVL.model.mfc04.setpoint.scaled_max,
+             GVL.model.mfc04.setpoint.raw_min, GVL.model.mfc04.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+totalFlow_sccm := flow_sccm[1] + flow_sccm[2] + flow_sccm[3] + flow_sccm[4];
+
+throttleSetpoint_mbar := SimScale(DINT_TO_REAL(GVL.local_ao02_ch1),
+    GVL.model.throttle_setpt.scaled_min, GVL.model.throttle_setpt.scaled_max,
+    GVL.model.throttle_setpt.raw_min, GVL.model.throttle_setpt.raw_max);
+power_W := SEL(plasmaOn, 0, SimScale(DINT_TO_REAL(GVL.local_ao02_ch2),
+    GVL.model.ps_setpt.scaled_min, GVL.model.ps_setpt.scaled_max,
+    GVL.model.ps_setpt.raw_min, GVL.model.ps_setpt.raw_max));
+
+// ---------- chamber pressure ----------
+IF ventValveOpen THEN
+    // Venting: heads for atmosphere
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (ATMOSPHERE_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / VENT_TAU_S, 1);
+ELSIF vacValveOpen THEN
+    // Pumping: heads for base pressure plus what the gas adds, or the throttle setpoint while it controls
+    IF throttleOn AND totalFlow_sccm &gt; 0 THEN
+        target_mbar := throttleSetpoint_mbar;
+    ELSE
+        target_mbar := BASE_mbar + totalFlow_sccm * MBAR_PER_SCCM;
+    END_IF
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (target_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / PUMP_TAU_S, 1);
+ELSE
+    // Both valves closed: slow leak (and gas, if any, fills the chamber)
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (GVL_Sim.leakRate_mbarPerMin / 60 + totalFlow_sccm * 0.0001) * dt_s;
+END_IF
+GVL_Sim.pressure_mbar := LIMIT(BASE_mbar, GVL_Sim.pressure_mbar, ATMOSPHERE_mbar);
+
+// ---------- endpoint signal: falls while etching, recovers when the plasma is off ----------
+IF plasmaOn AND power_W &gt; 0 THEN
+    epd := epd + (EPD_END_LEVEL - epd) * MIN(dt_s / EPD_TAU_S, 1);
+ELSE
+    epd := 80;
+END_IF
+
+// ---------- analog inputs (counts from each input's own scaling) ----------
+GVL.local_ai01_ch1 := SimCounts(flow_sccm[1], GVL.model.mfc01.feedback.raw_min, GVL.model.mfc01.feedback.raw_max,
+                                GVL.model.mfc01.feedback.scaled_min, GVL.model.mfc01.feedback.scaled_max);
+GVL.local_ai01_ch2 := SimCounts(flow_sccm[2], GVL.model.mfc02.feedback.raw_min, GVL.model.mfc02.feedback.raw_max,
+                                GVL.model.mfc02.feedback.scaled_min, GVL.model.mfc02.feedback.scaled_max);
+GVL.local_ai01_ch3 := SimCounts(flow_sccm[3], GVL.model.mfc03.feedback.raw_min, GVL.model.mfc03.feedback.raw_max,
+                                GVL.model.mfc03.feedback.scaled_min, GVL.model.mfc03.feedback.scaled_max);
+GVL.local_ai01_ch4 := SimCounts(flow_sccm[4], GVL.model.mfc04.feedback.raw_min, GVL.model.mfc04.feedback.raw_max,
+                                GVL.model.mfc04.feedback.scaled_min, GVL.model.mfc04.feedback.scaled_max);
+GVL.local_ai02_ch1 := SimCounts(SEL(throttleOn, 100, 50), GVL.model.throttle_pos.raw_min, GVL.model.throttle_pos.raw_max,
+                                GVL.model.throttle_pos.scaled_min, GVL.model.throttle_pos.scaled_max);
+GVL.local_ai02_ch2 := SimCounts(power_W, GVL.model.ps_feedback.raw_min, GVL.model.ps_feedback.raw_max,
+                                GVL.model.ps_feedback.scaled_min, GVL.model.ps_feedback.scaled_max);
+GVL.local_ai02_ch3 := SimCounts(GVL_Sim.pressure_mbar, GVL.model.press_gauge.raw_min, GVL.model.press_gauge.raw_max,
+                                GVL.model.press_gauge.scaled_min, GVL.model.press_gauge.scaled_max);
+GVL.local_ai02_ch4 := SimCounts(25, GVL.model.tc_temp.raw_min, GVL.model.tc_temp.raw_max,
+                                GVL.model.tc_temp.scaled_min, GVL.model.tc_temp.scaled_max);
+GVL.local_ai03_ch1 := SimCounts(epd, GVL.model.epd_signal.raw_min, GVL.model.epd_signal.raw_max,
+                                GVL.model.epd_signal.scaled_min, GVL.model.epd_signal.scaled_max);
+
+// ---------- door drive and digital inputs (wire = condition XOR polarity, like diC_fxn reads it) ----------
+SimDoorDrive_PRG(scanTime_s := dt_s);
+GVL.local_di01_byte1.0 := (GVL_Sim.doorPosition &gt;= 150000) XOR GVL.model.door_switch.polarity;
+GVL.local_di01_byte1.1 := (GVL_Sim.pressure_mbar &gt; ATM_SWITCH_mbar) XOR GVL.model.atm_switch.polarity;
+GVL.local_di01_byte1.2 := (GVL_Sim.doorPosition &lt;= 0) XOR GVL.model.door_open_switch.polarity;
+GVL.local_di01_byte1.3 := GVL_Sim.doorDriveError XOR GVL.model.door_drive_error.polarity;
+GVL.local_di01_byte1.4 := GVL_Sim.microwaveAlarm XOR GVL.model.microwave_alarm.polarity;
+GVL.local_di01_byte1.5 := GVL_Sim.safetyRelayOk XOR GVL.model.safety_relay_ok.polarity;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>d8f17eeb-5665-538f-8c42-14c87426e192</ObjectId>
+          </data>
+        </addData>
+      </pou>
     </pous>
   </types>
   <instances>
@@ -5428,6 +6412,129 @@ END_IF</xhtml>
         </addData>
       </globalVars>
     </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Tests">
+        <variable name="step">
+          <type>
+            <derived name="E_TestStep" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the system test is doing</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the system test is doing, in words</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>fe6ae9bb-7ef0-501a-86f6-a2630e147f78</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Sim">
+        <variable name="enabled">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = simulate the machine (test benches only)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="pressure_mbar">
+          <type>
+            <REAL />
+          </type>
+          <initialValue>
+            <simpleValue value="1013" />
+          </initialValue>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated true chamber pressure (the gauge only reads up to its full scale)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="doorPosition">
+          <type>
+            <REAL />
+          </type>
+          <initialValue>
+            <simpleValue value="150000" />
+          </initialValue>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated door position in drive steps (0 = fully open)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="safetyRelayOk">
+          <type>
+            <BOOL />
+          </type>
+          <initialValue>
+            <simpleValue value="TRUE" />
+          </initialValue>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">set FALSE to test the safety relay alarm</xhtml>
+          </documentation>
+        </variable>
+        <variable name="microwaveAlarm">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">set TRUE to test the microwave generator alarm</xhtml>
+          </documentation>
+        </variable>
+        <variable name="doorDriveError">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">set TRUE to test the door drive error input</xhtml>
+          </documentation>
+        </variable>
+        <variable name="leakRate_mbarPerMin">
+          <type>
+            <REAL />
+          </type>
+          <initialValue>
+            <simpleValue value="0.02" />
+          </initialValue>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure rise with both valves closed (leak-up test)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="mfcFlowScale_pct">
+          <type>
+            <REAL />
+          </type>
+          <initialValue>
+            <simpleValue value="100" />
+          </initialValue>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">simulated flow as % of setpoint (set 50 to test an MFC flow fault)</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>e946e429-3f16-5e0f-9faa-f12443b364f6</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
         <Folder Name="logic">
@@ -5499,6 +6606,18 @@ END_IF</xhtml>
             <Object Name="RecipeExec_PRG" ObjectId="d1222f3a-bac4-51bf-8415-33bdfc1887aa" />
             <Object Name="E_RecipeStep" ObjectId="17b334c2-d128-59b2-9265-8b722cafc63d" />
             <Object Name="GVL_Recipe" ObjectId="70514834-710a-55d7-833e-d755a6b73716" />
+          </Folder>
+          <Folder Name="tests">
+            <Object Name="SystemTests_PRG" ObjectId="ad313e4e-9479-5e18-8f46-f0bed6f0c64c" />
+            <Object Name="E_TestStep" ObjectId="b85929a4-abec-5c07-a438-fa0358e91f16" />
+            <Object Name="GVL_Tests" ObjectId="fe6ae9bb-7ef0-501a-86f6-a2630e147f78" />
+          </Folder>
+          <Folder Name="sim">
+            <Object Name="SimScale" ObjectId="0a079d6a-126f-5b84-b144-073d4338cc88" />
+            <Object Name="SimCounts" ObjectId="49af6a4a-15cc-54c8-8607-73169c590e30" />
+            <Object Name="SimDoorDrive_PRG" ObjectId="d7ea5fc6-852f-56b5-9d4a-2086dab3a62c" />
+            <Object Name="SimChamber_PRG" ObjectId="d8f17eeb-5665-538f-8c42-14c87426e192" />
+            <Object Name="GVL_Sim" ObjectId="e946e429-3f16-5e0f-9faa-f12443b364f6" />
           </Folder>
         </Folder>
       </ProjectStructure>

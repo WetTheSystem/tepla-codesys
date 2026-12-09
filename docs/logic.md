@@ -33,9 +33,9 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `RecipeExec_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`,
-   `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
-   `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
+   `SimChamber_PRG` (does nothing unless `GVL_Sim.enabled`), `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`,
+   `RecipeExec_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
+   `SystemTests_PRG`, `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
    `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
    (replaced by `RecipeExec_PRG` with `Gas_PRG`, `Pressure_PRG` and `Microwave_PRG`). Two programs must never drive the same output request bit.
@@ -174,3 +174,24 @@ Etch time pauses while held; Unhold restores gas and power before the etch conti
 `Endpoint_FB`: EPD_SLOPE = change over 10 s below the limit; EPD_ABS = signal reaches the level from
 whichever side it started; EPD_REL = signal moved the given % from the baseline taken when the
 endpoint delay ends. An endpoint step that reaches its process time ends anyway and raises warning 100.
+
+## System tests (Maintenance mode)
+
+`SystemTests_PRG` runs the HMI Tests screen (`GVL_HMI.Test`). Every test pumps down first.
+- LEAK_UP: roughing valve closed, 5 s settle, then pressure rise over `leakCheckTime_s`, in mbar/min.
+  Passes at or below `leakAllowed_mbarPerMin`. Chamber state shows LEAK_CHECK meanwhile.
+- MFC_FLOW: one MFC at the test flow; its own reading averaged over 10 s must be within its `mfcAlarm_pct`.
+- MFC_PRESS: one MFC at the test flow; reports the chamber pressure averaged over 10 s. Passes against
+  the low/high limits typed on the HMI, or just reports when no limits are typed.
+Abort, an abort alarm or leaving Maintenance mode stops the test with gas off. `GVL_Tests.statusText`
+says what the test is doing.
+
+## Simulation (soft PLC or bench only)
+
+`SimChamber_PRG` stands in for the machine when `GVL_Sim.enabled` is TRUE: it reads the output images
+and writes the input images (`GVL.local_*`) through each device's own scaling, and `SimDoorDrive_PRG`
+answers the AMCI drive registers. Pressure is a simple first-order model (pump, vent, gas load, leak,
+analog throttle setpoint); MFC flow follows its setpoint; forward power follows its setpoint; the endpoint
+signal falls while the plasma is on. `GVL_Sim` has switches to provoke faults (safety relay, microwave
+alarm, door drive error, MFC flow scale, leak rate). Use pressure control type ANALOG in simulation:
+the T2BA needs a real serial port. **Never enable it on the machine**: it overwrites the real inputs.

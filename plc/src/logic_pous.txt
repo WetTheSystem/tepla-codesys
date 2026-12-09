@@ -2118,3 +2118,344 @@ GVL_HMI.Sts.endpointStart := endpoint.baseline;
 IF GVL_Recipe.step = E_RecipeStep.NOT_RUNNING THEN
     GVL_HMI.Sts.stepPhase := E_StepPhase.NONE;
 END_IF
+========== SystemTests_PRG program
+  localVars stepTimer:TON, lastStep:E_TestStep, entering:BOOL, startPressure_mbar:REAL, sum:REAL, samples:DINT, reading:REAL, mfc:INT
+  localVars PUMPDOWN_TIMEOUT:TIME, SETTLE_TIME:TIME, GAS_TIMEOUT:TIME, MEASURE_TIME:TIME
+// ---------- buttons ----------
+// Start only in Maintenance mode, with the unit not running a recipe
+IF GVL_HMI.Test.start AND GVL_Tests.step = E_TestStep.IDLE THEN
+    IF GVL_Unit.mode <> E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    ELSIF GVL_HMI.Test.test = E_SystemTest.NONE THEN
+        GVL_Tests.statusText := 'Choose a test first';
+    ELSIF GVL_HMI.Test.test <> E_SystemTest.LEAK_UP AND (GVL_HMI.Test.mfc < 1 OR GVL_HMI.Test.mfc > 4 OR GVL_HMI.Test.setpoint <= 0) THEN
+        GVL_Tests.statusText := 'Choose MFC 1-4 and a test flow above 0';
+    ELSE
+        mfc := GVL_HMI.Test.mfc;
+        GVL_HMI.Test.running := TRUE;
+        GVL_HMI.Test.done := FALSE;
+        GVL_HMI.Test.passed := FALSE;
+        GVL_HMI.Test.measured := 0;
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+        GVL_Tests.step := E_TestStep.PUMP_DOWN;
+    END_IF
+END_IF
+GVL_HMI.Test.start := FALSE;
+
+// Abort button, an abort alarm, or leaving Maintenance mode stops the test with the gas off
+IF GVL_Tests.step <> E_TestStep.IDLE AND GVL_Tests.step <> E_TestStep.FINISH
+   AND GVL_Tests.step <> E_TestStep.STOPPED_BY_FAULT
+   AND (GVL_HMI.Test.abort OR GVL_Alarms.summary.abortActive OR GVL_Unit.mode <> E_UnitMode.MAINTENANCE) THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+    GVL_Vacuum.command := E_VacuumCommand.CLOSE;
+    GVL_Tests.statusText := 'Test stopped (Abort, alarm or mode change)';
+    GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+END_IF
+GVL_HMI.Test.abort := FALSE;
+
+// ---------- time in step ----------
+entering := GVL_Tests.step <> lastStep;
+IF entering THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Tests.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Tests.step OF
+
+E_TestStep.IDLE:
+    // Waiting for the Start button
+    GVL_HMI.Test.running := FALSE;
+    IF GVL_Unit.mode <> E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    END_IF
+
+E_TestStep.PUMP_DOWN:
+    // Pump down first (every test starts from base pressure)
+    GVL_Tests.statusText := 'Test: pumping down';
+    IF GVL_Vacuum.atBasePressure THEN
+        IF GVL_HMI.Test.test = E_SystemTest.LEAK_UP THEN
+            GVL_Vacuum.command := E_VacuumCommand.CLOSE;   // roughing valve closed
+            GVL_Tests.step := E_TestStep.ISOLATE_CHAMBER;
+        ELSE
+            GVL_Tests.step := E_TestStep.START_GAS;
+        END_IF
+    ELSIF GVL_Vacuum.step = E_VacuumStep.FAULTED OR stepTimer.ET > PUMPDOWN_TIMEOUT THEN
+        GVL_Tests.statusText := 'Test stopped: pumpdown failed';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.ISOLATE_CHAMBER:
+    // LEAK_UP: roughing valve closed; let the pressure settle before measuring
+    GVL_Tests.statusText := 'Leak-up: chamber isolated, settling';
+    IF stepTimer.ET > SETTLE_TIME THEN
+        startPressure_mbar := GVL.model.press_gauge.VALUE;
+        GVL_Tests.step := E_TestStep.MEASURE_LEAK;
+    END_IF
+
+E_TestStep.MEASURE_LEAK:
+    // LEAK_UP: watch the pressure rise; rate = rise / minutes
+    GVL_Tests.statusText := 'Leak-up: measuring pressure rise';
+    GVL_HMI.Test.limitLow := 0;
+    GVL_HMI.Test.limitHigh := GVL_Persist.settings.leakAllowed_mbarPerMin;
+    IF stepTimer.ET > T#1S THEN
+        GVL_HMI.Test.measured := (GVL.model.press_gauge.VALUE - startPressure_mbar) / (TimeToSeconds(stepTimer.ET) / 60);
+    END_IF
+    IF TimeToSeconds(stepTimer.ET) >= GVL_Persist.settings.leakCheckTime_s THEN
+        GVL_HMI.Test.passed := GVL_HMI.Test.measured <= GVL_HMI.Test.limitHigh;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.START_GAS:
+    // MFC tests: only the chosen MFC flows, at the test setpoint
+    GVL_Tests.statusText := 'MFC test: starting gas';
+    IF entering THEN
+        GVL_Gas.setpoint_sccm[1] := 0;
+        GVL_Gas.setpoint_sccm[2] := 0;
+        GVL_Gas.setpoint_sccm[3] := 0;
+        GVL_Gas.setpoint_sccm[4] := 0;
+        GVL_Gas.setpoint_sccm[mfc] := GVL_HMI.Test.setpoint;
+        GVL_Gas.command := E_GasCommand.FLOW;
+    ELSIF GVL_Gas.step = E_GasStep.FLOWING THEN
+        GVL_Tests.step := E_TestStep.MEASURE_GAS;
+    ELSIF GVL_Gas.step = E_GasStep.FAULTED OR stepTimer.ET > GAS_TIMEOUT THEN
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.statusText := 'MFC test stopped: gas did not become stable';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.MEASURE_GAS:
+    // MFC tests: average the reading for 10 s
+    GVL_Tests.statusText := 'MFC test: measuring';
+    IF entering THEN
+        sum := 0;
+        samples := 0;
+    END_IF
+    IF GVL_HMI.Test.test = E_SystemTest.MFC_FLOW THEN
+        CASE mfc OF
+            1: reading := GVL.model.mfc01.feedback.VALUE;
+            2: reading := GVL.model.mfc02.feedback.VALUE;
+            3: reading := GVL.model.mfc03.feedback.VALUE;
+            4: reading := GVL.model.mfc04.feedback.VALUE;
+        END_CASE
+        // Pass band: the MFC's alarm tolerance around the test setpoint
+        GVL_HMI.Test.limitLow := GVL_HMI.Test.setpoint * (1 - GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+        GVL_HMI.Test.limitHigh := GVL_HMI.Test.setpoint * (1 + GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+    ELSE
+        reading := GVL.model.press_gauge.VALUE;  // MFC_PRESS: limits are typed in on the HMI from the log book
+    END_IF
+    sum := sum + reading;
+    samples := samples + 1;
+    GVL_HMI.Test.measured := sum / DINT_TO_REAL(samples);
+    IF stepTimer.ET >= MEASURE_TIME THEN
+        IF GVL_HMI.Test.test = E_SystemTest.MFC_PRESS AND GVL_HMI.Test.limitHigh <= 0 THEN
+            GVL_HMI.Test.passed := TRUE;   // no limits typed in: report the pressure only
+        ELSE
+            GVL_HMI.Test.passed := GVL_HMI.Test.measured >= GVL_HMI.Test.limitLow
+                               AND GVL_HMI.Test.measured <= GVL_HMI.Test.limitHigh;
+        END_IF
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.FINISH:
+    // Test done; the chamber stays under vacuum (Vent from the Manual screen when needed)
+    IF GVL_HMI.Test.passed THEN
+        GVL_Tests.statusText := 'Test finished: PASSED';
+    ELSE
+        GVL_Tests.statusText := 'Test finished: FAILED';
+    END_IF
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+E_TestStep.STOPPED_BY_FAULT:
+    // Gas off; the result is not valid
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_HMI.Test.passed := FALSE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+END_CASE
+
+// While the leak-up runs, the chamber is isolated on purpose: show that on the HMI
+IF GVL_Tests.step = E_TestStep.ISOLATE_CHAMBER OR GVL_Tests.step = E_TestStep.MEASURE_LEAK THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.LEAK_CHECK;
+END_IF
+========== SimScale function
+  inputVars x:REAL, fromMin:REAL, fromMax:REAL, toMin:REAL, toMax:REAL
+IF fromMax = fromMin THEN
+    SimScale := toMin;
+ELSE
+    SimScale := (x - fromMin) * (toMax - toMin) / (fromMax - fromMin) + toMin;
+END_IF
+========== SimCounts function
+  inputVars value:REAL, rawMin:REAL, rawMax:REAL, scaledMin:REAL, scaledMax:REAL
+  localVars counts:REAL
+counts := SimScale(value, scaledMin, scaledMax, rawMin, rawMax);
+SimCounts := REAL_TO_DINT(LIMIT(0, counts, 65535));
+========== SimDoorDrive_PRG program
+  inputVars scanTime_s:REAL
+  localVars dt_s:REAL, status0:WORD, status1:WORD, command:WORD, lastCommand:WORD, speed_steps_s:REAL, target:REAL, moveActive:BOOL, moveComplete:BOOL, movingCw:BOOL, movingCcw:BOOL, heartbeat:TON, heartbeatBit:BOOL
+  localVars CLOSED_POSITION:REAL, OPEN_POSITION:REAL
+dt_s := scanTime_s;
+command := GVL_Door.toDrive[0];
+speed_steps_s := WORD_TO_REAL(GVL_Door.toDrive[4]) * 1000 + WORD_TO_REAL(GVL_Door.toDrive[5]);
+
+IF command.15 THEN
+    // Configuration mode: the drive mirrors config word 0 back when it accepts it
+    GVL_Door.fromDrive[0] := command;
+    GVL_Door.fromDrive[1] := 0;
+    movingCw := FALSE;
+    movingCcw := FALSE;
+    moveActive := FALSE;
+ELSE
+    // Command mode. A relative move starts on the 0 -> 1 change of its bit
+    IF command.1 AND NOT lastCommand.1 THEN
+        target := GVL_Sim.doorPosition + DINT_TO_REAL(AmciJoin(GVL_Door.toDrive[2], GVL_Door.toDrive[3]));
+        moveActive := TRUE;
+        moveComplete := FALSE;
+    END_IF
+    IF command.2 OR command.4 THEN
+        moveActive := FALSE;          // hold or immediate stop ends a move
+    END_IF
+    IF command.7 OR command.8 THEN
+        moveComplete := FALSE;
+    END_IF
+    movingCw := command.7 OR (moveActive AND target > GVL_Sim.doorPosition);
+    movingCcw := command.8 OR (moveActive AND target < GVL_Sim.doorPosition);
+    IF movingCw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition + speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition >= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    ELSIF movingCcw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition - speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition <= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    END_IF
+    // Mechanical end stops
+    GVL_Sim.doorPosition := LIMIT(OPEN_POSITION - 5000, GVL_Sim.doorPosition, CLOSED_POSITION + 5000);
+
+    status0 := 0;
+    status0.14 := TRUE;                                   // module OK
+    status0.0 := movingCw;
+    status0.1 := movingCcw;
+    status0.3 := NOT movingCw AND NOT movingCcw;          // stopped
+    status0.7 := moveComplete;
+    heartbeat(IN := NOT heartbeat.Q, PT := T#500MS);
+    IF heartbeat.Q THEN
+        heartbeatBit := NOT heartbeatBit;
+    END_IF
+    status1 := 0;
+    status1.11 := heartbeatBit;
+    GVL_Door.fromDrive[0] := status0;
+    GVL_Door.fromDrive[1] := status1;
+    GVL_Door.fromDrive[2] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) / 1000);
+    GVL_Door.fromDrive[3] := REAL_TO_WORD(ABS(GVL_Sim.doorPosition) - TRUNC(ABS(GVL_Sim.doorPosition) / 1000) * 1000);
+END_IF
+lastCommand := command;
+========== SimChamber_PRG program
+  localVars lastTime:TIME, firstScanDone:BOOL, dt_s:REAL, vacValveOpen:BOOL, ventValveOpen:BOOL, throttleOn:BOOL, plasmaOn:BOOL, flow_sccm:array, totalFlow_sccm:REAL, target_mbar:REAL, epd:REAL, power_W:REAL, throttleSetpoint_mbar:REAL
+  localVars PUMP_TAU_S:REAL, VENT_TAU_S:REAL, BASE_mbar:REAL, MBAR_PER_SCCM:REAL, ATMOSPHERE_mbar:REAL, ATM_SWITCH_mbar:REAL, EPD_END_LEVEL:REAL, EPD_TAU_S:REAL
+IF NOT GVL_Sim.enabled THEN
+    firstScanDone := FALSE;
+    RETURN;
+END_IF
+
+// ---------- scan time ----------
+IF firstScanDone THEN
+    dt_s := TIME_TO_REAL(TIME() - lastTime) / 1000.0;
+ELSE
+    dt_s := 0;
+    firstScanDone := TRUE;
+END_IF
+lastTime := TIME();
+
+// ---------- what the outputs ask for ----------
+vacValveOpen := GVL.local_do01_byte1.1;
+ventValveOpen := GVL.local_do01_byte1.2;
+throttleOn := GVL.local_do01_byte1.4;
+plasmaOn := GVL.local_do01_byte1.0;
+
+// MFC flow follows its setpoint while both of its valves are on (in = even bit, out = odd bit)
+flow_sccm[1] := SEL(GVL.local_do01_byte3.0 AND GVL.local_do01_byte3.1, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch1), GVL.model.mfc01.setpoint.scaled_min, GVL.model.mfc01.setpoint.scaled_max,
+             GVL.model.mfc01.setpoint.raw_min, GVL.model.mfc01.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[2] := SEL(GVL.local_do01_byte3.2 AND GVL.local_do01_byte3.3, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch2), GVL.model.mfc02.setpoint.scaled_min, GVL.model.mfc02.setpoint.scaled_max,
+             GVL.model.mfc02.setpoint.raw_min, GVL.model.mfc02.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[3] := SEL(GVL.local_do01_byte3.4 AND GVL.local_do01_byte3.5, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch3), GVL.model.mfc03.setpoint.scaled_min, GVL.model.mfc03.setpoint.scaled_max,
+             GVL.model.mfc03.setpoint.raw_min, GVL.model.mfc03.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[4] := SEL(GVL.local_do01_byte3.6 AND GVL.local_do01_byte3.7, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch4), GVL.model.mfc04.setpoint.scaled_min, GVL.model.mfc04.setpoint.scaled_max,
+             GVL.model.mfc04.setpoint.raw_min, GVL.model.mfc04.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+totalFlow_sccm := flow_sccm[1] + flow_sccm[2] + flow_sccm[3] + flow_sccm[4];
+
+throttleSetpoint_mbar := SimScale(DINT_TO_REAL(GVL.local_ao02_ch1),
+    GVL.model.throttle_setpt.scaled_min, GVL.model.throttle_setpt.scaled_max,
+    GVL.model.throttle_setpt.raw_min, GVL.model.throttle_setpt.raw_max);
+power_W := SEL(plasmaOn, 0, SimScale(DINT_TO_REAL(GVL.local_ao02_ch2),
+    GVL.model.ps_setpt.scaled_min, GVL.model.ps_setpt.scaled_max,
+    GVL.model.ps_setpt.raw_min, GVL.model.ps_setpt.raw_max));
+
+// ---------- chamber pressure ----------
+IF ventValveOpen THEN
+    // Venting: heads for atmosphere
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (ATMOSPHERE_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / VENT_TAU_S, 1);
+ELSIF vacValveOpen THEN
+    // Pumping: heads for base pressure plus what the gas adds, or the throttle setpoint while it controls
+    IF throttleOn AND totalFlow_sccm > 0 THEN
+        target_mbar := throttleSetpoint_mbar;
+    ELSE
+        target_mbar := BASE_mbar + totalFlow_sccm * MBAR_PER_SCCM;
+    END_IF
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (target_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / PUMP_TAU_S, 1);
+ELSE
+    // Both valves closed: slow leak (and gas, if any, fills the chamber)
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (GVL_Sim.leakRate_mbarPerMin / 60 + totalFlow_sccm * 0.0001) * dt_s;
+END_IF
+GVL_Sim.pressure_mbar := LIMIT(BASE_mbar, GVL_Sim.pressure_mbar, ATMOSPHERE_mbar);
+
+// ---------- endpoint signal: falls while etching, recovers when the plasma is off ----------
+IF plasmaOn AND power_W > 0 THEN
+    epd := epd + (EPD_END_LEVEL - epd) * MIN(dt_s / EPD_TAU_S, 1);
+ELSE
+    epd := 80;
+END_IF
+
+// ---------- analog inputs (counts from each input's own scaling) ----------
+GVL.local_ai01_ch1 := SimCounts(flow_sccm[1], GVL.model.mfc01.feedback.raw_min, GVL.model.mfc01.feedback.raw_max,
+                                GVL.model.mfc01.feedback.scaled_min, GVL.model.mfc01.feedback.scaled_max);
+GVL.local_ai01_ch2 := SimCounts(flow_sccm[2], GVL.model.mfc02.feedback.raw_min, GVL.model.mfc02.feedback.raw_max,
+                                GVL.model.mfc02.feedback.scaled_min, GVL.model.mfc02.feedback.scaled_max);
+GVL.local_ai01_ch3 := SimCounts(flow_sccm[3], GVL.model.mfc03.feedback.raw_min, GVL.model.mfc03.feedback.raw_max,
+                                GVL.model.mfc03.feedback.scaled_min, GVL.model.mfc03.feedback.scaled_max);
+GVL.local_ai01_ch4 := SimCounts(flow_sccm[4], GVL.model.mfc04.feedback.raw_min, GVL.model.mfc04.feedback.raw_max,
+                                GVL.model.mfc04.feedback.scaled_min, GVL.model.mfc04.feedback.scaled_max);
+GVL.local_ai02_ch1 := SimCounts(SEL(throttleOn, 100, 50), GVL.model.throttle_pos.raw_min, GVL.model.throttle_pos.raw_max,
+                                GVL.model.throttle_pos.scaled_min, GVL.model.throttle_pos.scaled_max);
+GVL.local_ai02_ch2 := SimCounts(power_W, GVL.model.ps_feedback.raw_min, GVL.model.ps_feedback.raw_max,
+                                GVL.model.ps_feedback.scaled_min, GVL.model.ps_feedback.scaled_max);
+GVL.local_ai02_ch3 := SimCounts(GVL_Sim.pressure_mbar, GVL.model.press_gauge.raw_min, GVL.model.press_gauge.raw_max,
+                                GVL.model.press_gauge.scaled_min, GVL.model.press_gauge.scaled_max);
+GVL.local_ai02_ch4 := SimCounts(25, GVL.model.tc_temp.raw_min, GVL.model.tc_temp.raw_max,
+                                GVL.model.tc_temp.scaled_min, GVL.model.tc_temp.scaled_max);
+GVL.local_ai03_ch1 := SimCounts(epd, GVL.model.epd_signal.raw_min, GVL.model.epd_signal.raw_max,
+                                GVL.model.epd_signal.scaled_min, GVL.model.epd_signal.scaled_max);
+
+// ---------- door drive and digital inputs (wire = condition XOR polarity, like diC_fxn reads it) ----------
+SimDoorDrive_PRG(scanTime_s := dt_s);
+GVL.local_di01_byte1.0 := (GVL_Sim.doorPosition >= 150000) XOR GVL.model.door_switch.polarity;
+GVL.local_di01_byte1.1 := (GVL_Sim.pressure_mbar > ATM_SWITCH_mbar) XOR GVL.model.atm_switch.polarity;
+GVL.local_di01_byte1.2 := (GVL_Sim.doorPosition <= 0) XOR GVL.model.door_open_switch.polarity;
+GVL.local_di01_byte1.3 := GVL_Sim.doorDriveError XOR GVL.model.door_drive_error.polarity;
+GVL.local_di01_byte1.4 := GVL_Sim.microwaveAlarm XOR GVL.model.microwave_alarm.polarity;
+GVL.local_di01_byte1.5 := GVL_Sim.safetyRelayOk XOR GVL.model.safety_relay_ok.polarity;

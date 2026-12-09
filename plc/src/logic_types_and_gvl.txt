@@ -34,6 +34,8 @@ TYPE E_DoorStep
 
 TYPE E_RecipeStep
 
+TYPE E_TestStep
+
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -101,3 +103,15 @@ GVL GVL_Recipe
   processElapsed_s : REAL  // etch time so far in this step (paused while held)
   pressureNotReached : BOOL  // gas and pressure were not stable within the step's pressure alarm delay
   endpointNotFound : BOOL  // an endpoint step ended on its longest allowed time instead
+GVL GVL_Tests
+  step : E_TestStep  // what the system test is doing
+  statusText : STRING(80)  // what the system test is doing, in words
+GVL GVL_Sim
+  enabled : BOOL  // TRUE = simulate the machine (test benches only)
+  pressure_mbar : REAL := 1013  // simulated true chamber pressure (the gauge only reads up to its full scale)
+  doorPosition : REAL := 150000  // simulated door position in drive steps (0 = fully open)
+  safetyRelayOk : BOOL := TRUE  // set FALSE to test the safety relay alarm
+  microwaveAlarm : BOOL  // set TRUE to test the microwave generator alarm
+  doorDriveError : BOOL  // set TRUE to test the door drive error input
+  leakRate_mbarPerMin : REAL := 0.02  // pressure rise with both valves closed (leak-up test)
+  mfcFlowScale_pct : REAL := 100  // simulated flow as % of setpoint (set 50 to test an MFC flow fault)
