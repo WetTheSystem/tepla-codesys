@@ -48,7 +48,7 @@ Import at the project root (select the project name first) unless it says Applic
      `setting_interlockPressure`, `setting_overventTime`, `blank_recipe`, `blank_step`, `default_recipes`, `loadedRecipe`.
      Keep `MFCS_ACTIVE`, `scanfirstscan`, `model` and every `local_*` channel (spares too: they are IO-mapped).
    `io_model.xml` already replaces `scanFirstScan_PRG` without its old `vacuumControl_SFC.SFCReset` network.
-7. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
+7. Build (F11). Tested 2026-12-09 on a copy of Tepla001 in CODESYS 3.5 SP22 P3 with the old programs deleted: 0 errors, 0 warnings; a full recipe ran to Complete in CODESYS simulation with `GVL_Sim` and no alarms.
 
 ## Scan order and why
 
