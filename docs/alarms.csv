@@ -10,4 +10,13 @@ number,word,bit,severity,text,check,delay_s,plc_name,condition
 22,GVL_HMI.Alarm.active[1],6,HOLD,Chamber did not rough down (crossover pressure not reached),"roughing pump running, door seal and O-ring, vent valve fully closed, pressure gauge",0,crossoverNotReached,GVL_Vacuum.crossoverNotReached
 23,GVL_HMI.Alarm.active[1],7,HOLD,Base pressure not reached in time,"leaks (door seal, gas fittings), pump oil and condition, Pumpdown timeout setting",0,basePressureNotReached,GVL_Vacuum.basePressureNotReached
 24,GVL_HMI.Alarm.active[1],8,HOLD,Vent did not reach atmosphere in time,"nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting",0,atmosphereNotReached,GVL_Vacuum.atmosphereNotReached
+40,GVL_HMI.Alarm.active[2],8,HOLD,MFC 1 flow out of tolerance,"gas 1 supply pressure and valve, MFC 1 cable, MFC tolerance setting",0,mfc1FlowFault,checkFlow AND GVL.model.mfc01.faulted
+41,GVL_HMI.Alarm.active[2],9,HOLD,MFC 2 flow out of tolerance,"gas 2 supply pressure and valve, MFC 2 cable, MFC tolerance setting",0,mfc2FlowFault,checkFlow AND GVL.model.mfc02.faulted
+42,GVL_HMI.Alarm.active[2],10,HOLD,MFC 3 flow out of tolerance,"gas 3 supply pressure and valve, MFC 3 cable, MFC tolerance setting",0,mfc3FlowFault,checkFlow AND GVL.model.mfc03.faulted
+43,GVL_HMI.Alarm.active[2],11,HOLD,MFC 4 flow out of tolerance,"gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting",0,mfc4FlowFault,checkFlow AND GVL.model.mfc04.faulted
+44,GVL_HMI.Alarm.active[2],12,HOLD,Gas valve did not open or close,"interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids",0,gasValvesDidNotOpen,GVL_Gas.valvesDidNotOpen
+45,GVL_HMI.Alarm.active[2],13,HOLD,Gas flows did not settle in time,"gas supply pressures, MFC readings against setpoints, MFC tolerance setting",0,gasFlowNotStable,checkFlow AND GVL_Gas.flowNotStable
+60,GVL_HMI.Alarm.active[3],12,HOLD,Microwave could not turn on (interlock missing),"Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on",0,microwaveInterlockNotMade,GVL_Microwave.interlockNotMade
+61,GVL_HMI.Alarm.active[3],13,HOLD,Microwave power did not settle at start-up,"generator power setpoint and forward power reading, tuning, Power stabilisation settings",0,microwaveDidNotStabilize,GVL_Microwave.powerDidNotStabilize
+62,GVL_HMI.Alarm.active[3],14,HOLD,Microwave power out of tolerance,"generator, magnetron, reflected power and tuning, Power tolerance settings",0,microwaveOutOfTolerance,GVL_Microwave.powerOutOfTolerance
 80,GVL_HMI.Alarm.active[5],0,START_INHIBIT,Door drive error,"AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen",0.5,doorDriveError,GVL.model.door_drive_error.ACTIVE

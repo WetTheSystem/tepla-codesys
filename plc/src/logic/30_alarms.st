@@ -101,6 +101,7 @@ END_FUNCTION_BLOCK
 PROGRAM Alarms_PRG
 VAR
     anyGasOn : BOOL;  // at least one gas valve is open
+    checkFlow : BOOL; // flow tolerance alarms are on (off in Manual with Ignore tolerances)
 
     // --- 0-19 safety and machine ---
     safetyRelayOpen         : Alarm_FB;  // 0
@@ -115,6 +116,17 @@ VAR
     crossoverNotReached     : Alarm_FB;  // 22
     basePressureNotReached  : Alarm_FB;  // 23
     atmosphereNotReached    : Alarm_FB;  // 24
+    // --- 40-59 gas and pressure ---
+    mfc1FlowFault           : Alarm_FB;  // 40
+    mfc2FlowFault           : Alarm_FB;  // 41
+    mfc3FlowFault           : Alarm_FB;  // 42
+    mfc4FlowFault           : Alarm_FB;  // 43
+    gasValvesDidNotOpen     : Alarm_FB;  // 44
+    gasFlowNotStable        : Alarm_FB;  // 45
+    // --- 60-79 microwave ---
+    microwaveInterlockNotMade : Alarm_FB;  // 60
+    microwaveDidNotStabilize  : Alarm_FB;  // 61
+    microwaveOutOfTolerance   : Alarm_FB;  // 62
     // --- 80-99 door ---
     doorDriveError          : Alarm_FB;  // 80
 END_VAR
@@ -133,6 +145,8 @@ GVL_Alarms.resetAll := GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.res
 
 anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
          OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+checkFlow := NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode <> E_UnitMode.AUTO);
 
 // ---------- 0-19 safety and machine ----------
 
@@ -192,6 +206,55 @@ basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s :
 // Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
 atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := GVL_Vacuum.atmosphereNotReached);
+
+// ---------- 40-59 gas and pressure ----------
+
+// Alarm 40: MFC 1 flow out of tolerance
+// Check: gas 1 supply pressure and valve, MFC 1 cable, MFC tolerance setting
+mfc1FlowFault(number := 40, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc01.faulted);
+
+// Alarm 41: MFC 2 flow out of tolerance
+// Check: gas 2 supply pressure and valve, MFC 2 cable, MFC tolerance setting
+mfc2FlowFault(number := 41, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc02.faulted);
+
+// Alarm 42: MFC 3 flow out of tolerance
+// Check: gas 3 supply pressure and valve, MFC 3 cable, MFC tolerance setting
+mfc3FlowFault(number := 42, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc03.faulted);
+
+// Alarm 43: MFC 4 flow out of tolerance
+// Check: gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting
+mfc4FlowFault(number := 43, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc04.faulted);
+
+// Alarm 44: Gas valve did not open or close
+// Check: interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids
+gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Gas.valvesDidNotOpen);
+
+// Alarm 45: Gas flows did not settle in time
+// Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
+gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// ---------- 60-79 microwave ----------
+
+// Alarm 60: Microwave could not turn on (interlock missing)
+// Check: Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on
+microwaveInterlockNotMade(number := 60, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.interlockNotMade);
+
+// Alarm 61: Microwave power did not settle at start-up
+// Check: generator power setpoint and forward power reading, tuning, Power stabilisation settings
+microwaveDidNotStabilize(number := 61, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerDidNotStabilize);
+
+// Alarm 62: Microwave power out of tolerance
+// Check: generator, magnetron, reflected power and tuning, Power tolerance settings
+microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerOutOfTolerance);
 
 // ---------- 80-99 door ----------
 

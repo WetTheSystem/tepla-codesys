@@ -1,6 +1,6 @@
 // Device setup: runs once after power-up or download and fills in Thomas's device structs.
 // This is the one place to change a device's name, interlock mask or scaling.
-// Online edits to these values work until the next restart; to keep a change, change it here.
+// Online edits to these values work until the next restart or Apply Settings; to keep a change, change it here.
 // Scaling follows the original Rockwell Analog Settings screen (docs/original_scaling.md).
 PROGRAM DeviceSetup_PRG
 VAR
@@ -14,7 +14,7 @@ VAR CONSTANT
     AI_COUNTS_AT_20MA : REAL := 65535; // P2-04AD on its 0-20 mA range, ASSUMED 16-bit
 END_VAR
 
-IF NOT done THEN
+IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
     // ---------- digital inputs: present, normally open ----------
     GVL.model.door_switch.Name := 'Door closed switch';
@@ -69,6 +69,13 @@ IF NOT done THEN
     GVL.model.mfc01.full_name := GVL_Persist.settings.gasName[1];
     GVL.model.mfc01.enabled.present := TRUE;
     GVL.model.mfc01.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc01.id := 1;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc01.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc01.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc01.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc01.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc01.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[1];          // flow tolerance, %
+    GVL.model.mfc01.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[1] * 1000); // ms out of tolerance = fault
     GVL.model.mfc01.feedback.present := TRUE;
     GVL.model.mfc01.feedback.mode := 1;                   // auto
     GVL.model.mfc01.feedback.raw_min := 0;
@@ -90,6 +97,13 @@ IF NOT done THEN
     GVL.model.mfc02.full_name := GVL_Persist.settings.gasName[2];
     GVL.model.mfc02.enabled.present := TRUE;
     GVL.model.mfc02.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc02.id := 2;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc02.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc02.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc02.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc02.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc02.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[2];          // flow tolerance, %
+    GVL.model.mfc02.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[2] * 1000); // ms out of tolerance = fault
     GVL.model.mfc02.feedback.present := TRUE;
     GVL.model.mfc02.feedback.mode := 1;
     GVL.model.mfc02.feedback.raw_min := 0;
@@ -111,6 +125,13 @@ IF NOT done THEN
     GVL.model.mfc03.full_name := GVL_Persist.settings.gasName[3];
     GVL.model.mfc03.enabled.present := TRUE;
     GVL.model.mfc03.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc03.id := 3;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc03.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc03.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc03.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc03.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc03.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[3];          // flow tolerance, %
+    GVL.model.mfc03.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[3] * 1000); // ms out of tolerance = fault
     GVL.model.mfc03.feedback.present := TRUE;
     GVL.model.mfc03.feedback.mode := 1;
     GVL.model.mfc03.feedback.raw_min := 0;
@@ -132,6 +153,13 @@ IF NOT done THEN
     GVL.model.mfc04.full_name := GVL_Persist.settings.gasName[4];
     GVL.model.mfc04.enabled.present := TRUE;
     GVL.model.mfc04.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc04.id := 4;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc04.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc04.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc04.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc04.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc04.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[4];          // flow tolerance, %
+    GVL.model.mfc04.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[4] * 1000); // ms out of tolerance = fault
     GVL.model.mfc04.feedback.present := TRUE;
     GVL.model.mfc04.feedback.mode := 1;
     GVL.model.mfc04.feedback.raw_min := 0;

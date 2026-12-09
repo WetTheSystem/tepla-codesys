@@ -16,6 +16,14 @@ TYPE E_VacuumCommand
 
 TYPE E_VacuumStep
 
+TYPE E_GasCommand
+
+TYPE E_GasStep
+
+TYPE E_MicrowaveCommand
+
+TYPE E_MicrowaveStep
+
 GVL GVL_Buttons
   pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
 GVL GVL_Alarms
@@ -42,3 +50,20 @@ GVL GVL_Vacuum
   crossoverNotReached : BOOL  // pressure never fell below crossover: door seal or pump
   basePressureNotReached : BOOL  // pressure never reached base pressure in pumpdownTimeout_s
   atmosphereNotReached : BOOL  // atmosphere switch did not make in ventTimeout_s
+GVL GVL_Gas
+  command : E_GasCommand  // write FLOW or OFF; Gas_PRG clears it
+  setpoint_sccm : ARRAY[1..4] OF REAL  // flow wanted on MFC 1-4 (0 = that gas stays off)
+  step : E_GasStep  // what the gas module is doing now
+  statusText : STRING(80)  // what the gas module is doing, in words
+  flowStable : BOOL  // every MFC in use is at its setpoint
+  valvesDidNotOpen : BOOL  // a gas valve did not turn on (check interlocks)
+  flowNotStable : BOOL  // flow did not settle within the time allowed
+GVL GVL_Microwave
+  command : E_MicrowaveCommand  // write ON or OFF; Microwave_PRG clears it
+  power_W : REAL  // power wanted
+  step : E_MicrowaveStep  // what the microwave module is doing now
+  statusText : STRING(80)  // what the microwave module is doing, in words
+  powerStable : BOOL  // power is on and at setpoint
+  interlockNotMade : BOOL  // enable output did not turn on: an interlock is missing
+  powerDidNotStabilize : BOOL  // power did not reach the start-up band in time
+  powerOutOfTolerance : BOOL  // power drifted out of tolerance while running

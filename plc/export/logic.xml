@@ -206,6 +206,138 @@ AT_ATMOSPHERE (23): vent done: both valves closed
 FAULTED (90): a step timed out; both valves closed; see statusText</xhtml>
         </documentation>
       </dataType>
+      <dataType name="E_GasCommand">
+        <baseType>
+        <enum>
+          <values>
+            <value name="NONE" value="0" />
+            <value name="FLOW" value="1" />
+            <value name="OFF" value="2" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>1bd7fed5-967f-5b60-8fab-288a317f21a5</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">NONE (0): nothing asked
+FLOW (1): flow the setpoints in GVL_Gas.setpoint_sccm
+OFF (2): close all gas</xhtml>
+        </documentation>
+      </dataType>
+      <dataType name="E_GasStep">
+        <baseType>
+        <enum>
+          <values>
+            <value name="IDLE" value="0" />
+            <value name="OPEN_GAS_VALVES" value="10" />
+            <value name="WAIT_FOR_STABLE_FLOW" value="11" />
+            <value name="FLOWING" value="12" />
+            <value name="CLOSE_GAS_VALVES" value="20" />
+            <value name="FAULTED" value="90" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9429801b-26e7-58f4-b1af-b63c6305a298</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">IDLE (0): all gas off
+OPEN_GAS_VALVES (10): setpoints sent, gas valves opening
+WAIT_FOR_STABLE_FLOW (11): every MFC in use must read within tolerance for the stabilisation time
+FLOWING (12): flows are stable
+CLOSE_GAS_VALVES (20): setpoints to zero, gas valves closing
+FAULTED (90): a step timed out; all gas off; see statusText and alarms</xhtml>
+        </documentation>
+      </dataType>
+      <dataType name="E_MicrowaveCommand">
+        <baseType>
+        <enum>
+          <values>
+            <value name="NONE" value="0" />
+            <value name="ON" value="1" />
+            <value name="OFF" value="2" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>6264eca6-e6ce-5f25-8bd1-9f0995851074</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">NONE (0): nothing asked
+ON (1): run at GVL_Microwave.power_W
+OFF (2): turn the generator off</xhtml>
+        </documentation>
+      </dataType>
+      <dataType name="E_MicrowaveStep">
+        <baseType>
+        <enum>
+          <values>
+            <value name="IDLE" value="0" />
+            <value name="ENABLE_GENERATOR" value="10" />
+            <value name="WAIT_FOR_STABLE_POWER" value="11" />
+            <value name="RUNNING" value="12" />
+            <value name="TURN_OFF" value="20" />
+            <value name="FAULTED" value="90" />
+          </values>
+          <baseType>
+            <INT />
+          </baseType>
+        </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>50fe1102-0e7c-5304-98e7-717805bd55ed</ObjectId>
+          </data>
+        </addData>
+        <documentation>
+          <xhtml xmlns="http://www.w3.org/1999/xhtml">IDLE (0): generator off
+ENABLE_GENERATOR (10): setpoint sent, enable output on (needs every interlock)
+WAIT_FOR_STABLE_POWER (11): forward power must stay within the start-up band for the stabilisation time
+RUNNING (12): power stable; watched against the running tolerance
+TURN_OFF (20): enable off, setpoint zero
+FAULTED (90): a check failed; generator off; see alarms</xhtml>
+        </documentation>
+      </dataType>
     </dataTypes>
     <pous>
       <pou name="SecondsToTime" pouType="function">
@@ -266,6 +398,60 @@ END_IF</xhtml>
           </data>
         </addData>
       </pou>
+      <pou name="IsWithinTolerance" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inputVars>
+            <variable name="setpoint">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value asked for</xhtml>
+              </documentation>
+            </variable>
+            <variable name="measured">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value read back</xhtml>
+              </documentation>
+            </variable>
+            <variable name="tolerance_pct">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">allowed difference, % of setpoint</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="band">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">allowed difference in engineering units</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">band := ABS(setpoint) * tolerance_pct / 100.0;
+IsWithinTolerance := ABS(measured - setpoint) &lt;= band;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>13f76604-d7b1-56e1-bd39-4ae45acd1461</ObjectId>
+          </data>
+        </addData>
+      </pou>
       <pou name="DeviceSetup_PRG" pouType="program">
         <interface>
           <localVars>
@@ -316,7 +502,7 @@ END_IF</xhtml>
         </interface>
         <body>
           <ST>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT done THEN
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
     // ---------- digital inputs: present, normally open ----------
     GVL.model.door_switch.Name := 'Door closed switch';
@@ -371,6 +557,13 @@ END_IF</xhtml>
     GVL.model.mfc01.full_name := GVL_Persist.settings.gasName[1];
     GVL.model.mfc01.enabled.present := TRUE;
     GVL.model.mfc01.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc01.id := 1;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc01.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc01.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc01.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc01.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc01.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[1];          // flow tolerance, %
+    GVL.model.mfc01.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[1] * 1000); // ms out of tolerance = fault
     GVL.model.mfc01.feedback.present := TRUE;
     GVL.model.mfc01.feedback.mode := 1;                   // auto
     GVL.model.mfc01.feedback.raw_min := 0;
@@ -392,6 +585,13 @@ END_IF</xhtml>
     GVL.model.mfc02.full_name := GVL_Persist.settings.gasName[2];
     GVL.model.mfc02.enabled.present := TRUE;
     GVL.model.mfc02.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc02.id := 2;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc02.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc02.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc02.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc02.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc02.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[2];          // flow tolerance, %
+    GVL.model.mfc02.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[2] * 1000); // ms out of tolerance = fault
     GVL.model.mfc02.feedback.present := TRUE;
     GVL.model.mfc02.feedback.mode := 1;
     GVL.model.mfc02.feedback.raw_min := 0;
@@ -413,6 +613,13 @@ END_IF</xhtml>
     GVL.model.mfc03.full_name := GVL_Persist.settings.gasName[3];
     GVL.model.mfc03.enabled.present := TRUE;
     GVL.model.mfc03.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc03.id := 3;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc03.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc03.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc03.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc03.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc03.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[3];          // flow tolerance, %
+    GVL.model.mfc03.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[3] * 1000); // ms out of tolerance = fault
     GVL.model.mfc03.feedback.present := TRUE;
     GVL.model.mfc03.feedback.mode := 1;
     GVL.model.mfc03.feedback.raw_min := 0;
@@ -434,6 +641,13 @@ END_IF</xhtml>
     GVL.model.mfc04.full_name := GVL_Persist.settings.gasName[4];
     GVL.model.mfc04.enabled.present := TRUE;
     GVL.model.mfc04.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc04.id := 4;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc04.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc04.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc04.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc04.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc04.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[4];          // flow tolerance, %
+    GVL.model.mfc04.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[4] * 1000); // ms out of tolerance = fault
     GVL.model.mfc04.feedback.present := TRUE;
     GVL.model.mfc04.feedback.mode := 1;
     GVL.model.mfc04.feedback.raw_min := 0;
@@ -977,6 +1191,14 @@ END_IF</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">at least one gas valve is open</xhtml>
               </documentation>
             </variable>
+            <variable name="checkFlow">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow tolerance alarms are on (off in Manual with Ignore tolerances)</xhtml>
+              </documentation>
+            </variable>
             <variable name="safetyRelayOpen">
               <type>
                 <derived name="Alarm_FB" />
@@ -1065,6 +1287,78 @@ END_IF</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">24</xhtml>
               </documentation>
             </variable>
+            <variable name="mfc1FlowFault">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">40</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc2FlowFault">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">41</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc3FlowFault">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">42</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc4FlowFault">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">43</xhtml>
+              </documentation>
+            </variable>
+            <variable name="gasValvesDidNotOpen">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">44</xhtml>
+              </documentation>
+            </variable>
+            <variable name="gasFlowNotStable">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">45</xhtml>
+              </documentation>
+            </variable>
+            <variable name="microwaveInterlockNotMade">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">60</xhtml>
+              </documentation>
+            </variable>
+            <variable name="microwaveDidNotStabilize">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">61</xhtml>
+              </documentation>
+            </variable>
+            <variable name="microwaveOutOfTolerance">
+              <type>
+                <derived name="Alarm_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">62</xhtml>
+              </documentation>
+            </variable>
             <variable name="doorDriveError">
               <type>
                 <derived name="Alarm_FB" />
@@ -1091,6 +1385,8 @@ GVL_Alarms.resetAll := GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.res
 
 anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
          OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+checkFlow := NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode &lt;&gt; E_UnitMode.AUTO);
 
 // ---------- 0-19 safety and machine ----------
 
@@ -1150,6 +1446,55 @@ basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s :
 // Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
 atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := GVL_Vacuum.atmosphereNotReached);
+
+// ---------- 40-59 gas and pressure ----------
+
+// Alarm 40: MFC 1 flow out of tolerance
+// Check: gas 1 supply pressure and valve, MFC 1 cable, MFC tolerance setting
+mfc1FlowFault(number := 40, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc01.faulted);
+
+// Alarm 41: MFC 2 flow out of tolerance
+// Check: gas 2 supply pressure and valve, MFC 2 cable, MFC tolerance setting
+mfc2FlowFault(number := 41, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc02.faulted);
+
+// Alarm 42: MFC 3 flow out of tolerance
+// Check: gas 3 supply pressure and valve, MFC 3 cable, MFC tolerance setting
+mfc3FlowFault(number := 42, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc03.faulted);
+
+// Alarm 43: MFC 4 flow out of tolerance
+// Check: gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting
+mfc4FlowFault(number := 43, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc04.faulted);
+
+// Alarm 44: Gas valve did not open or close
+// Check: interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids
+gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Gas.valvesDidNotOpen);
+
+// Alarm 45: Gas flows did not settle in time
+// Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
+gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// ---------- 60-79 microwave ----------
+
+// Alarm 60: Microwave could not turn on (interlock missing)
+// Check: Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on
+microwaveInterlockNotMade(number := 60, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.interlockNotMade);
+
+// Alarm 61: Microwave power did not settle at start-up
+// Check: generator power setpoint and forward power reading, tuning, Power stabilisation settings
+microwaveDidNotStabilize(number := 61, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerDidNotStabilize);
+
+// Alarm 62: Microwave power out of tolerance
+// Check: generator, magnetron, reflected power and tuning, Power tolerance settings
+microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerOutOfTolerance);
 
 // ---------- 80-99 door ----------
 
@@ -1800,6 +2145,433 @@ END_IF</xhtml>
           </data>
         </addData>
       </pou>
+      <pou name="Gas_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="stepTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in the current step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastStep">
+              <type>
+                <derived name="E_GasStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stableTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while every flow is within tolerance</xhtml>
+              </documentation>
+            </variable>
+            <variable name="newCommand">
+              <type>
+                <derived name="E_GasCommand" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command taken this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="wanted">
+              <type>
+                <array>
+                  <dimension lower="1" upper="4" />
+                  <baseType>
+                    <BOOL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 has a setpoint above 0</xhtml>
+              </documentation>
+            </variable>
+            <variable name="valvesOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">every wanted MFC reports its gas valve on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="flowsInBand">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">every wanted MFC reads within tolerance</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC number 1-4 in loops</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stopGas">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">unit state says gas must be off</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="VALVE_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#5S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">valves must report on/off within this</xhtml>
+              </documentation>
+            </variable>
+            <variable name="STABILIZE_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#30S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flows must settle within this</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// Gas off on Hold, Stop, Abort and at the end of a recipe (the recipe executor asks again on resume)
+stopGas := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+        OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopGas AND GVL_Gas.step &lt;&gt; E_GasStep.IDLE AND GVL_Gas.step &lt;&gt; E_GasStep.CLOSE_GAS_VALVES
+   AND GVL_Gas.step &lt;&gt; E_GasStep.FAULTED THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Gas.command;
+GVL_Gas.command := E_GasCommand.NONE;
+IF newCommand &lt;&gt; E_GasCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Gas.valvesDidNotOpen := FALSE;
+    GVL_Gas.flowNotStable := FALSE;
+END_IF
+IF newCommand = E_GasCommand.FLOW THEN
+    GVL_Gas.step := E_GasStep.OPEN_GAS_VALVES;
+ELSIF newCommand = E_GasCommand.OFF THEN
+    GVL_Gas.step := E_GasStep.CLOSE_GAS_VALVES;
+END_IF
+
+// ---------- facts about MFC 1-4 (identical, so a loop) ----------
+FOR mfc := 1 TO 4 DO
+    wanted[mfc] := GVL_Gas.setpoint_sccm[mfc] &gt; 0;
+END_FOR
+valvesOpen := (GVL.model.mfc01.enabled.ACTIVE OR NOT wanted[1]) AND (GVL.model.mfc02.enabled.ACTIVE OR NOT wanted[2])
+          AND (GVL.model.mfc03.enabled.ACTIVE OR NOT wanted[3]) AND (GVL.model.mfc04.enabled.ACTIVE OR NOT wanted[4]);
+flowsInBand :=
+    (NOT wanted[1] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[1], GVL.model.mfc01.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[1]))
+AND (NOT wanted[2] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[2], GVL.model.mfc02.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[2]))
+AND (NOT wanted[3] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[3], GVL.model.mfc03.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[3]))
+AND (NOT wanted[4] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[4], GVL.model.mfc04.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[4]));
+
+// ---------- time in step ----------
+IF GVL_Gas.step &lt;&gt; lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Gas.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Gas.step OF
+
+E_GasStep.IDLE:
+    // All gas off
+    GVL_Gas.statusText := 'Gas off';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+E_GasStep.OPEN_GAS_VALVES:
+    // Send setpoints and open the valve of every MFC with a setpoint above 0
+    GVL_Gas.statusText := 'Opening gas valves';
+    GVL.model.mfc01.setpoint.VALUE := GVL_Gas.setpoint_sccm[1];
+    GVL.model.mfc02.setpoint.VALUE := GVL_Gas.setpoint_sccm[2];
+    GVL.model.mfc03.setpoint.VALUE := GVL_Gas.setpoint_sccm[3];
+    GVL.model.mfc04.setpoint.VALUE := GVL_Gas.setpoint_sccm[4];
+    GVL.model.mfc01.enabled.permissives.0 := wanted[1];
+    GVL.model.mfc02.enabled.permissives.0 := wanted[2];
+    GVL.model.mfc03.enabled.permissives.0 := wanted[3];
+    GVL.model.mfc04.enabled.permissives.0 := wanted[4];
+    IF valvesOpen THEN
+        GVL_Gas.step := E_GasStep.WAIT_FOR_STABLE_FLOW;
+    ELSIF stepTimer.ET &gt; VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.WAIT_FOR_STABLE_FLOW:
+    // Every flow must stay within tolerance for the gas stabilisation time (at least 1 s)
+    GVL_Gas.statusText := 'Waiting for gas flows to settle';
+    IF stableTimer.Q THEN
+        GVL_Gas.step := E_GasStep.FLOWING;
+    ELSIF stepTimer.ET &gt; STABILIZE_TIMEOUT THEN
+        GVL_Gas.flowNotStable := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FLOWING:
+    // Flows stable. Out-of-tolerance during the step is caught by Thomas's mfC_fxn (mfcNN.faulted)
+    GVL_Gas.statusText := 'Gas flowing at setpoint';
+
+E_GasStep.CLOSE_GAS_VALVES:
+    // Setpoints to zero and close every gas valve
+    GVL_Gas.statusText := 'Closing gas valves';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+    IF NOT GVL.model.mfc01.enabled.ACTIVE AND NOT GVL.model.mfc02.enabled.ACTIVE
+       AND NOT GVL.model.mfc03.enabled.ACTIVE AND NOT GVL.model.mfc04.enabled.ACTIVE THEN
+        GVL_Gas.step := E_GasStep.IDLE;
+    ELSIF stepTimer.ET &gt; VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;  // reported as a gas valve fault
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FAULTED:
+    // Something timed out: all gas requests off. Send FLOW or OFF to retry
+    GVL_Gas.statusText := 'Gas fault: see alarms';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+ELSE
+    GVL_Gas.step := E_GasStep.FAULTED;
+END_CASE
+
+// Stabilisation timer: only counts while waiting and every flow is in band
+stableTimer(IN := GVL_Gas.step = E_GasStep.WAIT_FOR_STABLE_FLOW AND flowsInBand,
+            PT := SecondsToTime(MAX(GVL_Persist.settings.gasStabTime_s, 1.0)));
+GVL_Gas.flowStable := GVL_Gas.step = E_GasStep.FLOWING;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>5b3668ef-875e-5a45-ba0c-9b233abdcce3</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="Microwave_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="stepTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in the current step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastStep">
+              <type>
+                <derived name="E_MicrowaveStep" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stableTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while power is inside the start-up band</xhtml>
+              </documentation>
+            </variable>
+            <variable name="driftTimer">
+              <type>
+                <derived name="TON" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">runs while power is outside the running tolerance</xhtml>
+              </documentation>
+            </variable>
+            <variable name="newCommand">
+              <type>
+                <derived name="E_MicrowaveCommand" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">command taken this scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="forward_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">measured forward power</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stopPower">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">unit state says the microwave must be off</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="ENABLE_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#2S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">enable output must turn on within this</xhtml>
+              </documentation>
+            </variable>
+            <variable name="STABILIZE_TIMEOUT">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="T#20S" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">power must settle within this</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">forward_W := GVL.model.ps_feedback.VALUE;
+
+// Microwave off on Hold, Stop and Abort
+stopPower := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+          OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopPower AND GVL_Microwave.step &lt;&gt; E_MicrowaveStep.IDLE AND GVL_Microwave.step &lt;&gt; E_MicrowaveStep.TURN_OFF
+   AND GVL_Microwave.step &lt;&gt; E_MicrowaveStep.FAULTED THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Microwave.command;
+GVL_Microwave.command := E_MicrowaveCommand.NONE;
+IF newCommand &lt;&gt; E_MicrowaveCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Microwave.interlockNotMade := FALSE;
+    GVL_Microwave.powerDidNotStabilize := FALSE;
+    GVL_Microwave.powerOutOfTolerance := FALSE;
+END_IF
+IF newCommand = E_MicrowaveCommand.ON THEN
+    GVL_Microwave.step := E_MicrowaveStep.ENABLE_GENERATOR;
+ELSIF newCommand = E_MicrowaveCommand.OFF THEN
+    GVL_Microwave.step := E_MicrowaveStep.TURN_OFF;
+END_IF
+
+// ---------- time in step ----------
+IF GVL_Microwave.step &lt;&gt; lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Microwave.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Microwave.step OF
+
+E_MicrowaveStep.IDLE:
+    // Generator off
+    GVL_Microwave.statusText := 'Microwave off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+E_MicrowaveStep.ENABLE_GENERATOR:
+    // Send the setpoint and turn the enable on; the enable only turns on if every interlock is made
+    GVL_Microwave.statusText := 'Microwave: turning on';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.WAIT_FOR_STABLE_POWER;
+    ELSIF stepTimer.ET &gt; ENABLE_TIMEOUT THEN
+        GVL_Microwave.interlockNotMade := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.WAIT_FOR_STABLE_POWER:
+    // Power must stay inside the start-up band (powerStab_pct) for powerStabTime_s
+    GVL_Microwave.statusText := 'Microwave: waiting for power to settle';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF stableTimer.Q THEN
+        GVL_Microwave.step := E_MicrowaveStep.RUNNING;
+    ELSIF stepTimer.ET &gt; STABILIZE_TIMEOUT THEN
+        GVL_Microwave.powerDidNotStabilize := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.RUNNING:
+    // Power stable; out of tolerance (powerAlarm_pct) for powerAlarmDelay_s is a fault
+    GVL_Microwave.statusText := 'Microwave on at setpoint';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF driftTimer.Q AND NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode &lt;&gt; E_UnitMode.AUTO) THEN
+        GVL_Microwave.powerOutOfTolerance := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.TURN_OFF:
+    // Enable off and setpoint zero
+    GVL_Microwave.statusText := 'Microwave: turning off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+    IF NOT GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.IDLE;
+    END_IF
+
+E_MicrowaveStep.FAULTED:
+    // A check failed: generator off. Send ON or OFF to retry
+    GVL_Microwave.statusText := 'Microwave fault: see alarms';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+ELSE
+    GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+END_CASE
+
+// Start-up band timer: counts while waiting and power is inside powerStab_pct
+stableTimer(IN := GVL_Microwave.step = E_MicrowaveStep.WAIT_FOR_STABLE_POWER
+                  AND IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.powerStabTime_s));
+// Drift timer: counts while running and power is outside powerAlarm_pct
+driftTimer(IN := GVL_Microwave.step = E_MicrowaveStep.RUNNING
+                 AND NOT IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerAlarm_pct),
+           PT := SecondsToTime(GVL_Persist.settings.powerAlarmDelay_s));
+GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>7a9af215-51c8-510d-bbaa-6ba4e15605e4</ObjectId>
+          </data>
+        </addData>
+      </pou>
     </pous>
   </types>
   <instances>
@@ -2044,12 +2816,166 @@ END_IF</xhtml>
         </addData>
       </globalVars>
     </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Gas">
+        <variable name="command">
+          <type>
+            <derived name="E_GasCommand" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">write FLOW or OFF; Gas_PRG clears it</xhtml>
+          </documentation>
+        </variable>
+        <variable name="setpoint_sccm">
+          <type>
+            <array>
+              <dimension lower="1" upper="4" />
+              <baseType>
+                <REAL />
+              </baseType>
+            </array>
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">flow wanted on MFC 1-4 (0 = that gas stays off)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="step">
+          <type>
+            <derived name="E_GasStep" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the gas module is doing now</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the gas module is doing, in words</xhtml>
+          </documentation>
+        </variable>
+        <variable name="flowStable">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">every MFC in use is at its setpoint</xhtml>
+          </documentation>
+        </variable>
+        <variable name="valvesDidNotOpen">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">a gas valve did not turn on (check interlocks)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="flowNotStable">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">flow did not settle within the time allowed</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>74b11aab-c2c5-526a-81a2-afe70d729ec5</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Microwave">
+        <variable name="command">
+          <type>
+            <derived name="E_MicrowaveCommand" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">write ON or OFF; Microwave_PRG clears it</xhtml>
+          </documentation>
+        </variable>
+        <variable name="power_W">
+          <type>
+            <REAL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">power wanted</xhtml>
+          </documentation>
+        </variable>
+        <variable name="step">
+          <type>
+            <derived name="E_MicrowaveStep" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the microwave module is doing now</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the microwave module is doing, in words</xhtml>
+          </documentation>
+        </variable>
+        <variable name="powerStable">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">power is on and at setpoint</xhtml>
+          </documentation>
+        </variable>
+        <variable name="interlockNotMade">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">enable output did not turn on: an interlock is missing</xhtml>
+          </documentation>
+        </variable>
+        <variable name="powerDidNotStabilize">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">power did not reach the start-up band in time</xhtml>
+          </documentation>
+        </variable>
+        <variable name="powerOutOfTolerance">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">power drifted out of tolerance while running</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a0bc0272-e40b-5217-855e-fc86c6e8fbca</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
         <Folder Name="logic">
           <Folder Name="helpers">
             <Object Name="SecondsToTime" ObjectId="f1658c3d-48bb-50e4-8553-dbe0e405201d" />
             <Object Name="TimeToSeconds" ObjectId="70dcc322-5a93-545e-897c-962a712b74da" />
+            <Object Name="IsWithinTolerance" ObjectId="13f76604-d7b1-56e1-bd39-4ae45acd1461" />
           </Folder>
           <Folder Name="device_setup">
             <Object Name="DeviceSetup_PRG" ObjectId="e10edebc-bb1c-53ea-aaa9-37f2c2e68c4b" />
@@ -2080,6 +3006,18 @@ END_IF</xhtml>
             <Object Name="E_VacuumCommand" ObjectId="20ef0bf8-8ff6-5140-acfa-08ab34818383" />
             <Object Name="E_VacuumStep" ObjectId="25151b78-5b8d-5bfc-93ed-dd06ab4c9f24" />
             <Object Name="GVL_Vacuum" ObjectId="5cc7624a-7a9b-5c62-ab77-7c2f89812a4a" />
+          </Folder>
+          <Folder Name="gas">
+            <Object Name="Gas_PRG" ObjectId="5b3668ef-875e-5a45-ba0c-9b233abdcce3" />
+            <Object Name="E_GasCommand" ObjectId="1bd7fed5-967f-5b60-8fab-288a317f21a5" />
+            <Object Name="E_GasStep" ObjectId="9429801b-26e7-58f4-b1af-b63c6305a298" />
+            <Object Name="GVL_Gas" ObjectId="74b11aab-c2c5-526a-81a2-afe70d729ec5" />
+          </Folder>
+          <Folder Name="microwave">
+            <Object Name="Microwave_PRG" ObjectId="7a9af215-51c8-510d-bbaa-6ba4e15605e4" />
+            <Object Name="E_MicrowaveCommand" ObjectId="6264eca6-e6ce-5f25-8bd1-9f0995851074" />
+            <Object Name="E_MicrowaveStep" ObjectId="50fe1102-0e7c-5304-98e7-717805bd55ed" />
+            <Object Name="GVL_Microwave" ObjectId="a0bc0272-e40b-5217-855e-fc86c6e8fbca" />
           </Folder>
         </Folder>
       </ProjectStructure>

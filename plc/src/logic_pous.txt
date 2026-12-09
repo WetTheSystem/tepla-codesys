@@ -8,10 +8,15 @@ END_IF
 ========== TimeToSeconds function
   inputVars value:TIME
 TimeToSeconds := TIME_TO_REAL(value) / 1000.0;  // TIME_TO_REAL gives milliseconds
+========== IsWithinTolerance function
+  inputVars setpoint:REAL, measured:REAL, tolerance_pct:REAL
+  localVars band:REAL
+band := ABS(setpoint) * tolerance_pct / 100.0;
+IsWithinTolerance := ABS(measured - setpoint) <= band;
 ========== DeviceSetup_PRG program
   localVars done:BOOL
   localVars AI_COUNTS_AT_10V:REAL, AO_COUNTS_AT_10V:REAL, AI_COUNTS_AT_20MA:REAL
-IF NOT done THEN
+IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
 
     // ---------- digital inputs: present, normally open ----------
     GVL.model.door_switch.Name := 'Door closed switch';
@@ -66,6 +71,13 @@ IF NOT done THEN
     GVL.model.mfc01.full_name := GVL_Persist.settings.gasName[1];
     GVL.model.mfc01.enabled.present := TRUE;
     GVL.model.mfc01.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc01.id := 1;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc01.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc01.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc01.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc01.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc01.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[1];          // flow tolerance, %
+    GVL.model.mfc01.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[1] * 1000); // ms out of tolerance = fault
     GVL.model.mfc01.feedback.present := TRUE;
     GVL.model.mfc01.feedback.mode := 1;                   // auto
     GVL.model.mfc01.feedback.raw_min := 0;
@@ -87,6 +99,13 @@ IF NOT done THEN
     GVL.model.mfc02.full_name := GVL_Persist.settings.gasName[2];
     GVL.model.mfc02.enabled.present := TRUE;
     GVL.model.mfc02.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc02.id := 2;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc02.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc02.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc02.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc02.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc02.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[2];          // flow tolerance, %
+    GVL.model.mfc02.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[2] * 1000); // ms out of tolerance = fault
     GVL.model.mfc02.feedback.present := TRUE;
     GVL.model.mfc02.feedback.mode := 1;
     GVL.model.mfc02.feedback.raw_min := 0;
@@ -108,6 +127,13 @@ IF NOT done THEN
     GVL.model.mfc03.full_name := GVL_Persist.settings.gasName[3];
     GVL.model.mfc03.enabled.present := TRUE;
     GVL.model.mfc03.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc03.id := 3;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc03.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc03.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc03.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc03.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc03.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[3];          // flow tolerance, %
+    GVL.model.mfc03.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[3] * 1000); // ms out of tolerance = fault
     GVL.model.mfc03.feedback.present := TRUE;
     GVL.model.mfc03.feedback.mode := 1;
     GVL.model.mfc03.feedback.raw_min := 0;
@@ -129,6 +155,13 @@ IF NOT done THEN
     GVL.model.mfc04.full_name := GVL_Persist.settings.gasName[4];
     GVL.model.mfc04.enabled.present := TRUE;
     GVL.model.mfc04.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc04.id := 4;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc04.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc04.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc04.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc04.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc04.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[4];          // flow tolerance, %
+    GVL.model.mfc04.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[4] * 1000); // ms out of tolerance = fault
     GVL.model.mfc04.feedback.present := TRUE;
     GVL.model.mfc04.feedback.mode := 1;
     GVL.model.mfc04.feedback.raw_min := 0;
@@ -444,7 +477,7 @@ IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
     END_IF
 END_IF
 ========== Alarms_PRG program
-  localVars anyGasOn:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, doorDriveError:Alarm_FB
+  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB
 // Start the totals from zero; every Alarm_FB call below adds to them
 GVL_Alarms.counting.latchedCount := 0;
 GVL_Alarms.counting.unackedCount := 0;
@@ -459,6 +492,8 @@ GVL_Alarms.resetAll := GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.res
 
 anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
          OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+checkFlow := NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode <> E_UnitMode.AUTO);
 
 // ---------- 0-19 safety and machine ----------
 
@@ -518,6 +553,55 @@ basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s :
 // Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
 atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
     condition := GVL_Vacuum.atmosphereNotReached);
+
+// ---------- 40-59 gas and pressure ----------
+
+// Alarm 40: MFC 1 flow out of tolerance
+// Check: gas 1 supply pressure and valve, MFC 1 cable, MFC tolerance setting
+mfc1FlowFault(number := 40, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc01.faulted);
+
+// Alarm 41: MFC 2 flow out of tolerance
+// Check: gas 2 supply pressure and valve, MFC 2 cable, MFC tolerance setting
+mfc2FlowFault(number := 41, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc02.faulted);
+
+// Alarm 42: MFC 3 flow out of tolerance
+// Check: gas 3 supply pressure and valve, MFC 3 cable, MFC tolerance setting
+mfc3FlowFault(number := 42, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc03.faulted);
+
+// Alarm 43: MFC 4 flow out of tolerance
+// Check: gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting
+mfc4FlowFault(number := 43, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc04.faulted);
+
+// Alarm 44: Gas valve did not open or close
+// Check: interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids
+gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Gas.valvesDidNotOpen);
+
+// Alarm 45: Gas flows did not settle in time
+// Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
+gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// ---------- 60-79 microwave ----------
+
+// Alarm 60: Microwave could not turn on (interlock missing)
+// Check: Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on
+microwaveInterlockNotMade(number := 60, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.interlockNotMade);
+
+// Alarm 61: Microwave power did not settle at start-up
+// Check: generator power setpoint and forward power reading, tuning, Power stabilisation settings
+microwaveDidNotStabilize(number := 61, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerDidNotStabilize);
+
+// Alarm 62: Microwave power out of tolerance
+// Check: generator, magnetron, reflected power and tuning, Power tolerance settings
+microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerOutOfTolerance);
 
 // ---------- 80-99 door ----------
 
@@ -950,3 +1034,225 @@ ELSIF GVL_Vacuum.atBasePressure THEN
 ELSE
     GVL_HMI.Sts.chamberState := E_ChamberState.UNKNOWN;
 END_IF
+========== Gas_PRG program
+  localVars stepTimer:TON, lastStep:E_GasStep, stableTimer:TON, newCommand:E_GasCommand, wanted:array, valvesOpen:BOOL, flowsInBand:BOOL, mfc:INT, stopGas:BOOL
+  localVars VALVE_TIMEOUT:TIME, STABILIZE_TIMEOUT:TIME
+// Gas off on Hold, Stop, Abort and at the end of a recipe (the recipe executor asks again on resume)
+stopGas := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+        OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopGas AND GVL_Gas.step <> E_GasStep.IDLE AND GVL_Gas.step <> E_GasStep.CLOSE_GAS_VALVES
+   AND GVL_Gas.step <> E_GasStep.FAULTED THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Gas.command;
+GVL_Gas.command := E_GasCommand.NONE;
+IF newCommand <> E_GasCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Gas.valvesDidNotOpen := FALSE;
+    GVL_Gas.flowNotStable := FALSE;
+END_IF
+IF newCommand = E_GasCommand.FLOW THEN
+    GVL_Gas.step := E_GasStep.OPEN_GAS_VALVES;
+ELSIF newCommand = E_GasCommand.OFF THEN
+    GVL_Gas.step := E_GasStep.CLOSE_GAS_VALVES;
+END_IF
+
+// ---------- facts about MFC 1-4 (identical, so a loop) ----------
+FOR mfc := 1 TO 4 DO
+    wanted[mfc] := GVL_Gas.setpoint_sccm[mfc] > 0;
+END_FOR
+valvesOpen := (GVL.model.mfc01.enabled.ACTIVE OR NOT wanted[1]) AND (GVL.model.mfc02.enabled.ACTIVE OR NOT wanted[2])
+          AND (GVL.model.mfc03.enabled.ACTIVE OR NOT wanted[3]) AND (GVL.model.mfc04.enabled.ACTIVE OR NOT wanted[4]);
+flowsInBand :=
+    (NOT wanted[1] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[1], GVL.model.mfc01.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[1]))
+AND (NOT wanted[2] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[2], GVL.model.mfc02.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[2]))
+AND (NOT wanted[3] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[3], GVL.model.mfc03.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[3]))
+AND (NOT wanted[4] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[4], GVL.model.mfc04.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[4]));
+
+// ---------- time in step ----------
+IF GVL_Gas.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Gas.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Gas.step OF
+
+E_GasStep.IDLE:
+    // All gas off
+    GVL_Gas.statusText := 'Gas off';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+E_GasStep.OPEN_GAS_VALVES:
+    // Send setpoints and open the valve of every MFC with a setpoint above 0
+    GVL_Gas.statusText := 'Opening gas valves';
+    GVL.model.mfc01.setpoint.VALUE := GVL_Gas.setpoint_sccm[1];
+    GVL.model.mfc02.setpoint.VALUE := GVL_Gas.setpoint_sccm[2];
+    GVL.model.mfc03.setpoint.VALUE := GVL_Gas.setpoint_sccm[3];
+    GVL.model.mfc04.setpoint.VALUE := GVL_Gas.setpoint_sccm[4];
+    GVL.model.mfc01.enabled.permissives.0 := wanted[1];
+    GVL.model.mfc02.enabled.permissives.0 := wanted[2];
+    GVL.model.mfc03.enabled.permissives.0 := wanted[3];
+    GVL.model.mfc04.enabled.permissives.0 := wanted[4];
+    IF valvesOpen THEN
+        GVL_Gas.step := E_GasStep.WAIT_FOR_STABLE_FLOW;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.WAIT_FOR_STABLE_FLOW:
+    // Every flow must stay within tolerance for the gas stabilisation time (at least 1 s)
+    GVL_Gas.statusText := 'Waiting for gas flows to settle';
+    IF stableTimer.Q THEN
+        GVL_Gas.step := E_GasStep.FLOWING;
+    ELSIF stepTimer.ET > STABILIZE_TIMEOUT THEN
+        GVL_Gas.flowNotStable := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FLOWING:
+    // Flows stable. Out-of-tolerance during the step is caught by Thomas's mfC_fxn (mfcNN.faulted)
+    GVL_Gas.statusText := 'Gas flowing at setpoint';
+
+E_GasStep.CLOSE_GAS_VALVES:
+    // Setpoints to zero and close every gas valve
+    GVL_Gas.statusText := 'Closing gas valves';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+    IF NOT GVL.model.mfc01.enabled.ACTIVE AND NOT GVL.model.mfc02.enabled.ACTIVE
+       AND NOT GVL.model.mfc03.enabled.ACTIVE AND NOT GVL.model.mfc04.enabled.ACTIVE THEN
+        GVL_Gas.step := E_GasStep.IDLE;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;  // reported as a gas valve fault
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FAULTED:
+    // Something timed out: all gas requests off. Send FLOW or OFF to retry
+    GVL_Gas.statusText := 'Gas fault: see alarms';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+ELSE
+    GVL_Gas.step := E_GasStep.FAULTED;
+END_CASE
+
+// Stabilisation timer: only counts while waiting and every flow is in band
+stableTimer(IN := GVL_Gas.step = E_GasStep.WAIT_FOR_STABLE_FLOW AND flowsInBand,
+            PT := SecondsToTime(MAX(GVL_Persist.settings.gasStabTime_s, 1.0)));
+GVL_Gas.flowStable := GVL_Gas.step = E_GasStep.FLOWING;
+========== Microwave_PRG program
+  localVars stepTimer:TON, lastStep:E_MicrowaveStep, stableTimer:TON, driftTimer:TON, newCommand:E_MicrowaveCommand, forward_W:REAL, stopPower:BOOL
+  localVars ENABLE_TIMEOUT:TIME, STABILIZE_TIMEOUT:TIME
+forward_W := GVL.model.ps_feedback.VALUE;
+
+// Microwave off on Hold, Stop and Abort
+stopPower := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+          OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopPower AND GVL_Microwave.step <> E_MicrowaveStep.IDLE AND GVL_Microwave.step <> E_MicrowaveStep.TURN_OFF
+   AND GVL_Microwave.step <> E_MicrowaveStep.FAULTED THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Microwave.command;
+GVL_Microwave.command := E_MicrowaveCommand.NONE;
+IF newCommand <> E_MicrowaveCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Microwave.interlockNotMade := FALSE;
+    GVL_Microwave.powerDidNotStabilize := FALSE;
+    GVL_Microwave.powerOutOfTolerance := FALSE;
+END_IF
+IF newCommand = E_MicrowaveCommand.ON THEN
+    GVL_Microwave.step := E_MicrowaveStep.ENABLE_GENERATOR;
+ELSIF newCommand = E_MicrowaveCommand.OFF THEN
+    GVL_Microwave.step := E_MicrowaveStep.TURN_OFF;
+END_IF
+
+// ---------- time in step ----------
+IF GVL_Microwave.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Microwave.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Microwave.step OF
+
+E_MicrowaveStep.IDLE:
+    // Generator off
+    GVL_Microwave.statusText := 'Microwave off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+E_MicrowaveStep.ENABLE_GENERATOR:
+    // Send the setpoint and turn the enable on; the enable only turns on if every interlock is made
+    GVL_Microwave.statusText := 'Microwave: turning on';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.WAIT_FOR_STABLE_POWER;
+    ELSIF stepTimer.ET > ENABLE_TIMEOUT THEN
+        GVL_Microwave.interlockNotMade := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.WAIT_FOR_STABLE_POWER:
+    // Power must stay inside the start-up band (powerStab_pct) for powerStabTime_s
+    GVL_Microwave.statusText := 'Microwave: waiting for power to settle';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF stableTimer.Q THEN
+        GVL_Microwave.step := E_MicrowaveStep.RUNNING;
+    ELSIF stepTimer.ET > STABILIZE_TIMEOUT THEN
+        GVL_Microwave.powerDidNotStabilize := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.RUNNING:
+    // Power stable; out of tolerance (powerAlarm_pct) for powerAlarmDelay_s is a fault
+    GVL_Microwave.statusText := 'Microwave on at setpoint';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF driftTimer.Q AND NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode <> E_UnitMode.AUTO) THEN
+        GVL_Microwave.powerOutOfTolerance := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.TURN_OFF:
+    // Enable off and setpoint zero
+    GVL_Microwave.statusText := 'Microwave: turning off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+    IF NOT GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.IDLE;
+    END_IF
+
+E_MicrowaveStep.FAULTED:
+    // A check failed: generator off. Send ON or OFF to retry
+    GVL_Microwave.statusText := 'Microwave fault: see alarms';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+ELSE
+    GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+END_CASE
+
+// Start-up band timer: counts while waiting and power is inside powerStab_pct
+stableTimer(IN := GVL_Microwave.step = E_MicrowaveStep.WAIT_FOR_STABLE_POWER
+                  AND IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.powerStabTime_s));
+// Drift timer: counts while running and power is outside powerAlarm_pct
+driftTimer(IN := GVL_Microwave.step = E_MicrowaveStep.RUNNING
+                 AND NOT IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerAlarm_pct),
+           PT := SecondsToTime(GVL_Persist.settings.powerAlarmDelay_s));
+GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;

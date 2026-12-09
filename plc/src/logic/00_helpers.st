@@ -20,3 +20,18 @@ VAR_INPUT
 END_VAR
 TimeToSeconds := TIME_TO_REAL(value) / 1000.0;  // TIME_TO_REAL gives milliseconds
 END_FUNCTION
+
+// TRUE when a measured value is within +/- tolerance_pct of its setpoint.
+// Example: setpoint 100, tolerance 5 % -> TRUE for 95 to 105.
+FUNCTION IsWithinTolerance : BOOL
+VAR_INPUT
+    setpoint      : REAL;  // the value asked for
+    measured      : REAL;  // the value read back
+    tolerance_pct : REAL;  // allowed difference, % of setpoint
+END_VAR
+VAR
+    band : REAL;  // allowed difference in engineering units
+END_VAR
+band := ABS(setpoint) * tolerance_pct / 100.0;
+IsWithinTolerance := ABS(measured - setpoint) <= band;
+END_FUNCTION

@@ -2169,7 +2169,912 @@
         </body>
         <addData>
           <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
-            <ObjectId>5ea4945d-ae65-4a9b-bfd0-508db99088a0</ObjectId>
+            <ObjectId>4787b26d-177c-4148-a038-8025c093e8dd</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="mfC_fxn" pouType="functionBlock">
+        <interface>
+          <inOutVars>
+            <variable name="mfc">
+              <type>
+                <derived name="mfC" />
+              </type>
+            </variable>
+          </inOutVars>
+          <localVars>
+            <variable name="in_valve">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="out_valve">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="purge_valve">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="bypass_valve">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc_feedback">
+              <type>
+                <derived name="aiC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc_setpoint">
+              <type>
+                <derived name="aoC_fxn" />
+              </type>
+            </variable>
+            <variable name="flow_ok">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="flow_fault_tmr">
+              <type>
+                <derived name="TON" />
+              </type>
+            </variable>
+            <variable name="scan_first_scan">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="TRUE" />
+              </initialValue>
+            </variable>
+            <variable name="out_mfc_enabled">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="mfc_enabled">
+              <type>
+                <derived name="doC_fxn" />
+              </type>
+            </variable>
+            <variable name="mfc_request_latched">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="newVar">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="mfc_requested">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+          </localVars>
+          <inputVars>
+            <variable name="in_feedback">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+          </inputVars>
+          <outputVars>
+            <variable name="out_setpoint">
+              <type>
+                <DINT />
+              </type>
+            </variable>
+            <variable name="out_in_valve">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="out_out_valve">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="out_bypass_valve">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="out_purge_valve">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+          </outputVars>
+          <inOutVars>
+            <variable name="mfcs_active">
+              <type>
+                <DWORD />
+              </type>
+            </variable>
+          </inOutVars>
+          <localVars>
+            <variable name="low_limit">
+              <type>
+                <REAL />
+              </type>
+            </variable>
+            <variable name="high_limit">
+              <type>
+                <REAL />
+              </type>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <LD>
+            <!--ObjectVersion: LD2-->
+            <leftPowerRail localId="0">
+              <position x="0" y="0" />
+              <connectionPointOut formalParameter="none" />
+            </leftPowerRail>
+            <comment localId="3" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">calculate each mfc relavent id mask for checking forbidden pairs</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="2">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <block localId="4" typeName="EXECUTE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/stcode" handleUnknown="implementation">
+                  <STCode xmlns="">mfc.id_mask := SHL(DWORD#1, mfc.id);</STCode>
+                </data>
+              </addData>
+            </block>
+            <comment localId="7" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">mfc specific IO</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="6">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <inVariable localId="10">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.enabled</expression>
+            </inVariable>
+            <block localId="9" typeName="doC_fxn" instanceName="mfc_enabled">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="10" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="out">
+                  <connectionPointOut>
+                    <expression>mfc_requested</expression>
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <inVariable localId="13">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.in_valve</expression>
+            </inVariable>
+            <block localId="12" typeName="doC_fxn" instanceName="in_valve">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="13" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="14">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="12" formalParameter="out" />
+              </connectionPointIn>
+              <expression>out_in_valve</expression>
+            </outVariable>
+            <inVariable localId="16">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.out_valve</expression>
+            </inVariable>
+            <block localId="15" typeName="doC_fxn" instanceName="out_valve">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="16" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="17">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="15" formalParameter="out" />
+              </connectionPointIn>
+              <expression>out_out_valve</expression>
+            </outVariable>
+            <inVariable localId="19">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.purge_valve</expression>
+            </inVariable>
+            <block localId="18" typeName="doC_fxn" instanceName="purge_valve">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="19" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="20">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="18" formalParameter="out" />
+              </connectionPointIn>
+              <expression>out_purge_valve</expression>
+            </outVariable>
+            <inVariable localId="22">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.bypass_valve</expression>
+            </inVariable>
+            <block localId="21" typeName="doC_fxn" instanceName="bypass_valve">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="doc">
+                  <connectionPointIn>
+                    <connection refLocalId="22" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="23">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="21" formalParameter="out" />
+              </connectionPointIn>
+              <expression>out_bypass_valve</expression>
+            </outVariable>
+            <inVariable localId="25">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.setpoint</expression>
+            </inVariable>
+            <block localId="24" typeName="aoC_fxn" instanceName="mfc_setpoint">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aoc">
+                  <connectionPointIn>
+                    <connection refLocalId="25" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="out">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <outVariable localId="74">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="24" formalParameter="out" />
+              </connectionPointIn>
+              <expression>out_setpoint</expression>
+            </outVariable>
+            <inVariable localId="27">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>mfc.feedback</expression>
+            </inVariable>
+            <inVariable localId="28">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>in_feedback</expression>
+            </inVariable>
+            <block localId="26" typeName="aiC_fxn" instanceName="mfc_feedback">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="aiC">
+                  <connectionPointIn>
+                    <connection refLocalId="27" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="in">
+                  <connectionPointIn>
+                    <connection refLocalId="28" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables />
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <vendorElement localId="8">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ParallelBranch</xhtml>
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/ldparallelbranch" handleUnknown="implementation">
+                  <ParallelBranch mode="sce" xmlns="">
+                    <BranchInput>
+                      <connectionPointIn>
+                        <connection refLocalId="0" />
+                      </connectionPointIn>
+                    </BranchInput>
+                    <BranchTrees>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="9" formalParameter="ENO" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="14" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="17" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="20" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="23" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="24" />
+                        </connectionPointIn>
+                      </Tree>
+                      <Tree>
+                        <connectionPointIn>
+                          <connection refLocalId="26" />
+                        </connectionPointIn>
+                      </Tree>
+                    </BranchTrees>
+                  </ParallelBranch>
+                </data>
+              </addData>
+            </vendorElement>
+            <comment localId="31" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">forbbiden pair functionality</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="30">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <block localId="32" typeName="EXECUTE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/stcode" handleUnknown="implementation">
+                  <STCode xmlns="">// Evaluate the request that was captured LAST scan
+mfc.pair_conflict :=
+    ((mfcs_active AND NOT mfc.id_mask)
+    AND mfc.forbidden_mask) &lt;&gt; DWORD#0;
+
+out_mfc_enabled :=
+    mfc_request_latched
+    AND NOT mfc.pair_conflict;
+
+// Update active mask from actual enable state
+IF out_mfc_enabled THEN
+    mfcs_active := mfcs_active OR mfc.id_mask;
+ELSE
+    mfcs_active := mfcs_active AND NOT mfc.id_mask;
+END_IF;
+
+// LAST operation: capture request for next scan
+mfc_request_latched := mfc_requested;</STCode>
+                </data>
+              </addData>
+            </block>
+            <comment localId="35" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="34">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="36" negated="true" edge="rising">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>out_mfc_enabled</variable>
+            </contact>
+            <coil localId="38" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="36" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.in_valve.permissives.0</variable>
+            </coil>
+            <coil localId="39" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="36" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.out_valve.permissives.0</variable>
+            </coil>
+            <inVariable localId="41">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>REAL#0</expression>
+            </inVariable>
+            <block localId="40" typeName="MOVE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="36" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="">
+                  <connectionPointIn>
+                    <connection refLocalId="41" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+            </block>
+            <outVariable localId="42">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="40" formalParameter="" />
+              </connectionPointIn>
+              <expression>mfc.setpoint.VALUE</expression>
+            </outVariable>
+            <comment localId="45" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">if forbidden pair passes, move on to turning on valves and passing setpoint</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="44">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="46">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>out_mfc_enabled</variable>
+            </contact>
+            <contact localId="47" negated="true">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="46" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.purge_needed</variable>
+            </contact>
+            <coil localId="49" storage="set">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="47" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.out_valve.permissives.0</variable>
+            </coil>
+            <coil localId="50" storage="set">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="47" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.in_valve.permissives.0</variable>
+            </coil>
+            <contact localId="51">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="47" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.TOXIC</variable>
+            </contact>
+            <coil localId="52" storage="set">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="51" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.purge_needed</variable>
+            </coil>
+            <comment localId="55" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">calculate top and bottom flow values to check for flow faults</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="54">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <block localId="56" typeName="EXECUTE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="0" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/stcode" handleUnknown="implementation">
+                  <STCode xmlns="">high_limit := (mfc.allowed_variance/100 + 1) * mfc.setpoint.VALUE;
+low_limit := (1 - mfc.allowed_variance/100) * mfc.setpoint.VALUE;</STCode>
+                </data>
+              </addData>
+            </block>
+            <comment localId="59" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">if enabled, but not flowing correctly then show a fault, clear if flow is okay, handle response to flow fault outside of this fxn</xhtml>
+              </content>
+            </comment>
+            <vendorElement localId="58">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="60">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>out_mfc_enabled</variable>
+            </contact>
+            <block localId="62" typeName="EXECUTE">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="EN">
+                  <connectionPointIn>
+                    <connection refLocalId="60" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="ENO">
+                  <connectionPointOut />
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/stcode" handleUnknown="implementation">
+                  <STCode xmlns="">IF (low_limit &lt; mfc.feedback.VALUE) AND (high_limit &gt; mfc.feedback.VALUE) THEN
+	flow_ok := TRUE;
+ELSE
+	flow_ok := FALSE;
+END_IF;</STCode>
+                </data>
+              </addData>
+            </block>
+            <contact localId="63" negated="true">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="60" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>flow_ok</variable>
+            </contact>
+            <inVariable localId="65">
+              <position x="0" y="0" />
+              <connectionPointOut />
+              <expression>DINT_TO_TIME(mfc.fault_timeout)</expression>
+            </inVariable>
+            <block localId="64" typeName="TON" instanceName="flow_fault_tmr">
+              <position x="0" y="0" />
+              <inputVariables>
+                <variable formalParameter="IN">
+                  <connectionPointIn>
+                    <connection refLocalId="63" />
+                  </connectionPointIn>
+                </variable>
+                <variable formalParameter="PT">
+                  <connectionPointIn>
+                    <connection refLocalId="65" />
+                  </connectionPointIn>
+                </variable>
+              </inputVariables>
+              <inOutVariables />
+              <outputVariables>
+                <variable formalParameter="Q">
+                  <connectionPointOut />
+                </variable>
+                <variable formalParameter="ET">
+                  <connectionPointOut>
+                    <expression />
+                  </connectionPointOut>
+                </variable>
+              </outputVariables>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdcalltype" handleUnknown="implementation">
+                  <CallType xmlns="">functionblock</CallType>
+                </data>
+              </addData>
+            </block>
+            <coil localId="67" storage="set">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="64" formalParameter="Q" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.faulted</variable>
+            </coil>
+            <contact localId="68">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="60" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>flow_ok</variable>
+            </contact>
+            <coil localId="69" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="68" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>mfc.faulted</variable>
+            </coil>
+            <comment localId="72" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="71">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <coil localId="73" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>scan_first_scan</variable>
+            </coil>
+            <rightPowerRail localId="2147483647">
+              <position x="0" y="0" />
+              <connectionPointIn />
+            </rightPowerRail>
+          </LD>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>4787b26d-177c-4148-a038-8025c093e8dd</ObjectId>
           </data>
         </addData>
       </pou>
@@ -2325,6 +3230,9 @@ END_IF</xhtml>
         </Folder>
         <Folder Name="fxns_HELPERS">
           <Object Name="scaling_fxn" ObjectId="71ec4e93-c434-431f-934f-f5e7c030977b" />
+        </Folder>
+        <Folder Name="fxns_IO">
+          <Object Name="mfC_fxn" ObjectId="4787b26d-177c-4148-a038-8025c093e8dd" />
         </Folder>
         <Object Name="model_PRG" ObjectId="5ea4945d-ae65-4a9b-bfd0-508db99088a0" />
       </ProjectStructure>

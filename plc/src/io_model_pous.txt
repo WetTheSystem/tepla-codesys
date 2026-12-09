@@ -133,6 +133,59 @@
    inVariable GVL.model.horn
    BLOCK doC_fxn horn_fxn
    coil GVL.local_do01_byte2.0
+===== mfC_fxn
+   // calculate each mfc relavent id mask for checking forbidden pairs
+   BLOCK EXECUTE 
+   // mfc specific IO
+   inVariable mfc.enabled
+   BLOCK doC_fxn mfc_enabled
+   inVariable mfc.in_valve
+   BLOCK doC_fxn in_valve
+   outVariable out_in_valve
+   inVariable mfc.out_valve
+   BLOCK doC_fxn out_valve
+   outVariable out_out_valve
+   inVariable mfc.purge_valve
+   BLOCK doC_fxn purge_valve
+   outVariable out_purge_valve
+   inVariable mfc.bypass_valve
+   BLOCK doC_fxn bypass_valve
+   outVariable out_bypass_valve
+   inVariable mfc.setpoint
+   BLOCK aoC_fxn mfc_setpoint
+   outVariable out_setpoint
+   inVariable mfc.feedback
+   inVariable in_feedback
+   BLOCK aiC_fxn mfc_feedback
+   // forbbiden pair functionality
+   BLOCK EXECUTE 
+   // 
+   contact/ out_mfc_enabled
+   coil(reset) mfc.in_valve.permissives.0
+   coil(reset) mfc.out_valve.permissives.0
+   inVariable REAL#0
+   BLOCK MOVE 
+   outVariable mfc.setpoint.VALUE
+   // if forbidden pair passes, move on to turning on valves and passing setpoint
+   contact out_mfc_enabled
+   contact/ mfc.purge_needed
+   coil(set) mfc.out_valve.permissives.0
+   coil(set) mfc.in_valve.permissives.0
+   contact mfc.TOXIC
+   coil(set) mfc.purge_needed
+   // calculate top and bottom flow values to check for flow faults
+   BLOCK EXECUTE 
+   // if enabled, but not flowing correctly then show a fault, clear if flow is okay, handle response to flow fault outside of this fxn
+   contact out_mfc_enabled
+   BLOCK EXECUTE 
+   contact/ flow_ok
+   inVariable DINT_TO_TIME(mfc.fault_timeout)
+   BLOCK TON flow_fault_tmr
+   coil(set) mfc.faulted
+   contact flow_ok
+   coil(reset) mfc.faulted
+   // 
+   coil(reset) scan_first_scan
 ========== scaling_fxn functionBlock
   inputVars in:REAL, inRawMax:REAL, inRawMin:REAL, inScaledMax:REAL, inScaledMin:REAL, offset:REAL, factor:REAL, noiseLevel:REAL
   outputVars out:REAL

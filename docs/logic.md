@@ -33,11 +33,12 @@ Import at the project root (select the project name first) unless it says Applic
 3. `io_model.xml`. Let it replace `model`, `model_PRG` and `scaling_fxn`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
-   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `scanFirstScan_PRG`,
-   `processControl_PRG`, `processControl_SFC`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
-   Not called any more (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
-   `Interlocks_PRG`), `vacuumControl_PRG` and `vacuumControl_SFC` (replaced by `Vacuum_PRG`; two programs
-   must not both drive the roughing and vent valves). The old process SFC stays until the recipe executor lands.
+   `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Microwave_PRG`,
+   `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
+   No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
+   `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
+   (its gas and power parts are replaced by `Gas_PRG` and `Microwave_PRG`; the recipe executor replaces the
+   rest). Two programs must never drive the same output request bit.
 6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why
@@ -118,3 +119,13 @@ STOPPING/COMPLETING = purge and vent; ABORTING = everything off now. The recipe 
 back through `GVL_Unit.allStepsDone`, `shutdownDone` and `resumeDone`. Mode changes are accepted only
 in Stopped, Idle, Aborted or Complete. Reset also resets alarms. At Start the selected recipe is copied
 to `GVL_Unit.runningRecipe`, so editing recipes during a run cannot change it.
+
+## Fixes to Thomas's IO layer
+
+| Object | Problem | Fix |
+|---|---|---|
+| `scaling_fxn` | ignored `inRawMin`/`inScaledMin`; stale output on a bad range | straight line through both end points; bad range = 0 |
+| `mfC_fxn` | low flow limit used `+1`, so low = high and `flow_ok` was never TRUE (every MFC faulted after 5 s) | `low_limit := (1 - allowed_variance/100) * setpoint` |
+| `mfC_fxn` | flow fault delay fixed at `T#5s` | uses the struct's own `fault_timeout` (ms), set from `mfcAlarmDelay_s` |
+| `mfC_fxn` | setpoint `aoC_fxn` output not connected, so `out_setpoint` (the analog output) stayed 0 | connected to `out_setpoint` |
+| `monMFC_PRG` | MFC 2 bits written twice, MFC 3 never | replaced by `Interlocks_PRG` |

@@ -153,13 +153,43 @@ def keep_folders(struct, names):
     return '\n' + ''.join(out) + '      '
 
 
+def strip_out_cpo(pou):
+    """CODESYS exports an empty connectionPointOut in outVariable, but its importer rejects it."""
+    return re.sub(r'(<outVariable [^>]*>(?:(?!</outVariable>).)*?</connectionPointIn>\s*)<connectionPointOut />\s*',
+                  r'\1', pou, flags=re.S)
+
+
+def patch_mfc_fxn(base):
+    """Thomas's mfC_fxn with three fixes (see docs/logic.md, IO layer fixes)."""
+    pou = re.search(r'      <pou name="mfC_fxn".*?</pou>\n', base, re.S).group(0)
+    # 1. low flow limit used +1 instead of -1, so low = high and flow_ok was never TRUE
+    old = 'low_limit := (mfc.allowed_variance/100 + 1) * mfc.setpoint.VALUE;'
+    assert old in pou
+    pou = pou.replace(old, 'low_limit := (1 - mfc.allowed_variance/100) * mfc.setpoint.VALUE;')
+    # 2. flow fault delay was a fixed T#5s; use the struct's own fault_timeout (ms), set by DeviceSetup_PRG
+    assert pou.count('<expression>T#5s</expression>') == 1
+    pou = pou.replace('<expression>T#5s</expression>', '<expression>DINT_TO_TIME(mfc.fault_timeout)</expression>')
+    # 3. the setpoint aoC_fxn output was not connected, so out_setpoint (the analog output) stayed 0
+    i = pou.index('instanceName="mfc_setpoint"')
+    j = pou.index('<outputVariables />', i)
+    pou = pou[:j] + ('<outputVariables>\n                <variable formalParameter="out">\n'
+                     '                  <connectionPointOut />\n                </variable>\n'
+                     '              </outputVariables>') + pou[j + len('<outputVariables />'):]
+    lid = re.search(r'<block localId="(\d+)"[^>]*instanceName="mfc_setpoint"', pou).group(1)
+    new_id = max(int(x) for x in re.findall(r'localId="(\d+)"', pou) if x != '2147483647') + 1
+    k = pou.index('</block>', i) + len('</block>\n')
+    pou = pou[:k] + (f'            <outVariable localId="{new_id}">\n              <position x="0" y="0" />\n'
+                     f'              <connectionPointIn>\n                <connection refLocalId="{lid}" formalParameter="out" />\n'
+                     '              </connectionPointIn>\n              <expression>out_setpoint</expression>\n'
+                     '            </outVariable>\n') + pou[k:]
+    return pou
+
+
 def main():
     baseline, out, sources = sys.argv[1], sys.argv[2], sys.argv[3:]
     base = open(baseline, encoding='utf-8').read()
     pou = re.search(r'      <pou name="model_PRG".*?</pou>\n', base, re.S).group(0)
-    # CODESYS exports an empty connectionPointOut in outVariable but its importer rejects it
-    pou = re.sub(r'(<outVariable [^>]*>(?:(?!</outVariable>).)*?</connectionPointIn>\s*)<connectionPointOut />\s*',
-                 r'\1', pou, flags=re.S)
+    pou = strip_out_cpo(pou)
     used = [int(x) for x in re.findall(r'localId="(\d+)"', pou) if x != '2147483647']
     nid = max(used) + 1
     rungs, locals_ = '', ''
@@ -174,7 +204,7 @@ def main():
     pou = pou.replace('          </localVars>\n        </interface>', locals_ + '          </localVars>\n        </interface>', 1)
     dtypes, gvls = [], []
     text = '\n'.join(s2p.strip_block_comments(open(f, encoding='utf-8').read()) for f in sources)
-    pous = [pou]
+    pous = [pou, strip_out_cpo(patch_mfc_fxn(base))]
     for m in s2p.POU.finditer(text):
         pous.append(s2p.pou_xml(m)[2])
     s2p.parse_types_and_gvls(s2p.POU.sub('', text), dtypes, gvls)
