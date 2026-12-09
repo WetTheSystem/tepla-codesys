@@ -30,16 +30,25 @@ Import at the project root (select the project name first) unless it says Applic
 
 1. `contract_v1.xml` (types, GVL_HMI, GVL_Const).
 2. `contract_v1_persist.xml`, with **Application** selected.
-3. `io_model.xml`. Let it replace `model`, `model_PRG`, `scaling_fxn`, `mfC_fxn` and `aiC_fxn`.
+3. `io_model.xml`. Let it replace `model`, `model_PRG`, `scaling_fxn`, `mfC_fxn`, `aiC_fxn` and `scanFirstScan_PRG`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
    `SimChamber_PRG` (does nothing unless `GVL_Sim.enabled`), `HmiInput_PRG`, `DeviceSetup_PRG`, `Unit_PRG`,
    `RecipeExec_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
    `SystemTests_PRG`, `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
-   No longer called (the POUs stay until a later PR deletes them): `monMFC_PRG` (replaced by
-   `Interlocks_PRG`), `vacuumControl_PRG/_SFC` (replaced by `Vacuum_PRG`), `processControl_PRG/_SFC`
-   (replaced by `RecipeExec_PRG` with `Gas_PRG`, `Pressure_PRG` and `Microwave_PRG`). Two programs must never drive the same output request bit.
-6. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
+   Two programs must never drive the same output request bit.
+6. Delete the old programs by hand (an import cannot delete objects). They are replaced as shown:
+   - `monMFC_PRG` (by `Interlocks_PRG`)
+   - `vacuumControl_PRG`, `vacuumControl_SFC` (by `Vacuum_PRG`)
+   - `processControl_PRG`, `processControl_SFC` (by `RecipeExec_PRG` with `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`)
+   - types `Recipe`, `RecipeStepParameters` and their folder `recipe_datatypes` (by the contract's recipe types)
+   - in `GVL`, the 18 variables only those programs used: `message_vacuumControl`, `pumpdownOK`, `ventOK`,
+     `button_resetSFCs`, `button_startProcess`, `button_stopProcess`, `button_startPumpdown`, `button_startVent`,
+     `button_skipStep`, `button_pressOK`, `setting_crossoverPressure`, `setting_basePressure`,
+     `setting_interlockPressure`, `setting_overventTime`, `blank_recipe`, `blank_step`, `default_recipes`, `loadedRecipe`.
+     Keep `MFCS_ACTIVE`, `scanfirstscan`, `model` and every `local_*` channel (spares too: they are IO-mapped).
+   `io_model.xml` already replaces `scanFirstScan_PRG` without its old `vacuumControl_SFC.SFCReset` network.
+7. Build (F11). Tested 2026-12-08 on a copy of Tepla001 in CODESYS 3.5 SP22 P3: 0 errors, 0 warnings.
 
 ## Scan order and why
 

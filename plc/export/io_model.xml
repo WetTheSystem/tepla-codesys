@@ -3823,6 +3823,86 @@ END_IF;</STCode>
           </data>
         </addData>
       </pou>
+      <pou name="scanFirstScan_PRG" pouType="program">
+        <interface />
+        <body>
+          <LD>
+            <!--ObjectVersion: LD2-->
+            <leftPowerRail localId="0">
+              <position x="0" y="0" />
+              <connectionPointOut formalParameter="none" />
+            </leftPowerRail>
+            <comment localId="3" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <vendorElement localId="2">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <contact localId="4" negated="true">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.scanfirstscan</variable>
+            </contact>
+            <jump localId="5" label="end_sfs">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="4" />
+              </connectionPointIn>
+            </jump>
+            <comment localId="12" height="0" width="0">
+              <position x="0" y="0" />
+              <content>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </content>
+            </comment>
+            <label localId="10" label="end_sfs">
+              <position x="0" y="0" />
+            </label>
+            <vendorElement localId="11">
+              <position x="0" y="0" />
+              <alternativeText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml" />
+              </alternativeText>
+              <addData>
+                <data name="http://www.3s-software.com/plcopenxml/fbdelementtype" handleUnknown="implementation">
+                  <ElementType xmlns="">networktitle</ElementType>
+                </data>
+              </addData>
+            </vendorElement>
+            <coil localId="13" storage="reset">
+              <position x="0" y="0" />
+              <connectionPointIn>
+                <connection refLocalId="0" />
+              </connectionPointIn>
+              <connectionPointOut />
+              <variable>GVL.scanfirstscan</variable>
+            </coil>
+            <rightPowerRail localId="2147483647">
+              <position x="0" y="0" />
+              <connectionPointIn />
+            </rightPowerRail>
+          </LD>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>92e2dbc4-8bcb-4d20-9cea-57cdf3a27344</ObjectId>
+          </data>
+        </addData>
+      </pou>
       <pou name="scaling_fxn" pouType="functionBlock">
         <interface>
           <inputVars>
@@ -3981,6 +4061,7 @@ END_IF</xhtml>
           <Object Name="mfC_fxn" ObjectId="4787b26d-177c-4148-a038-8025c093e8dd" />
         </Folder>
         <Object Name="model_PRG" ObjectId="5ea4945d-ae65-4a9b-bfd0-508db99088a0" />
+        <Object Name="scanFirstScan_PRG" ObjectId="92e2dbc4-8bcb-4d20-9cea-57cdf3a27344" />
       </ProjectStructure>
     </data>
   </addData>

@@ -11,6 +11,7 @@
   localVars scan_first_scan:BOOL, scaling_fxn01:scaling_fxn, in_real:REAL
   inOutVars aiC:aiC
   inputVars in:DINT
+========== scanFirstScan_PRG program
 ========== scaling_fxn functionBlock
   inputVars in:REAL, inRawMax:REAL, inRawMin:REAL, inScaledMax:REAL, inScaledMin:REAL, offset:REAL, factor:REAL, noiseLevel:REAL
   outputVars out:REAL

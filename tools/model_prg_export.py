@@ -183,6 +183,16 @@ def patch_aic_fxn(base):
     return add_eno(strip_out_cpo(pou))
 
 
+def patch_scan_first_scan(base):
+    """Thomas's scanFirstScan_PRG reset the old vacuumControl_SFC on the first scan. That SFC is
+    retired, so its network (title, comment and the SFCReset coil) is removed; the rest is unchanged."""
+    pou = re.search(r'      <pou name="scanFirstScan_PRG".*?</pou>\n', base, re.S).group(0)
+    net = re.search(r'            <comment localId="8".*?<variable>vacuumControl_SFC.SFCReset</variable>\n'
+                    r'            </coil>\n', pou, re.S)
+    assert net and net.group(0).count('<coil') == 1
+    return pou.replace(net.group(0), '')
+
+
 def patch_mfc_fxn(base):
     """Thomas's mfC_fxn with three fixes (see docs/logic.md, IO layer fixes)."""
     pou = re.search(r'      <pou name="mfC_fxn".*?</pou>\n', base, re.S).group(0)
@@ -228,7 +238,7 @@ def main():
     pou = pou.replace('          </localVars>\n        </interface>', locals_ + '          </localVars>\n        </interface>', 1)
     dtypes, gvls = [], []
     text = '\n'.join(s2p.strip_block_comments(open(f, encoding='utf-8').read()) for f in sources)
-    pous = [pou, add_eno(strip_out_cpo(patch_mfc_fxn(base))), patch_aic_fxn(base)]
+    pous = [pou, add_eno(strip_out_cpo(patch_mfc_fxn(base))), patch_aic_fxn(base), patch_scan_first_scan(base)]
     for m in s2p.POU.finditer(text):
         pous.append(s2p.pou_xml(m)[2])
     s2p.parse_types_and_gvls(s2p.POU.sub('', text), dtypes, gvls)
