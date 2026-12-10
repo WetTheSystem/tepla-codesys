@@ -1,4 +1,4 @@
-// Contract v1 enums. The numbers are shared with the HMI: never renumber, only add new values at the end.
+// Contract v2 enums. The numbers are shared with the HMI: never renumber, only add new values at the end.
 
 {attribute 'qualified_only'}
 {attribute 'strict'}

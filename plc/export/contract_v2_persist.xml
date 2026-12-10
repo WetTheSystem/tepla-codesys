@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0200">
   <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 3" creationDateTime="2026-12-08T00:00:00" />
-  <contentHeader name="contract_v1_persist">
+  <contentHeader name="contract_v2_persist">
     <coordinateInfo>
       <fbd><scaling x="1" y="1" /></fbd>
       <ld><scaling x="1" y="1" /></ld>
@@ -66,7 +66,7 @@
     </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
-        <Folder Name="contract_v1_persist">
+        <Folder Name="contract_v2_persist">
             <Object Name="GVL_Persist" ObjectId="ec44addb-20d8-5961-a049-4fa4d4182e02" />
         </Folder>
       </ProjectStructure>

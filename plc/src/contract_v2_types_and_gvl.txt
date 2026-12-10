@@ -1,0 +1,35 @@
+TYPE E_UnitState
+
+TYPE E_UnitMode
+
+TYPE E_StepPhase
+
+TYPE E_ChamberState
+
+TYPE E_EmState
+
+TYPE E_EndMode
+
+TYPE E_PressureCtlType
+
+TYPE E_AlarmSeverity
+
+TYPE E_RecipeCmd
+
+TYPE E_CmdResult
+
+TYPE E_SystemTest
+
+GVL GVL_Const
+  HMI_INTERFACE_VERSION : UINT := 2  // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v2: arrays start at 0)
+  MAX_RECIPES : INT := 20  // recipes stored in the PLC
+  MAX_STEPS : INT := 10  // steps per recipe
+  MAX_ALARMS : INT := 128  // alarm numbers 0-127
+GVL GVL_HMI
+  Cmd : ST_HmiCmd  // buttons and requests from the HMI
+  Sts : ST_HmiSts  // everything the HMI displays
+  Set : ST_Settings  // Settings screen values; Cmd.applySettings checks and saves them
+  Recipe : ST_HmiRecipe  // recipe edit screen and pick list
+  Manual : ST_HmiManual  // manual control screen
+  Alarm : ST_HmiAlarm  // alarm bits for the HMI event log
+  Test : ST_HmiTest  // system tests screen

@@ -1,5 +1,5 @@
 // GVL_Persist must live under Application in CODESYS (a persistent list is not allowed in the POU pool),
-// so it is exported on its own as plc/export/contract_v1_persist.xml.
+// so it is exported on its own as plc/export/contract_v2_persist.xml.
 
 {attribute 'qualified_only'}
 VAR_GLOBAL PERSISTENT RETAIN

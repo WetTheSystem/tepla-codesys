@@ -9,7 +9,7 @@
 Regenerate the generated files after a contract change:
 
 ```
-python3 tools/hmi_tag_table.py docs/GVL_HMI_v1.md plc/src/contract/*.st
+python3 tools/hmi_tag_table.py docs/GVL_HMI_v2.md plc/src/contract/*.st
 python3 tools/hmi_driver_check.py hmi/spec/driver_check.md plc/src/contract/*.st
 python3 tools/hmi_state_texts.py hmi/spec/state_texts plc/src/contract/00_enums.st
 ```
