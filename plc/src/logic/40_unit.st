@@ -36,7 +36,7 @@ VAR
     lastState      : E_UnitState;  // state on the previous scan, to restart stateTimer
     timedOut       : BOOL;         // the current state has run past its timeout
     rfAndGasOff    : BOOL;         // microwave off and every gas valve closed
-    recipeIsValid  : BOOL;         // selected recipe number is 1-20 and has an enabled step
+    selectedRecipeOk : BOOL;       // selected recipe is 1-20 and passes RecipeIsValid
     recipeProblem  : STRING(80);   // why the selected recipe can not run ('' = it can)
     selected       : INT;          // recipe number Start will run
 END_VAR
@@ -55,10 +55,10 @@ rfAndGasOff := NOT GVL.model.ps_enable.ACTIVE
 
 // Selected recipe must be 1-20 and pass the same check as the recipe screen's Save
 selected := GVL_Persist.selectedRecipe;
-recipeIsValid := FALSE;
+selectedRecipeOk := FALSE;
 recipeProblem := 'No recipe selected';
 IF selected >= 1 AND selected <= GVL_Const.MAX_RECIPES THEN
-    recipeIsValid := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
+    selectedRecipeOk := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
                                    problem => recipeProblem);
 END_IF
 
@@ -247,7 +247,7 @@ GVL_Unit.blockers.alarmOnList := GVL_Alarms.summary.startInhibitActive OR GVL_Al
                               OR GVL_Alarms.summary.abortActive;
 GVL_Unit.blockers.safetyRelayOpen := NOT GVL.model.safety_relay_ok.ACTIVE;
 GVL_Unit.blockers.doorNotClosed := NOT GVL.model.door_switch.ACTIVE;
-GVL_Unit.blockers.noValidRecipe := NOT recipeIsValid;
+GVL_Unit.blockers.noValidRecipe := NOT selectedRecipeOk;
 
 // ---------- publish to the HMI ----------
 

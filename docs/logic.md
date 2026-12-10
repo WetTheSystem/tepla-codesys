@@ -64,6 +64,7 @@ Import at the project root (select the project name first) unless it says Applic
 ## Conventions
 
 - Do not name a variable `S` or `R`: they are reserved words in CODESYS ST (set/reset).
+- Names ignore case: a local `recipeIsValid` hides the function `RecipeIsValid`. Never reuse a POU name.
 
 - `_PRG` = program, `_FB` = function block, plain name = function. Thomas's `_fxn` FBs keep their names.
 - `GVL_HMI` is only read or written by `HmiInput_PRG`, `HmiOutput_PRG`, `Alarms_PRG` and (later) the

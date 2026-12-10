@@ -1905,12 +1905,12 @@ GVL.model.horn.permissives.0 := GVL_HMI.Sts.horn;</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave off and every gas valve closed</xhtml>
               </documentation>
             </variable>
-            <variable name="recipeIsValid">
+            <variable name="selectedRecipeOk">
               <type>
                 <BOOL />
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">selected recipe number is 1-20 and has an enabled step</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">selected recipe is 1-20 and passes RecipeIsValid</xhtml>
               </documentation>
             </variable>
             <variable name="recipeProblem">
@@ -1987,10 +1987,10 @@ rfAndGasOff := NOT GVL.model.ps_enable.ACTIVE
 
 // Selected recipe must be 1-20 and pass the same check as the recipe screen's Save
 selected := GVL_Persist.selectedRecipe;
-recipeIsValid := FALSE;
+selectedRecipeOk := FALSE;
 recipeProblem := 'No recipe selected';
 IF selected &gt;= 1 AND selected &lt;= GVL_Const.MAX_RECIPES THEN
-    recipeIsValid := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
+    selectedRecipeOk := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
                                    problem =&gt; recipeProblem);
 END_IF
 
@@ -2179,7 +2179,7 @@ GVL_Unit.blockers.alarmOnList := GVL_Alarms.summary.startInhibitActive OR GVL_Al
                               OR GVL_Alarms.summary.abortActive;
 GVL_Unit.blockers.safetyRelayOpen := NOT GVL.model.safety_relay_ok.ACTIVE;
 GVL_Unit.blockers.doorNotClosed := NOT GVL.model.door_switch.ACTIVE;
-GVL_Unit.blockers.noValidRecipe := NOT recipeIsValid;
+GVL_Unit.blockers.noValidRecipe := NOT selectedRecipeOk;
 
 // ---------- publish to the HMI ----------
 

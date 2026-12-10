@@ -670,7 +670,7 @@ GVL_HMI.Alarm.worstSeverity := GVL_Alarms.summary.worstSeverity;
 GVL_HMI.Sts.horn := GVL_Alarms.summary.unackedCount > 0;
 GVL.model.horn.permissives.0 := GVL_HMI.Sts.horn;
 ========== Unit_PRG program
-  localVars stateTimer:TON, lastState:E_UnitState, timedOut:BOOL, rfAndGasOff:BOOL, recipeIsValid:BOOL, recipeProblem:string, selected:INT
+  localVars stateTimer:TON, lastState:E_UnitState, timedOut:BOOL, rfAndGasOff:BOOL, selectedRecipeOk:BOOL, recipeProblem:string, selected:INT
   localVars RESET_TIMEOUT:TIME, SAFE_TIMEOUT:TIME, STOP_TIMEOUT:TIME, RESUME_TIMEOUT:TIME
 // ---------- facts used by several states ----------
 
@@ -680,10 +680,10 @@ rfAndGasOff := NOT GVL.model.ps_enable.ACTIVE
 
 // Selected recipe must be 1-20 and pass the same check as the recipe screen's Save
 selected := GVL_Persist.selectedRecipe;
-recipeIsValid := FALSE;
+selectedRecipeOk := FALSE;
 recipeProblem := 'No recipe selected';
 IF selected >= 1 AND selected <= GVL_Const.MAX_RECIPES THEN
-    recipeIsValid := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
+    selectedRecipeOk := RecipeIsValid(recipe := GVL_Persist.recipes[selected], settings := GVL_Persist.settings,
                                    problem => recipeProblem);
 END_IF
 
@@ -872,7 +872,7 @@ GVL_Unit.blockers.alarmOnList := GVL_Alarms.summary.startInhibitActive OR GVL_Al
                               OR GVL_Alarms.summary.abortActive;
 GVL_Unit.blockers.safetyRelayOpen := NOT GVL.model.safety_relay_ok.ACTIVE;
 GVL_Unit.blockers.doorNotClosed := NOT GVL.model.door_switch.ACTIVE;
-GVL_Unit.blockers.noValidRecipe := NOT recipeIsValid;
+GVL_Unit.blockers.noValidRecipe := NOT selectedRecipeOk;
 
 // ---------- publish to the HMI ----------
 
