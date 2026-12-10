@@ -1820,6 +1820,104 @@ GVL_HMI.Sts.doorMoving := drive.moving;
 GVL_HMI.Sts.doorFault := GVL_Door.driveFaulted OR GVL.model.door_drive_error.ACTIVE;
 GVL_HMI.Sts.doorCommOk := drive.commOk;
 GVL_HMI.Sts.doorPosition := drive.position;
+========== ManualDevice_FB functionBlock
+  inputVars allowed:BOOL
+  inOutVars doc:doC, hmi:ST_HmiDevice
+// Manual permission: doC_fxn puts the device back in auto when this goes FALSE
+doc.manual_perm := allowed;
+
+// Buttons: pass them to doC_fxn, which acts on them and clears them
+IF hmi.pbManual AND allowed THEN doc.pb_manual := TRUE; END_IF
+IF hmi.pbAuto THEN doc.pb_auto := TRUE; END_IF
+IF hmi.pbOn AND allowed THEN doc.pb_menable := TRUE; END_IF
+IF hmi.pbOff THEN doc.pb_mdisable := TRUE; END_IF
+hmi.pbManual := FALSE;
+hmi.pbAuto := FALSE;
+hmi.pbOn := FALSE;
+hmi.pbOff := FALSE;
+
+// In manual, the On/Off button is the request (bit 0); the interlocks (bits 1 and up) still decide
+IF doc.mode = 2 THEN
+    doc.permissives.0 := doc.manual_enable;
+END_IF
+
+// Lamps
+hmi.inManual := doc.mode = 2;
+hmi.isOn := doc.ACTIVE;
+hmi.manualAllowed := allowed;
+========== ManualControl_PRG program
+  localVars allowed:BOOL, wasAllowed:BOOL, vacuumValve:ManualDevice_FB, ventValve:ManualDevice_FB, mfc1:ManualDevice_FB, mfc2:ManualDevice_FB, mfc3:ManualDevice_FB, mfc4:ManualDevice_FB
+  localVars MAX_POWER_W:REAL
+allowed := GVL_Unit.mode <> E_UnitMode.AUTO AND GVL_Unit.mode <> E_UnitMode.NONE
+       AND (GVL_Unit.state = E_UnitState.STOPPED OR GVL_Unit.state = E_UnitState.IDLE
+         OR GVL_Unit.state = E_UnitState.ABORTED OR GVL_Unit.state = E_UnitState.COMPLETE);
+
+// ---------- valves and gas: Thomas's doC manual mode ----------
+vacuumValve(allowed := allowed, doc := GVL.model.vac_valve, hmi := GVL_HMI.Manual.vacuumValve);
+ventValve(allowed := allowed, doc := GVL.model.vent_valve, hmi := GVL_HMI.Manual.ventValve);
+mfc1(allowed := allowed, doc := GVL.model.mfc01.enabled, hmi := GVL_HMI.Manual.mfc1);
+mfc2(allowed := allowed, doc := GVL.model.mfc02.enabled, hmi := GVL_HMI.Manual.mfc2);
+mfc3(allowed := allowed, doc := GVL.model.mfc03.enabled, hmi := GVL_HMI.Manual.mfc3);
+mfc4(allowed := allowed, doc := GVL.model.mfc04.enabled, hmi := GVL_HMI.Manual.mfc4);
+
+// Gas flow in manual: the manual setpoint, limited to the MFC's range
+IF GVL.model.mfc01.enabled.mode = 2 THEN
+    GVL.model.mfc01.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[1], GVL_Persist.settings.mfcFullScale_sccm[1]);
+END_IF
+IF GVL.model.mfc02.enabled.mode = 2 THEN
+    GVL.model.mfc02.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[2], GVL_Persist.settings.mfcFullScale_sccm[2]);
+END_IF
+IF GVL.model.mfc03.enabled.mode = 2 THEN
+    GVL.model.mfc03.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[3], GVL_Persist.settings.mfcFullScale_sccm[3]);
+END_IF
+IF GVL.model.mfc04.enabled.mode = 2 THEN
+    GVL.model.mfc04.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[4], GVL_Persist.settings.mfcFullScale_sccm[4]);
+END_IF
+
+// ---------- microwave: On/Off through Microwave_PRG (keeps its stability checks) ----------
+IF allowed AND GVL_HMI.Manual.microwave.pbOn THEN
+    GVL_Microwave.command := E_MicrowaveCommand.ON;
+END_IF
+IF GVL_HMI.Manual.microwave.pbOff THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+END_IF
+IF allowed THEN
+    GVL_Microwave.power_W := LIMIT(0, GVL_HMI.Manual.powerSp_W, MAX_POWER_W);  // follows the screen while on
+END_IF
+GVL_HMI.Manual.microwave.inManual := allowed;
+GVL_HMI.Manual.microwave.isOn := GVL.model.ps_enable.ACTIVE;
+GVL_HMI.Manual.microwave.manualAllowed := allowed;
+
+// ---------- pressure control: On = control at the manual setpoint, Off = throttle fully open ----------
+IF allowed THEN
+    GVL_Pressure.setpoint_mbar := GVL_HMI.Manual.pressureSp_mbar;  // Pressure_PRG sends it when it changes
+END_IF
+IF allowed AND GVL_HMI.Manual.pressureControl.pbOn THEN
+    GVL_Pressure.command := E_PressureCommand.CONTROL;
+END_IF
+IF GVL_HMI.Manual.pressureControl.pbOff THEN
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+GVL_HMI.Manual.pressureControl.inManual := allowed;
+GVL_HMI.Manual.pressureControl.isOn := GVL_Pressure.controlling;
+GVL_HMI.Manual.pressureControl.manualAllowed := allowed;
+
+// Clear the module buttons (the doC devices clear their own in ManualDevice_FB)
+GVL_HMI.Manual.microwave.pbOn := FALSE;
+GVL_HMI.Manual.microwave.pbOff := FALSE;
+GVL_HMI.Manual.microwave.pbManual := FALSE;
+GVL_HMI.Manual.microwave.pbAuto := FALSE;
+GVL_HMI.Manual.pressureControl.pbOn := FALSE;
+GVL_HMI.Manual.pressureControl.pbOff := FALSE;
+GVL_HMI.Manual.pressureControl.pbManual := FALSE;
+GVL_HMI.Manual.pressureControl.pbAuto := FALSE;
+
+// Leaving manual (mode change or a recipe start): microwave off, throttle open
+IF wasAllowed AND NOT allowed THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+wasAllowed := allowed;
 ========== RecipeIsValid function
   inputVars recipe:ST_Recipe, settings:ST_Settings
   outputVars problem:string

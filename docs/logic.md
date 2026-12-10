@@ -35,7 +35,7 @@ Import at the project root (select the project name first) unless it says Applic
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
    `SimChamber_PRG` (does nothing unless `GVL_Sim.enabled`), `HmiInput_PRG`, `RecipeManager_PRG`, `DeviceSetup_PRG`, `Unit_PRG`,
    `RecipeExec_PRG`, `Interlocks_PRG`, `Vacuum_PRG`, `Gas_PRG`, `Pressure_PRG`, `Microwave_PRG`, `Door_PRG`,
-   `SystemTests_PRG`, `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
+   `SystemTests_PRG`, `ManualControl_PRG`, `scanFirstScan_PRG`, `model_PRG`, `Alarms_PRG`, `LightTower_PRG`, `HmiOutput_PRG`.
    Two programs must never drive the same output request bit.
 6. Delete the old programs by hand (an import cannot delete objects). They are replaced as shown:
    - `monMFC_PRG` (by `Interlocks_PRG`)
@@ -231,3 +231,15 @@ download of v2 can reset saved recipes and settings to their defaults: write the
 The Weintek CODESYS V3 driver only logs in to the PLC after setting, in CODESYS,
 Device > Security Settings > `CmpUserMgr.UserLogin_AuthenticationType` = `AUTO_NEGOTIATE`
 (the default `ONLY_ASYMMETRIC` refuses it). Set it on the P2CDS-622 when the HMI is first connected.
+
+## Manual screen
+
+`ManualControl_PRG` runs `GVL_HMI.Manual` in Manual or Maintenance mode when no recipe runs (STOPPED,
+IDLE, ABORTED or COMPLETE). Every interlock still applies.
+- Roughing valve, vent valve and gas 1-4 use Thomas's doC manual mode through `ManualDevice_FB`:
+  Manual/Auto/On/Off buttons go to `pb_manual`, `pb_auto`, `pb_menable`, `pb_mdisable`; in manual the
+  On/Off state is the request bit `.0`. A gas in manual flows its manual setpoint (limited to full scale).
+- Microwave and pressure control are switched through their modules (`GVL_Microwave.command`,
+  `GVL_Pressure.command`), so stability checks and alarms still work; the power and pressure
+  setpoints follow the screen while allowed.
+- Leaving manual turns the microwave off and opens the throttle; doC devices return to auto by themselves.
