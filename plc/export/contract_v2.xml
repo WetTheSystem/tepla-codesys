@@ -410,6 +410,1735 @@ MFC_FLOW (2): flow one MFC and check its reading
 MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
         </documentation>
       </dataType>
+      <dataType name="ST_RecipeStep">
+        <baseType>
+        <struct>
+            <variable name="enabled">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step runs only when TRUE</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endMode">
+              <type>
+                <derived name="E_EndMode" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what ends the step: time or endpoint signal</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcSp_sccm">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas flow setpoint for MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureSp_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber pressure to hold during the step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureAlarmDelay_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="20" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm if pressure is not reached in this time</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerEnabled">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="TRUE" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">FALSE = gas-only step, no plasma</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerSp_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave power setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="processTime_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time mode: step length. Endpoint modes: longest allowed wait</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointDelay_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ignore the endpoint signal for this long after plasma is stable</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointLevel">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">EPD_ABS: end when the signal reaches this level</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointSlope_pctPer10s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">EPD_SLOPE: end when the signal changes less than this per 10 s</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointChange_pct">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">EPD_REL: end when the signal has changed this % from its start</xhtml>
+              </documentation>
+            </variable>
+            <variable name="overetch_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">extra etch time after the endpoint</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>62744200-5fe5-508c-83cc-9f49abccdf86</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_Recipe">
+        <baseType>
+        <struct>
+            <variable name="name">
+              <type>
+                <string length="31" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">recipe name shown on the HMI</xhtml>
+              </documentation>
+            </variable>
+            <variable name="comment">
+              <type>
+                <string length="63" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">free text for the operator</xhtml>
+              </documentation>
+            </variable>
+            <variable name="steps">
+              <type>
+                <array>
+                  <dimension lower="0" upper="10" />
+                  <baseType>
+                    <derived name="ST_RecipeStep" />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps 1-10 run in order ([0] unused); disabled steps are skipped</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>7f454cf6-3d17-5faf-b418-c90404f29e7e</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_Alarm">
+        <baseType>
+        <struct>
+            <variable name="severity">
+              <type>
+                <derived name="E_AlarmSeverity" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what the machine does when this alarm trips</xhtml>
+              </documentation>
+            </variable>
+            <variable name="active">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the fault condition is present right now</xhtml>
+              </documentation>
+            </variable>
+            <variable name="latched">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">stays on until Reset with the condition gone</xhtml>
+              </documentation>
+            </variable>
+            <variable name="acked">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">operator has acknowledged it</xhtml>
+              </documentation>
+            </variable>
+            <variable name="timeOn">
+              <type>
+                <DT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">when it last tripped</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a4697a54-df38-5447-8b41-2c0fa6a960a4</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_Settings">
+        <baseType>
+        <struct>
+            <variable name="basePressure_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="1.0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pumpdown is done below this pressure</xhtml>
+              </documentation>
+            </variable>
+            <variable name="crossoverPressure_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="100.0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber must pass this to prove the door sealed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="interlockPressure_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="900.0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">above this the chamber counts as not under vacuum</xhtml>
+              </documentation>
+            </variable>
+            <variable name="maxPressureWithGas_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="12.5" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">abort if pressure goes above this with gas on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pumpdownTimeout_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="100" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm if base pressure is not reached in this time</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventTimeout_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="90" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm if atmosphere is not reached in this time</xhtml>
+              </documentation>
+            </variable>
+            <variable name="overventTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="5" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">keep venting this long after the ATM switch</xhtml>
+              </documentation>
+            </variable>
+            <variable name="purgeTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pump-out time after the recipe</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventAfterRecipe">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="TRUE" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent automatically when the recipe finishes</xhtml>
+              </documentation>
+            </variable>
+            <variable name="leakCheckTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="60" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">length of the leak-up test</xhtml>
+              </documentation>
+            </variable>
+            <variable name="leakAllowed_mbarPerMin">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0.1" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">leak-up test fails above this rate</xhtml>
+              </documentation>
+            </variable>
+            <variable name="gasName">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <string length="15" />
+                  </baseType>
+                </array>
+              </type>
+              <initialValue>
+                <arrayValue>
+                  <value>
+                    <simpleValue value="''" />
+                  </value>
+                  <value>
+                    <simpleValue value="'O2 500'" />
+                  </value>
+                  <value>
+                    <simpleValue value="'N2 500'" />
+                  </value>
+                  <value>
+                    <simpleValue value="'AR 500'" />
+                  </value>
+                  <value>
+                    <simpleValue value="'CF4 200'" />
+                  </value>
+                </arrayValue>
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">label for MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcFullScale_sccm">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <initialValue>
+                <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
+                  <value>
+                    <simpleValue value="500" />
+                  </value>
+                  <value>
+                    <simpleValue value="500" />
+                  </value>
+                  <value>
+                    <simpleValue value="500" />
+                  </value>
+                  <value>
+                    <simpleValue value="200" />
+                  </value>
+                </arrayValue>
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 range ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcAlarm_pct">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <initialValue>
+                <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
+                  <value>
+                    <simpleValue value="5" />
+                  </value>
+                  <value>
+                    <simpleValue value="5" />
+                  </value>
+                  <value>
+                    <simpleValue value="5" />
+                  </value>
+                  <value>
+                    <simpleValue value="5" />
+                  </value>
+                </arrayValue>
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow tolerance for MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcAlarmDelay_s">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <initialValue>
+                <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
+                  <value>
+                    <simpleValue value="6" />
+                  </value>
+                  <value>
+                    <simpleValue value="6" />
+                  </value>
+                  <value>
+                    <simpleValue value="6" />
+                  </value>
+                  <value>
+                    <simpleValue value="6" />
+                  </value>
+                </arrayValue>
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance this long = alarm ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="gasStabTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="0" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">extra wait after flows are stable</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureStab_pct">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="10" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure counts as stable within this % of setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureStabTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="8" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">...for this long</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureCtlType">
+              <type>
+                <derived name="E_PressureCtlType" />
+              </type>
+              <initialValue>
+                <simpleValue value="E_PressureCtlType.ASCII_T2BA" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">which pressure controller is fitted</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureFullScale_mbar">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="10" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure controller range</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerStab_pct">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="5" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">power counts as stable within this % of setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerStabTime_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="2" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">...for this long</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerAlarm_pct">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="10" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">power tolerance during the step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerAlarmDelay_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="10" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">power out of tolerance this long = alarm</xhtml>
+              </documentation>
+            </variable>
+            <variable name="maxTemp_C">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="100" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">abort above this chamber temperature</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorAlarmDelay_s">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="100" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm if the door does not finish moving in this time</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorOpenJogSpeed">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="9000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog open speed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorOpenJogAccel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog open acceleration</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorOpenJogDecel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog open deceleration</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorCloseJogSpeed">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="2000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog close speed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorCloseJogAccel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog close acceleration</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorCloseJogDecel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">jog close deceleration</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorInitialClosePulses">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="140000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">fast close distance before the slow final close</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorInitialCloseSpeed">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="9000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">fast close speed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorInitialCloseAccel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">fast close acceleration</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorInitialCloseDecel">
+              <type>
+                <DINT />
+              </type>
+              <initialValue>
+                <simpleValue value="50" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">fast close deceleration</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>e9e3df8b-3a5f-5354-8bee-54fe6a087631</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiCmd">
+        <baseType>
+        <struct>
+            <variable name="start">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">run the selected recipe</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stop">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">end the run cleanly (purge, vent)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="abort">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">stop now: RF off, gas off, valves closed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="reset">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">get ready to run again after stop/abort/complete</xhtml>
+              </documentation>
+            </variable>
+            <variable name="hold">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pause the run</xhtml>
+              </documentation>
+            </variable>
+            <variable name="unhold">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">continue a paused run</xhtml>
+              </documentation>
+            </variable>
+            <variable name="skipStep">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">end the current recipe step early</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pumpdown">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pump the chamber down (not running a recipe)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vent">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent the chamber to atmosphere</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">open the door (only at atmosphere)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorClose">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">close the door</xhtml>
+              </documentation>
+            </variable>
+            <variable name="alarmAck">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">acknowledge all alarms (silences the horn)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="alarmReset">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">clear alarms whose cause is gone</xhtml>
+              </documentation>
+            </variable>
+            <variable name="applySettings">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">check the Settings screen values and save them</xhtml>
+              </documentation>
+            </variable>
+            <variable name="modeRequest">
+              <type>
+                <derived name="E_UnitMode" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">mode the operator asked for; PLC shows the result in Sts.unitMode</xhtml>
+              </documentation>
+            </variable>
+            <variable name="heartbeat">
+              <type>
+                <UINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">HMI counts this up every second so the PLC knows it is alive</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>4169c779-778a-521d-8426-ca5c5c6737a9</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiSts">
+        <baseType>
+        <struct>
+            <variable name="interfaceVersion">
+              <type>
+                <UINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">version of this tag list; HMI checks it matches</xhtml>
+              </documentation>
+            </variable>
+            <variable name="heartbeatEcho">
+              <type>
+                <UINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">PLC copies Cmd.heartbeat back</xhtml>
+              </documentation>
+            </variable>
+            <variable name="hmiCommOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">FALSE if the HMI heartbeat stopped</xhtml>
+              </documentation>
+            </variable>
+            <variable name="statusText">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what the machine is doing or waiting for, in words</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vacuumText">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what the vacuum sequence is doing</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorText">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">what the door is doing</xhtml>
+              </documentation>
+            </variable>
+            <variable name="unitState">
+              <type>
+                <derived name="E_UnitState" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">machine state (Idle, Running, Held, ...)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="unitMode">
+              <type>
+                <derived name="E_UnitMode" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Auto, Manual or Maintenance</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepPhase">
+              <type>
+                <derived name="E_StepPhase" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">part of the recipe step now running</xhtml>
+              </documentation>
+            </variable>
+            <variable name="chamberState">
+              <type>
+                <derived name="E_ChamberState" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">atmosphere, pumping, at base, ...</xhtml>
+              </documentation>
+            </variable>
+            <variable name="canStart">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE when Start will be accepted</xhtml>
+              </documentation>
+            </variable>
+            <variable name="startBlockers">
+              <type>
+                <DWORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">one bit per unmet start condition (0 = ready)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lastResult">
+              <type>
+                <derived name="E_CmdResult" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">result of the last command</xhtml>
+              </documentation>
+            </variable>
+            <variable name="recipeNumber">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">recipe that is running or selected</xhtml>
+              </documentation>
+            </variable>
+            <variable name="recipeName">
+              <type>
+                <string length="31" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">its name</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepNumber">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">step running now</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepCount">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">enabled steps in the recipe</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepElapsed_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time in this step</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stepRemaining_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time left in this step (time mode)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="runElapsed_s">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">time since Start</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressure_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber pressure</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureSp_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure setpoint in use</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttlePos_pct">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">throttle valve position, 100 = fully open</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureCtlOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure controller is talking and not faulted</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcFlow_sccm">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">measured flow, MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcSp_sccm">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow setpoint, MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcOn">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <BOOL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas valve open, MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcFault">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <BOOL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance, MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerSp_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave power setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="forwardPower_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">measured microwave power</xhtml>
+              </documentation>
+            </variable>
+            <variable name="plasmaOn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave generator enabled</xhtml>
+              </documentation>
+            </variable>
+            <variable name="chamberTemp_C">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">chamber temperature</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointSignal">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">endpoint detector reading</xhtml>
+              </documentation>
+            </variable>
+            <variable name="endpointStart">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">endpoint reading when the step began (for % change)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vacuumValveOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">roughing valve open</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventValveOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent valve open</xhtml>
+              </documentation>
+            </variable>
+            <variable name="atAtmosphere">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">ATM pressure switch made</xhtml>
+              </documentation>
+            </variable>
+            <variable name="safetyOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">safety relay healthy (E-stop and door interlock)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorClosed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door closed sensor</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door open sensor</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorMoving">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door motor is moving</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorFault">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door drive or sensor fault</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorCommOk">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">PLC is talking to the door drive</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorPosition">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">door motor position in pulses</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lightGreen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">running</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lightAmber">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">idle, held, or needs attention</xhtml>
+              </documentation>
+            </variable>
+            <variable name="lightRed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm</xhtml>
+              </documentation>
+            </variable>
+            <variable name="horn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">new unacknowledged alarm</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>fa4efe70-205f-5534-bbbc-71452f4fc785</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiRecipe">
+        <baseType>
+        <struct>
+            <variable name="command">
+              <type>
+                <derived name="E_RecipeCmd" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">HMI writes, PLC sets back to NONE when done</xhtml>
+              </documentation>
+            </variable>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">recipe 1-20 the command acts on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="result">
+              <type>
+                <derived name="E_CmdResult" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">outcome of the last command</xhtml>
+              </documentation>
+            </variable>
+            <variable name="selected">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">recipe that Start will run</xhtml>
+              </documentation>
+            </variable>
+            <variable name="edit">
+              <type>
+                <derived name="ST_Recipe" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the recipe on the edit screen</xhtml>
+              </documentation>
+            </variable>
+            <variable name="names">
+              <type>
+                <array>
+                  <dimension lower="0" upper="20" />
+                  <baseType>
+                    <string length="31" />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">names of recipes 1-20 for the pick list ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="problem">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">why the last command failed, in words ('' when it worked)</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>b92f1722-02f1-54a5-95cb-85f1b4ea28a2</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiDevice">
+        <baseType>
+        <struct>
+            <variable name="pbAuto">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: hand this device back to the sequence</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pbManual">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: take manual control (Manual/Maintenance mode only)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pbOn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: turn on while in manual</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pbOff">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: turn off while in manual</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inManual">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">device is under manual control</xhtml>
+              </documentation>
+            </variable>
+            <variable name="isOn">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">output is on</xhtml>
+              </documentation>
+            </variable>
+            <variable name="manualAllowed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual control is permitted right now</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9c91f40e-7647-53b1-b698-2aee6cc98d74</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiManual">
+        <baseType>
+        <struct>
+            <variable name="vacuumValve">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">roughing pump valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventValve">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="microwave">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave generator enable</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureControl">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pressure controller enable</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc1">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 1</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc2">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 2</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc3">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 3</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc4">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 4</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfcSp_sccm">
+              <type>
+                <array>
+                  <dimension lower="0" upper="4" />
+                  <baseType>
+                    <REAL />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual flow setpoint, MFC 1-4 ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="powerSp_W">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual microwave power setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="pressureSp_mbar">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual pressure setpoint</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: open the throttle valve fully</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleClose">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: close the throttle valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleHalt">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: stop the throttle valve where it is</xhtml>
+              </documentation>
+            </variable>
+            <variable name="throttleHome">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: home the throttle valve (can take a minute)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorJogOpen">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">hold to jog the door open</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorJogClose">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">hold to jog the door closed</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorStop">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: stop the door</xhtml>
+              </documentation>
+            </variable>
+            <variable name="doorResetFault">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: clear a door drive fault</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ignoreTolerances">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">switch: no flow/power tolerance alarms in manual</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>50fbd471-3129-58f4-bb8a-b99e6414a46d</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiAlarm">
+        <baseType>
+        <struct>
+            <variable name="active">
+              <type>
+                <array>
+                  <dimension lower="0" upper="7" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these</xhtml>
+              </documentation>
+            </variable>
+            <variable name="unacked">
+              <type>
+                <array>
+                  <dimension lower="0" upper="7" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">same layout: alarms not yet acknowledged</xhtml>
+              </documentation>
+            </variable>
+            <variable name="activeCount">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of active alarms</xhtml>
+              </documentation>
+            </variable>
+            <variable name="worstSeverity">
+              <type>
+                <derived name="E_AlarmSeverity" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">most serious active alarm</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>b60fed8f-b795-5c81-aae2-7701a974eb6a</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+      <dataType name="ST_HmiTest">
+        <baseType>
+        <struct>
+            <variable name="test">
+              <type>
+                <derived name="E_SystemTest" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">which test to run (Maintenance mode only)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 for the MFC tests</xhtml>
+              </documentation>
+            </variable>
+            <variable name="setpoint">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">test flow in sccm</xhtml>
+              </documentation>
+            </variable>
+            <variable name="start">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: start the test</xhtml>
+              </documentation>
+            </variable>
+            <variable name="abort">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">button: stop the test</xhtml>
+              </documentation>
+            </variable>
+            <variable name="running">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">test in progress</xhtml>
+              </documentation>
+            </variable>
+            <variable name="done">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">test finished</xhtml>
+              </documentation>
+            </variable>
+            <variable name="passed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">result: TRUE = pass</xhtml>
+              </documentation>
+            </variable>
+            <variable name="measured">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">leak rate (mbar/min) or reading (sccm / mbar)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="limitLow">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">pass if measured is at or above this</xhtml>
+              </documentation>
+            </variable>
+            <variable name="limitHigh">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">...and at or below this</xhtml>
+              </documentation>
+            </variable>
+        </struct>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>30ffd7d3-a03c-54c1-954e-46d04027c116</ObjectId>
+          </data>
+        </addData>
+      </dataType>
     </dataTypes>
     <pous>
     </pous>
@@ -561,6 +2290,19 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <Object Name="E_RecipeCmd" ObjectId="476497e7-7aa1-50a7-8399-522b72fff150" />
             <Object Name="E_CmdResult" ObjectId="98294331-ba85-50e0-bdef-6af8455ce6f4" />
             <Object Name="E_SystemTest" ObjectId="03259da3-014a-5752-a3cb-6233c0a15c34" />
+          </Folder>
+          <Folder Name="structs">
+            <Object Name="ST_RecipeStep" ObjectId="62744200-5fe5-508c-83cc-9f49abccdf86" />
+            <Object Name="ST_Recipe" ObjectId="7f454cf6-3d17-5faf-b418-c90404f29e7e" />
+            <Object Name="ST_Alarm" ObjectId="a4697a54-df38-5447-8b41-2c0fa6a960a4" />
+            <Object Name="ST_Settings" ObjectId="e9e3df8b-3a5f-5354-8bee-54fe6a087631" />
+            <Object Name="ST_HmiCmd" ObjectId="4169c779-778a-521d-8426-ca5c5c6737a9" />
+            <Object Name="ST_HmiSts" ObjectId="fa4efe70-205f-5534-bbbc-71452f4fc785" />
+            <Object Name="ST_HmiRecipe" ObjectId="b92f1722-02f1-54a5-95cb-85f1b4ea28a2" />
+            <Object Name="ST_HmiDevice" ObjectId="9c91f40e-7647-53b1-b698-2aee6cc98d74" />
+            <Object Name="ST_HmiManual" ObjectId="50fbd471-3129-58f4-bb8a-b99e6414a46d" />
+            <Object Name="ST_HmiAlarm" ObjectId="b60fed8f-b795-5c81-aae2-7701a974eb6a" />
+            <Object Name="ST_HmiTest" ObjectId="30ffd7d3-a03c-54c1-954e-46d04027c116" />
           </Folder>
           <Folder Name="gvls">
             <Object Name="GVL_Const" ObjectId="12364ced-bf36-5c0b-941e-793857690f4b" />

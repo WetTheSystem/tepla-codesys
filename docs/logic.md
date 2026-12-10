@@ -15,7 +15,7 @@ This is the Logic workstream from section 5 of the design doc. It sits on top of
 Rebuild after editing a `.st` file:
 
 ```
-python3 tools/st2plcopen.py plc/export/contract_v2.xml contract_v2 plc/src/contract/0*.st plc/src/contract/20_gvls.st
+python3 tools/st2plcopen.py plc/export/contract_v2.xml contract_v2 plc/src/contract/00_enums.st plc/src/contract/10_structs.st plc/src/contract/20_gvls.st
 python3 tools/st2plcopen.py plc/export/contract_v2_persist.xml contract_v2_persist plc/src/contract/25_gvl_persist.st
 python3 tools/model_prg_export.py plc/export/Tepla001_baseline.xml plc/export/io_model.xml plc/src/io/*.st
 python3 tools/st2plcopen.py plc/export/logic.xml logic plc/src/logic/*.st
@@ -213,8 +213,8 @@ the T2BA needs a real serial port. **Never enable it on the machine**: it overwr
 `RecipeManager_PRG` runs the Recipes screen: the HMI writes `GVL_HMI.Recipe.number` and `.command`
 (LOAD, SAVE, VALIDATE, CLEAR, SELECT); the PLC answers in `.result` and clears `.command`.
 SAVE and VALIDATE use `RecipeIsValid`, the same check `Unit_PRG` uses before Start; its `problem`
-text (live view: `RecipeManager_PRG.problem`, `Unit_PRG.recipeProblem`) says which step and value is
-wrong. SELECT is refused (ERR_LOCKED) while a recipe runs. Saving is allowed while running: the run
+text says which step and value is wrong; it is shown on the HMI as `Recipe.problem` (cleared by the
+next command) and in live view as `Unit_PRG.recipeProblem` for the selected recipe. SELECT is refused (ERR_LOCKED) while a recipe runs. Saving is allowed while running: the run
 uses its own locked copy. `Recipe.names[1..20]` and `Recipe.selected` are refreshed every scan.
 
 ## GVL_HMI v2 (2026-12-10)

@@ -11,7 +11,7 @@ DECL = re.compile(r'^\s*(\w+)\s*:\s*([^:;]+?)\s*(?::=\s*([^;]+))?;\s*(?://\s*(.*
 # HMI writes these top-level members; the PLC writes everything else
 HMI_WRITES = {'Cmd', 'Set', 'Recipe', 'Manual', 'Test'}
 # ...except these feedback members inside them, which only the PLC writes
-PLC_FEEDBACK = {'result', 'selected', 'names', 'inManual', 'isOn', 'manualAllowed',
+PLC_FEEDBACK = {'result', 'selected', 'names', 'problem', 'inManual', 'isOn', 'manualAllowed',
                 'running', 'done', 'passed', 'measured', 'limitLow', 'limitHigh'}
 
 

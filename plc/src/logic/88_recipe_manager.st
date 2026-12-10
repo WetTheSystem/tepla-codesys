@@ -81,13 +81,16 @@ VAR
     numberOk   : BOOL;         // number is 1-20
     unitBusy   : BOOL;         // a recipe is running (selecting another one is locked out)
     blank      : ST_Recipe;    // an empty recipe, used by CLEAR
-    problem    : STRING(80);   // what is wrong with the recipe on the edit screen (after SAVE or VALIDATE)
+    problem    : STRING(80);   // why the command failed, in words; shown on the HMI as Recipe.problem
     n          : INT;          // recipe number in the names loop
 END_VAR
 
 command := GVL_HMI.Recipe.command;
 number := GVL_HMI.Recipe.number;
 numberOk := number >= 1 AND number <= GVL_Const.MAX_RECIPES;
+IF command <> E_RecipeCmd.NONE THEN
+    problem := '';   // a new command clears the last reason
+END_IF
 unitBusy := NOT (GVL_Unit.state = E_UnitState.STOPPED OR GVL_Unit.state = E_UnitState.IDLE
               OR GVL_Unit.state = E_UnitState.ABORTED OR GVL_Unit.state = E_UnitState.COMPLETE);
 
@@ -99,12 +102,14 @@ E_RecipeCmd.LOAD:
         GVL_HMI.Recipe.edit := GVL_Persist.recipes[number];
         GVL_HMI.Recipe.result := E_CmdResult.OK;
     ELSE
+        problem := 'Recipe number must be 1-20';
         GVL_HMI.Recipe.result := E_CmdResult.ERR_INDEX;
     END_IF
 
 E_RecipeCmd.SAVE:
     // Check the edit screen, then store it as recipe [number]
     IF NOT numberOk THEN
+        problem := 'Recipe number must be 1-20';
         GVL_HMI.Recipe.result := E_CmdResult.ERR_INDEX;
     ELSIF NOT RecipeIsValid(recipe := GVL_HMI.Recipe.edit, settings := GVL_Persist.settings, problem => problem) THEN
         GVL_HMI.Recipe.result := E_CmdResult.ERR_INVALID;
@@ -124,14 +129,15 @@ E_RecipeCmd.VALIDATE:
 E_RecipeCmd.CLEAR:
     // Blank the edit screen (nothing saved until SAVE)
     GVL_HMI.Recipe.edit := blank;
-    problem := '';
     GVL_HMI.Recipe.result := E_CmdResult.OK;
 
 E_RecipeCmd.SELECT:
     // Make recipe [number] the one Start runs; not while a recipe is running
     IF NOT numberOk THEN
+        problem := 'Recipe number must be 1-20';
         GVL_HMI.Recipe.result := E_CmdResult.ERR_INDEX;
     ELSIF unitBusy THEN
+        problem := 'Can not change the recipe while one is running';
         GVL_HMI.Recipe.result := E_CmdResult.ERR_LOCKED;
     ELSE
         GVL_Persist.selectedRecipe := number;
@@ -140,6 +146,7 @@ E_RecipeCmd.SELECT:
 
 END_CASE
 GVL_HMI.Recipe.command := E_RecipeCmd.NONE;
+GVL_HMI.Recipe.problem := problem;
 
 // Pick list and selection for the HMI
 FOR n := 1 TO GVL_Const.MAX_RECIPES DO

@@ -172,6 +172,7 @@ STRUCT
     selected : INT;              // recipe that Start will run
     edit     : ST_Recipe;        // the recipe on the edit screen
     names    : ARRAY[0..20] OF STRING(31);  // names of recipes 1-20 for the pick list ([0] unused)
+    problem  : STRING(80);       // why the last command failed, in words ('' when it worked)
 END_STRUCT
 END_TYPE
 

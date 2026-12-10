@@ -251,6 +251,7 @@ Interface version: `GVL_Const.HMI_INTERFACE_VERSION` = 2, shown in `GVL_HMI.Sts.
 | `GVL_HMI.Recipe.edit.steps[10].endpointChange_pct` | REAL | HMI writes | EPD_REL: end when the signal has changed this % from its start |
 | `GVL_HMI.Recipe.edit.steps[10].overetch_s` | REAL | HMI writes | extra etch time after the endpoint |
 | `GVL_HMI.Recipe.names` | ARRAY[0..20] OF STRING(31) | PLC writes | names of recipes 1-20 for the pick list ([0] unused) |
+| `GVL_HMI.Recipe.problem` | STRING(80) | PLC writes | why the last command failed, in words ('' when it worked) |
 | `GVL_HMI.Manual.vacuumValve.pbAuto` | BOOL | HMI writes | button: hand this device back to the sequence |
 | `GVL_HMI.Manual.vacuumValve.pbManual` | BOOL | HMI writes | button: take manual control (Manual/Maintenance mode only) |
 | `GVL_HMI.Manual.vacuumValve.pbOn` | BOOL | HMI writes | button: turn on while in manual |
