@@ -1,0 +1,42 @@
+========== model_PRG program
+  localVars door_switch_fxn:diC_fxn, atm_switch_fxn:diC_fxn, ps_enable_fxn:doC_fxn, vac_valve_fxn:doC_fxn, vent_valve_fxn:doC_fxn, door_goopen_fxn:doC_fxn, throttle_enable_fxn:doC_fxn, throttle_setpt_fxn:aoC_fxn, throttle_pos_fxn:aiC_fxn, mfc01_fxn:mfC_fxn, mfc02_fxn:mfC_fxn, mfc03_fxn:mfC_fxn, mfc04_fxn:mfC_fxn, ps_setpt_fxn:aoC_fxn, ps_feedback_fxn:aiC_fxn, press_gauge_fxn:aiC_fxn, tc_temp_fxn:aiC_fxn, epd_signal_fxn:aiC_fxn, door_open_switch_fxn:diC_fxn, door_drive_error_fxn:diC_fxn, microwave_alarm_fxn:diC_fxn, safety_relay_ok_fxn:diC_fxn, light_green_fxn:doC_fxn, light_amber_fxn:doC_fxn, light_red_fxn:doC_fxn, horn_fxn:doC_fxn
+========== mfC_fxn functionBlock
+  inOutVars mfc:mfC
+  localVars in_valve:doC_fxn, out_valve:doC_fxn, purge_valve:doC_fxn, bypass_valve:doC_fxn, mfc_feedback:aiC_fxn, mfc_setpoint:aoC_fxn, flow_ok:BOOL, flow_fault_tmr:TON, scan_first_scan:BOOL, out_mfc_enabled:BOOL, mfc_enabled:doC_fxn, mfc_request_latched:BOOL, newVar:BOOL, mfc_requested:BOOL
+  inputVars in_feedback:DINT
+  outputVars out_setpoint:DINT, out_in_valve:BOOL, out_out_valve:BOOL, out_bypass_valve:BOOL, out_purge_valve:BOOL
+  inOutVars mfcs_active:DWORD
+  localVars low_limit:REAL, high_limit:REAL
+========== aiC_fxn functionBlock
+  localVars scan_first_scan:BOOL, scaling_fxn01:scaling_fxn, in_real:REAL
+  inOutVars aiC:aiC
+  inputVars in:DINT
+========== scanFirstScan_PRG program
+========== scaling_fxn functionBlock
+  inputVars in:REAL, inRawMax:REAL, inRawMin:REAL, inScaledMax:REAL, inScaledMin:REAL, offset:REAL, factor:REAL, noiseLevel:REAL
+  outputVars out:REAL
+  localVars inputUsed:REAL, scaled:REAL, rangeOk:BOOL
+// The raw range must have a size, or we would divide by zero
+rangeOk := inRawMax > inRawMin;
+
+// Readings in the noise count as the bottom of the range
+IF in <= noiseLevel THEN
+    inputUsed := inRawMin;
+ELSE
+    inputUsed := in;
+END_IF
+
+IF rangeOk THEN
+    // Straight line through (rawMin, scaledMin) and (rawMax, scaledMax)
+    scaled := (inputUsed - inRawMin) * (inScaledMax - inScaledMin) / (inRawMax - inRawMin) + inScaledMin;
+
+    // Optional correction factor
+    IF factor > 0 THEN
+        scaled := scaled * factor;
+    END_IF
+
+    out := scaled + offset;
+ELSE
+    // Bad range setup: output zero so nothing runs on a made-up value
+    out := 0;
+END_IF

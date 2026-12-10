@@ -1,0 +1,117 @@
+TYPE ST_AlarmSummary
+  latchedCount : INT  // alarms on the alarm list (latched, not yet reset)
+  unackedCount : INT  // alarms the operator has not acknowledged
+  worstSeverity : E_AlarmSeverity  // most serious alarm on the list
+  abortActive : BOOL  // an ABORT alarm is on the list: the run must abort
+  holdActive : BOOL  // a HOLD alarm is on the list: the run must pause
+  startInhibitActive : BOOL  // a START_INHIBIT alarm is on the list: Start is blocked
+TYPE ST_StartBlockers
+  notAutoMode : BOOL  // bit 0: machine is in Manual or Maintenance, not Auto
+  notIdle : BOOL  // bit 1: machine is not in Idle (Reset first)
+  alarmOnList : BOOL  // bit 2: an alarm that blocks Start is on the list (see Alarms)
+  safetyRelayOpen : BOOL  // bit 3: E-stop pressed or safety relay open
+  doorNotClosed : BOOL  // bit 4: door closed switch not made
+  noValidRecipe : BOOL  // bit 5: selected recipe number is wrong or has no enabled step
+TYPE E_VacuumCommand
+
+TYPE E_VacuumStep
+
+TYPE E_GasCommand
+
+TYPE E_GasStep
+
+TYPE E_PressureCommand
+
+TYPE E_MicrowaveCommand
+
+TYPE E_MicrowaveStep
+
+TYPE E_DoorCommand
+
+TYPE E_DriveStep
+
+TYPE E_DoorStep
+
+TYPE E_RecipeStep
+
+TYPE E_TestStep
+
+GVL GVL_Buttons
+  pressed : ST_HmiCmd  // HMI buttons pressed this scan (each is TRUE for one scan only)
+GVL GVL_Alarms
+  ackAll : BOOL  // TRUE for one scan: acknowledge every alarm (silences the horn)
+  resetAll : BOOL  // TRUE for one scan: clear alarms whose cause has gone away
+  summary : ST_AlarmSummary  // alarm totals; unit control reacts to these
+  counting : ST_AlarmSummary  // scratch totals while Alarms_PRG runs; read summary instead
+GVL GVL_Unit
+  state : E_UnitState := E_UnitState.UNDEFINED  // machine state; modules act on this
+  mode : E_UnitMode := E_UnitMode.AUTO  // Auto, Manual or Maintenance
+  blockers : ST_StartBlockers  // why Start is refused right now (all FALSE = can start)
+  runningRecipe : ST_Recipe  // locked copy of the recipe taken at Start; edits do not change it
+  runningRecipeNumber : INT  // recipe number the locked copy came from
+  allStepsDone : BOOL  // every enabled recipe step has run
+  shutdownDone : BOOL  // purge and vent after the steps (or after Stop) are finished
+  resumeDone : BOOL  // after Unhold: gas and power are back and stable
+GVL GVL_Vacuum
+  command : E_VacuumCommand  // write PUMPDOWN, VENT or CLOSE; Vacuum_PRG clears it
+  step : E_VacuumStep  // what the vacuum module is doing now
+  atBasePressure : BOOL  // pumpdown finished and the chamber is still below base pressure
+  atAtmosphere : BOOL  // vent finished
+  doorNotClosedTimeout : BOOL  // door was not closed within the time allowed
+  valveDidNotMove : BOOL  // a valve did not report open/closed in time
+  crossoverNotReached : BOOL  // pressure never fell below crossover: door seal or pump
+  basePressureNotReached : BOOL  // pressure never reached base pressure in pumpdownTimeout_s
+  atmosphereNotReached : BOOL  // atmosphere switch did not make in ventTimeout_s
+GVL GVL_Gas
+  command : E_GasCommand  // write FLOW or OFF; Gas_PRG clears it
+  setpoint_sccm : ARRAY[1..4] OF REAL  // flow wanted on MFC 1-4 (0 = that gas stays off)
+  step : E_GasStep  // what the gas module is doing now
+  statusText : STRING(80)  // what the gas module is doing, in words
+  flowStable : BOOL  // every MFC in use is at its setpoint
+  valvesDidNotOpen : BOOL  // a gas valve did not turn on (check interlocks)
+  flowNotStable : BOOL  // flow did not settle within the time allowed
+GVL GVL_Pressure
+  command : E_PressureCommand  // write a command; Pressure_PRG clears it
+  setpoint_mbar : REAL  // pressure to hold while controlling
+  controlling : BOOL  // the controller is holding setpoint_mbar
+  atSetpoint : BOOL  // pressure has stayed within pressureStab_pct for pressureStabTime_s
+  position_pct : REAL  // throttle valve position, 100 = fully open
+  controllerOk : BOOL  // the controller is talking (ASCII) or present (analog)
+  statusText : STRING(80)  // what pressure control is doing, in words
+GVL GVL_Microwave
+  command : E_MicrowaveCommand  // write ON or OFF; Microwave_PRG clears it
+  power_W : REAL  // power wanted
+  step : E_MicrowaveStep  // what the microwave module is doing now
+  statusText : STRING(80)  // what the microwave module is doing, in words
+  powerStable : BOOL  // power is on and at setpoint
+  interlockNotMade : BOOL  // enable output did not turn on: an interlock is missing
+  powerDidNotStabilize : BOOL  // power did not reach the start-up band in time
+  powerOutOfTolerance : BOOL  // power drifted out of tolerance while running
+GVL GVL_Door
+  fromDrive : ARRAY[0..9] OF WORD  // Modbus input registers 0-9 from the drive (status), mapped in the device tree
+  toDrive : ARRAY[0..9] OF WORD  // Modbus holding registers 1024-1033 to the drive (commands), mapped in the device tree
+  command : E_DoorCommand  // write a command; Door_PRG clears it
+  step : E_DoorStep  // what the door sequence is doing
+  statusText : STRING(80)  // what the door is doing, in words
+  openTimedOut : BOOL  // open switch not made within doorAlarmDelay_s
+  closeTimedOut : BOOL  // closed switch not made within doorAlarmDelay_s
+  notSafeToOpen : BOOL  // Open refused: chamber not at atmosphere or roughing valve open
+  driveFaulted : BOOL  // the drive reports a fault, input error or command error
+GVL GVL_Recipe
+  step : E_RecipeStep  // what the recipe executor is doing
+  stepNumber : INT  // recipe step running now (1-10, 0 = none)
+  processElapsed_s : REAL  // etch time so far in this step (paused while held)
+  pressureNotReached : BOOL  // gas and pressure were not stable within the step's pressure alarm delay
+  endpointNotFound : BOOL  // an endpoint step ended on its longest allowed time instead
+GVL GVL_Tests
+  step : E_TestStep  // what the system test is doing
+  statusText : STRING(80)  // what the system test is doing, in words
+GVL GVL_Sim
+  enabled : BOOL  // TRUE = simulate the machine (test benches only)
+  pressure_mbar : REAL := 1013  // simulated true chamber pressure (the gauge only reads up to its full scale)
+  doorPosition : REAL := 150000  // simulated door position in drive steps (0 = fully open)
+  safetyRelayOk : BOOL := TRUE  // set FALSE to test the safety relay alarm
+  microwaveAlarm : BOOL  // set TRUE to test the microwave generator alarm
+  doorDriveError : BOOL  // set TRUE to test the door drive error input
+  leakRate_mbarPerMin : REAL := 0.02  // pressure rise with both valves closed (leak-up test)
+  mfcFlowScale_pct : REAL := 100  // simulated flow as % of setpoint (set 50 to test an MFC flow fault)

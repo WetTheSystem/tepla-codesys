@@ -1,0 +1,2468 @@
+========== SecondsToTime function
+  inputVars seconds:REAL
+IF seconds <= 0 THEN
+    SecondsToTime := T#0S;
+ELSE
+    SecondsToTime := REAL_TO_TIME(seconds * 1000.0);  // REAL_TO_TIME counts in milliseconds
+END_IF
+========== TimeToSeconds function
+  inputVars value:TIME
+TimeToSeconds := TIME_TO_REAL(value) / 1000.0;  // TIME_TO_REAL gives milliseconds
+========== IsWithinTolerance function
+  inputVars setpoint:REAL, measured:REAL, tolerance_pct:REAL
+  localVars band:REAL
+band := ABS(setpoint) * tolerance_pct / 100.0;
+IsWithinTolerance := ABS(measured - setpoint) <= band;
+========== DeviceSetup_PRG program
+  localVars done:BOOL
+  localVars AI_COUNTS_AT_10V:REAL, AO_COUNTS_AT_10V:REAL, AI_COUNTS_AT_20MA:REAL
+IF NOT done OR GVL_Buttons.pressed.applySettings THEN  // again after Apply Settings, so new ranges take effect
+
+    // ---------- digital inputs: present; polarity TRUE = the wire is on when the condition is NOT met ----------
+    GVL.model.door_switch.Name := 'Door closed switch';
+    GVL.model.door_switch.present := TRUE;
+    GVL.model.door_switch.mode := 1;                          // auto
+    GVL.model.door_switch.polarity := TRUE;               // input is "door not closed" (old: closed = NOT input)
+    GVL.model.atm_switch.Name := 'Atmosphere switch';
+    GVL.model.atm_switch.present := TRUE;
+    GVL.model.atm_switch.mode := 1;                          // auto
+    GVL.model.door_open_switch.Name := 'Door open switch';
+    GVL.model.door_open_switch.present := TRUE;
+    GVL.model.door_open_switch.mode := 1;                          // auto
+    GVL.model.door_open_switch.polarity := TRUE;          // input is "door not open" (old: open = NOT input)
+    GVL.model.door_drive_error.Name := 'Door drive error';
+    GVL.model.door_drive_error.present := TRUE;
+    GVL.model.door_drive_error.mode := 1;                          // auto
+    GVL.model.microwave_alarm.Name := 'Microwave generator alarm';
+    GVL.model.microwave_alarm.present := TRUE;
+    GVL.model.microwave_alarm.mode := 1;                          // auto
+    GVL.model.safety_relay_ok.Name := 'Safety relay OK';
+    GVL.model.safety_relay_ok.present := TRUE;
+    GVL.model.safety_relay_ok.mode := 1;                          // auto
+
+    // ---------- digital outputs: present and interlock mask ----------
+    // Mask bits: .0 = request from sequence or manual screen, .1 and up = interlocks in Interlocks_PRG
+    GVL.model.vac_valve.Name := 'Roughing valve';
+    GVL.model.vac_valve.present := TRUE;
+    GVL.model.vac_valve.permissive_mask := 2#11;          // .0 request, .1 vent valve closed
+
+    GVL.model.vent_valve.Name := 'Vent valve';
+    GVL.model.vent_valve.present := TRUE;
+    GVL.model.vent_valve.permissive_mask := 2#111;        // .0 request, .1 roughing valve closed, .2 gas off
+
+    GVL.model.ps_enable.Name := 'Microwave enable';
+    GVL.model.ps_enable.present := TRUE;
+    GVL.model.ps_enable.permissive_mask := 2#11_1111;     // .0 request, .1 safety relay, .2 door closed,
+                                                          // .3 under vacuum, .4 gas on, .5 no ABORT alarm
+    GVL.model.throttle_enable.Name := 'Throttle valve enable';
+    GVL.model.throttle_enable.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
+    GVL.model.throttle_enable.permissive_mask := 2#1;     // .0 request
+
+    GVL.model.door_goopen.present := FALSE;               // old plain door output, not used with the stepper
+
+    GVL.model.light_green.Name := 'Light tower green';
+    GVL.model.light_green.present := TRUE;
+    GVL.model.light_green.permissive_mask := 2#1;
+    GVL.model.light_amber.Name := 'Light tower amber';
+    GVL.model.light_amber.present := TRUE;
+    GVL.model.light_amber.permissive_mask := 2#1;
+    GVL.model.light_red.Name := 'Light tower red';
+    GVL.model.light_red.present := TRUE;
+    GVL.model.light_red.permissive_mask := 2#1;
+    GVL.model.horn.Name := 'Alarm horn';
+    GVL.model.horn.present := TRUE;
+    GVL.model.horn.permissive_mask := 2#1;
+
+    // ---------- MFC 1-4: 0-5 V signal = 0 to full scale sccm (old screen: 0-5250 counts) ----------
+    // Gas valve mask: .0 request, .1 under vacuum, .2 atmosphere switch off, .3 not venting
+    GVL.model.mfc01.present := TRUE;
+    GVL.model.mfc01.full_name := GVL_Persist.settings.gasName[1];
+    GVL.model.mfc01.enabled.present := TRUE;
+    GVL.model.mfc01.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc01.id := 1;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc01.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc01.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc01.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc01.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc01.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[1];          // flow tolerance, %
+    GVL.model.mfc01.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[1] * 1000); // ms out of tolerance = fault
+    GVL.model.mfc01.feedback.present := TRUE;
+    GVL.model.mfc01.feedback.mode := 1;                   // auto
+    GVL.model.mfc01.feedback.raw_min := 0;
+    GVL.model.mfc01.feedback.raw_max := AI_COUNTS_AT_10V / 2;   // 5 V
+    GVL.model.mfc01.feedback.scaled_min := 0;
+    GVL.model.mfc01.feedback.scaled_max := GVL_Persist.settings.mfcFullScale_sccm[1];
+    GVL.model.mfc01.feedback.value_min := 0;
+    GVL.model.mfc01.feedback.value_max := GVL_Persist.settings.mfcFullScale_sccm[1];
+    GVL.model.mfc01.setpoint.present := TRUE;
+    GVL.model.mfc01.setpoint.mode := 1;
+    GVL.model.mfc01.setpoint.raw_min := 0;                // setpoint: sccm in, counts out
+    GVL.model.mfc01.setpoint.raw_max := GVL_Persist.settings.mfcFullScale_sccm[1];
+    GVL.model.mfc01.setpoint.scaled_min := 0;
+    GVL.model.mfc01.setpoint.scaled_max := AO_COUNTS_AT_10V / 2; // 5 V
+    GVL.model.mfc01.setpoint.value_min := 0;
+    GVL.model.mfc01.setpoint.value_max := GVL_Persist.settings.mfcFullScale_sccm[1];
+
+    GVL.model.mfc02.present := TRUE;
+    GVL.model.mfc02.full_name := GVL_Persist.settings.gasName[2];
+    GVL.model.mfc02.enabled.present := TRUE;
+    GVL.model.mfc02.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc02.id := 2;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc02.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc02.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc02.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc02.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc02.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[2];          // flow tolerance, %
+    GVL.model.mfc02.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[2] * 1000); // ms out of tolerance = fault
+    GVL.model.mfc02.feedback.present := TRUE;
+    GVL.model.mfc02.feedback.mode := 1;
+    GVL.model.mfc02.feedback.raw_min := 0;
+    GVL.model.mfc02.feedback.raw_max := AI_COUNTS_AT_10V / 2;
+    GVL.model.mfc02.feedback.scaled_min := 0;
+    GVL.model.mfc02.feedback.scaled_max := GVL_Persist.settings.mfcFullScale_sccm[2];
+    GVL.model.mfc02.feedback.value_min := 0;
+    GVL.model.mfc02.feedback.value_max := GVL_Persist.settings.mfcFullScale_sccm[2];
+    GVL.model.mfc02.setpoint.present := TRUE;
+    GVL.model.mfc02.setpoint.mode := 1;
+    GVL.model.mfc02.setpoint.raw_min := 0;
+    GVL.model.mfc02.setpoint.raw_max := GVL_Persist.settings.mfcFullScale_sccm[2];
+    GVL.model.mfc02.setpoint.scaled_min := 0;
+    GVL.model.mfc02.setpoint.scaled_max := AO_COUNTS_AT_10V / 2;
+    GVL.model.mfc02.setpoint.value_min := 0;
+    GVL.model.mfc02.setpoint.value_max := GVL_Persist.settings.mfcFullScale_sccm[2];
+
+    GVL.model.mfc03.present := TRUE;
+    GVL.model.mfc03.full_name := GVL_Persist.settings.gasName[3];
+    GVL.model.mfc03.enabled.present := TRUE;
+    GVL.model.mfc03.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc03.id := 3;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc03.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc03.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc03.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc03.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc03.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[3];          // flow tolerance, %
+    GVL.model.mfc03.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[3] * 1000); // ms out of tolerance = fault
+    GVL.model.mfc03.feedback.present := TRUE;
+    GVL.model.mfc03.feedback.mode := 1;
+    GVL.model.mfc03.feedback.raw_min := 0;
+    GVL.model.mfc03.feedback.raw_max := AI_COUNTS_AT_10V / 2;
+    GVL.model.mfc03.feedback.scaled_min := 0;
+    GVL.model.mfc03.feedback.scaled_max := GVL_Persist.settings.mfcFullScale_sccm[3];
+    GVL.model.mfc03.feedback.value_min := 0;
+    GVL.model.mfc03.feedback.value_max := GVL_Persist.settings.mfcFullScale_sccm[3];
+    GVL.model.mfc03.setpoint.present := TRUE;
+    GVL.model.mfc03.setpoint.mode := 1;
+    GVL.model.mfc03.setpoint.raw_min := 0;
+    GVL.model.mfc03.setpoint.raw_max := GVL_Persist.settings.mfcFullScale_sccm[3];
+    GVL.model.mfc03.setpoint.scaled_min := 0;
+    GVL.model.mfc03.setpoint.scaled_max := AO_COUNTS_AT_10V / 2;
+    GVL.model.mfc03.setpoint.value_min := 0;
+    GVL.model.mfc03.setpoint.value_max := GVL_Persist.settings.mfcFullScale_sccm[3];
+
+    GVL.model.mfc04.present := TRUE;
+    GVL.model.mfc04.full_name := GVL_Persist.settings.gasName[4];
+    GVL.model.mfc04.enabled.present := TRUE;
+    GVL.model.mfc04.enabled.permissive_mask := 2#1111;
+    GVL.model.mfc04.id := 4;                            // used for forbidden gas pairs (none set)
+    GVL.model.mfc04.in_valve.present := TRUE;            // gas valve before the MFC
+    GVL.model.mfc04.in_valve.permissive_mask := 2#1;     // .0 set by mfC_fxn when the MFC is enabled
+    GVL.model.mfc04.out_valve.present := TRUE;           // gas valve after the MFC
+    GVL.model.mfc04.out_valve.permissive_mask := 2#1;
+    GVL.model.mfc04.allowed_variance := GVL_Persist.settings.mfcAlarm_pct[4];          // flow tolerance, %
+    GVL.model.mfc04.fault_timeout := REAL_TO_DINT(GVL_Persist.settings.mfcAlarmDelay_s[4] * 1000); // ms out of tolerance = fault
+    GVL.model.mfc04.feedback.present := TRUE;
+    GVL.model.mfc04.feedback.mode := 1;
+    GVL.model.mfc04.feedback.raw_min := 0;
+    GVL.model.mfc04.feedback.raw_max := AI_COUNTS_AT_10V / 2;
+    GVL.model.mfc04.feedback.scaled_min := 0;
+    GVL.model.mfc04.feedback.scaled_max := GVL_Persist.settings.mfcFullScale_sccm[4];
+    GVL.model.mfc04.feedback.value_min := 0;
+    GVL.model.mfc04.feedback.value_max := GVL_Persist.settings.mfcFullScale_sccm[4];
+    GVL.model.mfc04.setpoint.present := TRUE;
+    GVL.model.mfc04.setpoint.mode := 1;
+    GVL.model.mfc04.setpoint.raw_min := 0;
+    GVL.model.mfc04.setpoint.raw_max := GVL_Persist.settings.mfcFullScale_sccm[4];
+    GVL.model.mfc04.setpoint.scaled_min := 0;
+    GVL.model.mfc04.setpoint.scaled_max := AO_COUNTS_AT_10V / 2;
+    GVL.model.mfc04.setpoint.value_min := 0;
+    GVL.model.mfc04.setpoint.value_max := GVL_Persist.settings.mfcFullScale_sccm[4];
+
+    // ---------- microwave power: 0-10 V = 0-1000 W (old screen: 0-10500 counts) ----------
+    GVL.model.ps_feedback.Name := 'Microwave forward power';
+    GVL.model.ps_feedback.present := TRUE;
+    GVL.model.ps_feedback.mode := 1;
+    GVL.model.ps_feedback.raw_min := 0;
+    GVL.model.ps_feedback.raw_max := AI_COUNTS_AT_10V;
+    GVL.model.ps_feedback.scaled_min := 0;
+    GVL.model.ps_feedback.scaled_max := 1000;
+    GVL.model.ps_feedback.value_min := 0;
+    GVL.model.ps_feedback.value_max := 1000;
+    GVL.model.ps_setpt.Name := 'Microwave power setpoint';
+    GVL.model.ps_setpt.present := TRUE;
+    GVL.model.ps_setpt.mode := 1;
+    GVL.model.ps_setpt.raw_min := 0;                      // setpoint: W in, counts out
+    GVL.model.ps_setpt.raw_max := 1000;
+    GVL.model.ps_setpt.scaled_min := 0;
+    GVL.model.ps_setpt.scaled_max := AO_COUNTS_AT_10V;
+    GVL.model.ps_setpt.value_min := 0;
+    GVL.model.ps_setpt.value_max := 1000;
+
+    // ---------- chamber pressure: 0-10 V = 0 to full scale mbar (old screen: 0-10500 = 0-10) ----------
+    GVL.model.press_gauge.Name := 'Chamber pressure';
+    GVL.model.press_gauge.present := TRUE;
+    GVL.model.press_gauge.mode := 1;
+    GVL.model.press_gauge.raw_min := 0;
+    GVL.model.press_gauge.raw_max := AI_COUNTS_AT_10V;
+    GVL.model.press_gauge.scaled_min := 0;
+    GVL.model.press_gauge.scaled_max := GVL_Persist.settings.pressureFullScale_mbar;
+    GVL.model.press_gauge.value_min := 0;
+    GVL.model.press_gauge.value_max := GVL_Persist.settings.pressureFullScale_mbar;
+
+    // ---------- chamber temperature: 4-20 mA = 0-300 C, read on the P2-04AD 0-20 mA range ----------
+    // (old screen: 3400-21000 counts; 4 mA is 20 % of the 0-20 mA span)
+    GVL.model.tc_temp.Name := 'Chamber temperature';
+    GVL.model.tc_temp.present := TRUE;
+    GVL.model.tc_temp.mode := 1;
+    GVL.model.tc_temp.raw_min := AI_COUNTS_AT_20MA * 0.2;  // 4 mA
+    GVL.model.tc_temp.raw_max := AI_COUNTS_AT_20MA;        // 20 mA
+    GVL.model.tc_temp.scaled_min := 0;
+    GVL.model.tc_temp.scaled_max := 300;
+    GVL.model.tc_temp.value_min := 0;
+    GVL.model.tc_temp.value_max := 300;
+
+    // ---------- endpoint detector: 0-10 V = 0-100 % (old screen: 0-10500) ----------
+    GVL.model.epd_signal.Name := 'Endpoint signal';
+    GVL.model.epd_signal.present := TRUE;
+    GVL.model.epd_signal.mode := 1;
+    GVL.model.epd_signal.raw_min := 0;
+    GVL.model.epd_signal.raw_max := AI_COUNTS_AT_10V;
+    GVL.model.epd_signal.scaled_min := 0;
+    GVL.model.epd_signal.scaled_max := 100;
+    GVL.model.epd_signal.value_min := 0;
+    GVL.model.epd_signal.value_max := 100;
+
+    // ---------- analog pressure controller (only when Settings say ANALOG) ----------
+    // Setpoint out: 0-10 V = 0 to full scale mbar. Position in: 0-10 V = 0-100 % open.
+    // Not on the old screen (the old machine used the T2BA over RS-232). Check against the controller manual.
+    GVL.model.throttle_pos.Name := 'Throttle valve position';
+    GVL.model.throttle_pos.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
+    GVL.model.throttle_pos.mode := 1;
+    GVL.model.throttle_pos.raw_min := 0;
+    GVL.model.throttle_pos.raw_max := AI_COUNTS_AT_10V;
+    GVL.model.throttle_pos.scaled_min := 0;
+    GVL.model.throttle_pos.scaled_max := 100;
+    GVL.model.throttle_pos.value_min := 0;
+    GVL.model.throttle_pos.value_max := 100;
+    GVL.model.throttle_setpt.Name := 'Pressure controller setpoint';
+    GVL.model.throttle_setpt.present := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ANALOG;
+    GVL.model.throttle_setpt.mode := 1;
+    GVL.model.throttle_setpt.raw_min := 0;                // setpoint: mbar in, counts out
+    GVL.model.throttle_setpt.raw_max := GVL_Persist.settings.pressureFullScale_mbar;
+    GVL.model.throttle_setpt.scaled_min := 0;
+    GVL.model.throttle_setpt.scaled_max := AO_COUNTS_AT_10V;
+    GVL.model.throttle_setpt.value_min := 0;
+    GVL.model.throttle_setpt.value_max := GVL_Persist.settings.pressureFullScale_mbar;
+
+    done := TRUE;
+END_IF
+========== SettingsAreValid function
+  inputVars cfg:ST_Settings
+  localVars ok:BOOL, mfc:INT
+ok := TRUE;
+// --- vacuum ---
+IF cfg.basePressure_mbar <= 0 OR cfg.basePressure_mbar > 100 THEN ok := FALSE; END_IF
+IF cfg.crossoverPressure_mbar <= cfg.basePressure_mbar OR cfg.crossoverPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF cfg.interlockPressure_mbar <= cfg.crossoverPressure_mbar OR cfg.interlockPressure_mbar > 1100 THEN ok := FALSE; END_IF
+IF cfg.maxPressureWithGas_mbar <= 0 OR cfg.maxPressureWithGas_mbar > 100 THEN ok := FALSE; END_IF
+IF cfg.pumpdownTimeout_s < 1 OR cfg.pumpdownTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.ventTimeout_s < 1 OR cfg.ventTimeout_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.overventTime_s < 0 OR cfg.overventTime_s > 120 THEN ok := FALSE; END_IF
+IF cfg.purgeTime_s < 0 OR cfg.purgeTime_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.leakCheckTime_s < 10 OR cfg.leakCheckTime_s > 3600 THEN ok := FALSE; END_IF
+IF cfg.leakAllowed_mbarPerMin <= 0 OR cfg.leakAllowed_mbarPerMin > 100 THEN ok := FALSE; END_IF
+// --- gas and pressure (MFC 1-4 are identical, so they share one loop) ---
+FOR mfc := 1 TO 4 DO
+    IF cfg.mfcFullScale_sccm[mfc] <= 0 OR cfg.mfcFullScale_sccm[mfc] > 50000 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarm_pct[mfc] <= 0 OR cfg.mfcAlarm_pct[mfc] > 100 THEN ok := FALSE; END_IF
+    IF cfg.mfcAlarmDelay_s[mfc] < 0 OR cfg.mfcAlarmDelay_s[mfc] > 600 THEN ok := FALSE; END_IF
+END_FOR
+IF cfg.gasStabTime_s < 0 OR cfg.gasStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.pressureStab_pct <= 0 OR cfg.pressureStab_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.pressureStabTime_s < 0 OR cfg.pressureStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.pressureCtlType <> E_PressureCtlType.ASCII_T2BA AND cfg.pressureCtlType <> E_PressureCtlType.ANALOG THEN ok := FALSE; END_IF
+IF cfg.pressureFullScale_mbar <= 0 OR cfg.pressureFullScale_mbar > 1100 THEN ok := FALSE; END_IF
+// --- microwave power ---
+IF cfg.powerStab_pct <= 0 OR cfg.powerStab_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.powerStabTime_s < 0 OR cfg.powerStabTime_s > 600 THEN ok := FALSE; END_IF
+IF cfg.powerAlarm_pct <= 0 OR cfg.powerAlarm_pct > 100 THEN ok := FALSE; END_IF
+IF cfg.powerAlarmDelay_s < 0 OR cfg.powerAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+// --- temperature ---
+IF cfg.maxTemp_C <= 0 OR cfg.maxTemp_C > 300 THEN ok := FALSE; END_IF
+// --- door ---
+IF cfg.doorAlarmDelay_s < 1 OR cfg.doorAlarmDelay_s > 600 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogSpeed < 1 OR cfg.doorCloseJogSpeed < 1 OR cfg.doorInitialCloseSpeed < 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogAccel < 1 OR cfg.doorCloseJogAccel < 1 OR cfg.doorInitialCloseAccel < 1 THEN ok := FALSE; END_IF
+IF cfg.doorOpenJogDecel < 1 OR cfg.doorCloseJogDecel < 1 OR cfg.doorInitialCloseDecel < 1 THEN ok := FALSE; END_IF
+IF cfg.doorInitialClosePulses < 0 THEN ok := FALSE; END_IF
+SettingsAreValid := ok;
+========== HmiInput_PRG program
+  localVars firstScanDone:BOOL, lastHeartbeat:UINT, heartbeatTimeout:TON
+  localVars HEARTBEAT_TIMEOUT:TIME
+// First scan: show the saved settings on the Settings screen
+IF NOT firstScanDone THEN
+    GVL_HMI.Set := GVL_Persist.settings;
+    firstScanDone := TRUE;
+END_IF
+
+// Take this scan's button presses, then clear them on the HMI side
+GVL_Buttons.pressed := GVL_HMI.Cmd;
+GVL_HMI.Cmd.start := FALSE;
+GVL_HMI.Cmd.stop := FALSE;
+GVL_HMI.Cmd.abort := FALSE;
+GVL_HMI.Cmd.reset := FALSE;
+GVL_HMI.Cmd.hold := FALSE;
+GVL_HMI.Cmd.unhold := FALSE;
+GVL_HMI.Cmd.skipStep := FALSE;
+GVL_HMI.Cmd.pumpdown := FALSE;
+GVL_HMI.Cmd.vent := FALSE;
+GVL_HMI.Cmd.doorOpen := FALSE;
+GVL_HMI.Cmd.doorClose := FALSE;
+GVL_HMI.Cmd.alarmAck := FALSE;
+GVL_HMI.Cmd.alarmReset := FALSE;
+GVL_HMI.Cmd.applySettings := FALSE;
+// modeRequest and heartbeat are values, not buttons, so they are left alone
+
+// HMI heartbeat: the HMI counts up every second; if it stops changing, the HMI is lost
+heartbeatTimeout(IN := GVL_HMI.Cmd.heartbeat = lastHeartbeat, PT := HEARTBEAT_TIMEOUT);
+lastHeartbeat := GVL_HMI.Cmd.heartbeat;
+GVL_HMI.Sts.hmiCommOk := NOT heartbeatTimeout.Q;
+GVL_HMI.Sts.heartbeatEcho := GVL_HMI.Cmd.heartbeat;
+GVL_HMI.Sts.interfaceVersion := GVL_Const.HMI_INTERFACE_VERSION;
+
+// Apply Settings button: save only if every value is in range
+IF GVL_Buttons.pressed.applySettings THEN
+    IF SettingsAreValid(GVL_HMI.Set) THEN
+        GVL_Persist.settings := GVL_HMI.Set;
+        GVL_HMI.Sts.lastResult := E_CmdResult.OK;
+    ELSE
+        GVL_HMI.Sts.lastResult := E_CmdResult.ERR_INVALID;
+    END_IF
+END_IF
+========== HmiOutput_PRG program
+// --- pressure, temperature, endpoint ---
+GVL_HMI.Sts.pressure_mbar := GVL.model.press_gauge.VALUE;
+GVL_HMI.Sts.chamberTemp_C := GVL.model.tc_temp.VALUE;
+GVL_HMI.Sts.endpointSignal := GVL.model.epd_signal.VALUE;
+GVL_HMI.Sts.throttlePos_pct := GVL_Pressure.position_pct;
+
+// --- gas, MFC 1-4 ---
+GVL_HMI.Sts.mfcFlow_sccm[1] := GVL.model.mfc01.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[2] := GVL.model.mfc02.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[3] := GVL.model.mfc03.feedback.VALUE;
+GVL_HMI.Sts.mfcFlow_sccm[4] := GVL.model.mfc04.feedback.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[1] := GVL.model.mfc01.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[2] := GVL.model.mfc02.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[3] := GVL.model.mfc03.setpoint.VALUE;
+GVL_HMI.Sts.mfcSp_sccm[4] := GVL.model.mfc04.setpoint.VALUE;
+GVL_HMI.Sts.mfcOn[1] := GVL.model.mfc01.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[2] := GVL.model.mfc02.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[3] := GVL.model.mfc03.enabled.ACTIVE;
+GVL_HMI.Sts.mfcOn[4] := GVL.model.mfc04.enabled.ACTIVE;
+GVL_HMI.Sts.mfcFault[1] := GVL.model.mfc01.faulted;
+GVL_HMI.Sts.mfcFault[2] := GVL.model.mfc02.faulted;
+GVL_HMI.Sts.mfcFault[3] := GVL.model.mfc03.faulted;
+GVL_HMI.Sts.mfcFault[4] := GVL.model.mfc04.faulted;
+
+// --- microwave ---
+GVL_HMI.Sts.powerSp_W := GVL.model.ps_setpt.VALUE;
+GVL_HMI.Sts.forwardPower_W := GVL.model.ps_feedback.VALUE;
+GVL_HMI.Sts.plasmaOn := GVL.model.ps_enable.ACTIVE;
+
+// --- valves, switches, door ---
+GVL_HMI.Sts.vacuumValveOpen := GVL.model.vac_valve.ACTIVE;
+GVL_HMI.Sts.ventValveOpen := GVL.model.vent_valve.ACTIVE;
+GVL_HMI.Sts.atAtmosphere := GVL.model.atm_switch.ACTIVE;
+GVL_HMI.Sts.safetyOk := GVL.model.safety_relay_ok.ACTIVE;
+GVL_HMI.Sts.doorClosed := GVL.model.door_switch.ACTIVE;
+GVL_HMI.Sts.doorOpen := GVL.model.door_open_switch.ACTIVE;
+
+// --- light tower mirror ---
+GVL_HMI.Sts.lightGreen := GVL.model.light_green.ACTIVE;
+GVL_HMI.Sts.lightAmber := GVL.model.light_amber.ACTIVE;
+GVL_HMI.Sts.lightRed := GVL.model.light_red.ACTIVE;
+========== Interlocks_PRG program
+  localVars chamberUnderVacuum:BOOL, anyGasOn:BOOL
+chamberUnderVacuum := NOT GVL.model.atm_switch.ACTIVE
+                  AND GVL.model.press_gauge.VALUE < GVL_Persist.settings.interlockPressure_mbar;
+anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
+         OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+// --- roughing (vacuum) valve: mask 2#11 ---
+GVL.model.vac_valve.permissives.1 := NOT GVL.model.vent_valve.ACTIVE;      // never pump while venting
+
+// --- vent valve: mask 2#111 ---
+GVL.model.vent_valve.permissives.1 := NOT GVL.model.vac_valve.ACTIVE;      // never vent into the pump
+GVL.model.vent_valve.permissives.2 := NOT anyGasOn;                         // gas off before venting
+
+// --- microwave generator: mask 2#11_1111 ---
+GVL.model.ps_enable.permissives.1 := GVL.model.safety_relay_ok.ACTIVE;     // safety relay healthy
+GVL.model.ps_enable.permissives.2 := GVL.model.door_switch.ACTIVE;         // door closed
+GVL.model.ps_enable.permissives.3 := chamberUnderVacuum;                    // chamber under vacuum
+GVL.model.ps_enable.permissives.4 := anyGasOn;                              // plasma needs gas flowing
+GVL.model.ps_enable.permissives.5 := NOT GVL_Alarms.summary.abortActive;   // no ABORT alarm on the list
+
+// --- gas valves, MFC 1-4: mask 2#1111 (was monMFC_PRG, which skipped MFC 3) ---
+GVL.model.mfc01.enabled.permissives.1 := chamberUnderVacuum;               // chamber under vacuum
+GVL.model.mfc01.enabled.permissives.2 := NOT GVL.model.atm_switch.ACTIVE;  // atmosphere switch off
+GVL.model.mfc01.enabled.permissives.3 := NOT GVL.model.vent_valve.ACTIVE;  // not venting
+
+GVL.model.mfc02.enabled.permissives.1 := chamberUnderVacuum;
+GVL.model.mfc02.enabled.permissives.2 := NOT GVL.model.atm_switch.ACTIVE;
+GVL.model.mfc02.enabled.permissives.3 := NOT GVL.model.vent_valve.ACTIVE;
+
+GVL.model.mfc03.enabled.permissives.1 := chamberUnderVacuum;
+GVL.model.mfc03.enabled.permissives.2 := NOT GVL.model.atm_switch.ACTIVE;
+GVL.model.mfc03.enabled.permissives.3 := NOT GVL.model.vent_valve.ACTIVE;
+
+GVL.model.mfc04.enabled.permissives.1 := chamberUnderVacuum;
+GVL.model.mfc04.enabled.permissives.2 := NOT GVL.model.atm_switch.ACTIVE;
+GVL.model.mfc04.enabled.permissives.3 := NOT GVL.model.vent_valve.ACTIVE;
+
+// --- light tower, horn, throttle enable: request bit .0 only, mask 2#1 ---
+========== Alarm_FB functionBlock
+  inputVars number:INT, severity:E_AlarmSeverity, delay_s:REAL, condition:BOOL
+  outputVars alarm:ST_Alarm
+  localVars delayTimer:TON, wordIndex:INT, bitMask:WORD
+// Condition must last delay_s before it counts
+delayTimer(IN := condition, PT := SecondsToTime(delay_s));
+alarm.severity := severity;
+alarm.active := delayTimer.Q;
+
+// New alarm: put it on the list and wait for the operator to acknowledge it
+IF alarm.active AND NOT alarm.latched THEN
+    alarm.latched := TRUE;
+    alarm.acked := FALSE;
+END_IF
+
+// Acknowledge button
+IF GVL_Alarms.ackAll THEN
+    alarm.acked := TRUE;
+END_IF
+
+// Reset button: only clears the alarm once its cause has gone
+IF GVL_Alarms.resetAll AND NOT alarm.active THEN
+    alarm.latched := FALSE;
+END_IF
+
+// Add this alarm to the totals
+IF alarm.latched THEN
+    GVL_Alarms.counting.latchedCount := GVL_Alarms.counting.latchedCount + 1;
+    IF NOT alarm.acked THEN
+        GVL_Alarms.counting.unackedCount := GVL_Alarms.counting.unackedCount + 1;
+    END_IF
+    IF severity > GVL_Alarms.counting.worstSeverity THEN
+        GVL_Alarms.counting.worstSeverity := severity;
+    END_IF
+    CASE severity OF
+        E_AlarmSeverity.ABORT:         GVL_Alarms.counting.abortActive := TRUE;
+        E_AlarmSeverity.HOLD:          GVL_Alarms.counting.holdActive := TRUE;
+        E_AlarmSeverity.START_INHIBIT: GVL_Alarms.counting.startInhibitActive := TRUE;
+    END_CASE
+END_IF
+
+// Publish to the HMI: alarm n is bit (n MOD 16) of word (n / 16)
+IF number >= 0 AND number < GVL_Const.MAX_ALARMS THEN
+    wordIndex := number / 16;
+    bitMask := SHL(WORD#1, number MOD 16);
+    IF alarm.latched THEN
+        GVL_HMI.Alarm.active[wordIndex] := GVL_HMI.Alarm.active[wordIndex] OR bitMask;
+    ELSE
+        GVL_HMI.Alarm.active[wordIndex] := GVL_HMI.Alarm.active[wordIndex] AND NOT bitMask;
+    END_IF
+    IF alarm.latched AND NOT alarm.acked THEN
+        GVL_HMI.Alarm.unacked[wordIndex] := GVL_HMI.Alarm.unacked[wordIndex] OR bitMask;
+    ELSE
+        GVL_HMI.Alarm.unacked[wordIndex] := GVL_HMI.Alarm.unacked[wordIndex] AND NOT bitMask;
+    END_IF
+END_IF
+========== Alarms_PRG program
+  localVars anyGasOn:BOOL, checkFlow:BOOL, safetyRelayOpen:Alarm_FB, microwaveGeneratorFault:Alarm_FB, chamberOverTemperature:Alarm_FB, overPressureWithGasOn:Alarm_FB, doorOpenUnderVacuum:Alarm_FB, hmiCommunicationLost:Alarm_FB, pumpdownDoorNotClosed:Alarm_FB, vacuumValveDidNotMove:Alarm_FB, crossoverNotReached:Alarm_FB, basePressureNotReached:Alarm_FB, atmosphereNotReached:Alarm_FB, mfc1FlowFault:Alarm_FB, mfc2FlowFault:Alarm_FB, mfc3FlowFault:Alarm_FB, mfc4FlowFault:Alarm_FB, gasValvesDidNotOpen:Alarm_FB, gasFlowNotStable:Alarm_FB, pressureControllerLost:Alarm_FB, stepPressureNotReached:Alarm_FB, microwaveInterlockNotMade:Alarm_FB, microwaveDidNotStabilize:Alarm_FB, microwaveOutOfTolerance:Alarm_FB, doorDriveError:Alarm_FB, doorDidNotOpen:Alarm_FB, doorDidNotClose:Alarm_FB, doorNotSafeToOpen:Alarm_FB, doorDriveNotTalking:Alarm_FB, doorDriveReportsFault:Alarm_FB, endpointNotFound:Alarm_FB
+// Start the totals from zero; every Alarm_FB call below adds to them
+GVL_Alarms.counting.latchedCount := 0;
+GVL_Alarms.counting.unackedCount := 0;
+GVL_Alarms.counting.worstSeverity := E_AlarmSeverity.NONE;
+GVL_Alarms.counting.abortActive := FALSE;
+GVL_Alarms.counting.holdActive := FALSE;
+GVL_Alarms.counting.startInhibitActive := FALSE;
+
+// Alarm buttons from the HMI (each lasts one scan)
+GVL_Alarms.ackAll := GVL_Buttons.pressed.alarmAck;
+GVL_Alarms.resetAll := GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset;
+
+anyGasOn := GVL.model.mfc01.enabled.ACTIVE OR GVL.model.mfc02.enabled.ACTIVE
+         OR GVL.model.mfc03.enabled.ACTIVE OR GVL.model.mfc04.enabled.ACTIVE;
+
+checkFlow := NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode <> E_UnitMode.AUTO);
+
+// ---------- 0-19 safety and machine ----------
+
+// Alarm 0: E-stop pressed or safety relay open
+// Check: E-stop buttons, door interlock switches, safety relay LEDs
+safetyRelayOpen(number := 0, severity := E_AlarmSeverity.ABORT, delay_s := 0,
+    condition := NOT GVL.model.safety_relay_ok.ACTIVE);
+
+// Alarm 1: Microwave generator fault
+// Check: generator front panel fault light, cooling water, 24 VAC microwave interlock
+microwaveGeneratorFault(number := 1, severity := E_AlarmSeverity.ABORT, delay_s := 0.5,
+    condition := GVL.model.microwave_alarm.ACTIVE);
+
+// Alarm 2: Chamber over temperature
+// Check: chamber temperature reading, thermocouple wiring, Max temperature on the Settings screen
+chamberOverTemperature(number := 2, severity := E_AlarmSeverity.ABORT, delay_s := 2,
+    condition := GVL.model.tc_temp.VALUE > GVL_Persist.settings.maxTemp_C);
+
+// Alarm 3: Chamber pressure too high with gas on
+// Check: roughing pump running, vacuum valve open, MFC setpoints, Max pressure with gas setting
+overPressureWithGasOn(number := 3, severity := E_AlarmSeverity.ABORT, delay_s := 2,
+    condition := anyGasOn AND GVL.model.press_gauge.VALUE > GVL_Persist.settings.maxPressureWithGas_mbar);
+
+// Alarm 4: Door not closed while the chamber is under vacuum
+// Check: door closed switch and its wiring, door seal, atmosphere switch
+doorOpenUnderVacuum(number := 4, severity := E_AlarmSeverity.ABORT, delay_s := 1,
+    condition := NOT GVL.model.door_switch.ACTIVE AND NOT GVL.model.atm_switch.ACTIVE);
+
+// Alarm 5: HMI not communicating
+// Check: Ethernet cable between HMI and PLC, HMI running its project
+hmiCommunicationLost(number := 5, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.hmiCommOk);
+
+// ---------- 20-39 vacuum (faults come from Vacuum_PRG; they pause a run) ----------
+
+// Alarm 20: Pumpdown: door not closed
+// Check: door fully closed, door closed switch and its wiring
+pumpdownDoorNotClosed(number := 20, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.doorNotClosedTimeout);
+
+// Alarm 21: Roughing or vent valve did not move
+// Check: valve air supply, solenoid and its output, valve position switch
+vacuumValveDidNotMove(number := 21, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.valveDidNotMove);
+
+// Alarm 22: Chamber did not rough down (crossover pressure not reached)
+// Check: roughing pump running, door seal and O-ring, vent valve fully closed, pressure gauge
+crossoverNotReached(number := 22, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.crossoverNotReached);
+
+// Alarm 23: Base pressure not reached in time
+// Check: leaks (door seal, gas fittings), pump oil and condition, Pumpdown timeout setting
+basePressureNotReached(number := 23, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.basePressureNotReached);
+
+// Alarm 24: Vent did not reach atmosphere in time
+// Check: nitrogen supply pressure, vent valve opening, atmosphere switch, Vent timeout setting
+atmosphereNotReached(number := 24, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Vacuum.atmosphereNotReached);
+
+// ---------- 40-59 gas and pressure ----------
+
+// Alarm 40: MFC 1 flow out of tolerance
+// Check: gas 1 supply pressure and valve, MFC 1 cable, MFC tolerance setting
+mfc1FlowFault(number := 40, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc01.faulted);
+
+// Alarm 41: MFC 2 flow out of tolerance
+// Check: gas 2 supply pressure and valve, MFC 2 cable, MFC tolerance setting
+mfc2FlowFault(number := 41, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc02.faulted);
+
+// Alarm 42: MFC 3 flow out of tolerance
+// Check: gas 3 supply pressure and valve, MFC 3 cable, MFC tolerance setting
+mfc3FlowFault(number := 42, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc03.faulted);
+
+// Alarm 43: MFC 4 flow out of tolerance
+// Check: gas 4 supply pressure and valve, MFC 4 cable, MFC tolerance setting
+mfc4FlowFault(number := 43, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL.model.mfc04.faulted);
+
+// Alarm 44: Gas valve did not open or close
+// Check: interlocks on the gas valves (vacuum, atmosphere switch, vent), valve air and solenoids
+gasValvesDidNotOpen(number := 44, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Gas.valvesDidNotOpen);
+
+// Alarm 45: Gas flows did not settle in time
+// Check: gas supply pressures, MFC readings against setpoints, MFC tolerance setting
+gasFlowNotStable(number := 45, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := checkFlow AND GVL_Gas.flowNotStable);
+
+// Alarm 46: Pressure controller not answering
+// Check: RS-232 cable to the T2BA, T2BA powered, serial settings in T2baSerial_FB (or analog wiring)
+pressureControllerLost(number := 46, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_Pressure.controllerOk);
+
+// Alarm 47: Recipe step: gas flow and pressure not stable in time
+// Check: step pressure setpoint is reachable with its flows, throttle valve, step pressure alarm delay
+stepPressureNotReached(number := 47, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Recipe.pressureNotReached);
+
+// ---------- 60-79 microwave ----------
+
+// Alarm 60: Microwave could not turn on (interlock missing)
+// Check: Interlocks_PRG ps_enable bits: safety relay, door closed, under vacuum, gas on
+microwaveInterlockNotMade(number := 60, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.interlockNotMade);
+
+// Alarm 61: Microwave power did not settle at start-up
+// Check: generator power setpoint and forward power reading, tuning, Power stabilisation settings
+microwaveDidNotStabilize(number := 61, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerDidNotStabilize);
+
+// Alarm 62: Microwave power out of tolerance
+// Check: generator, magnetron, reflected power and tuning, Power tolerance settings
+microwaveOutOfTolerance(number := 62, severity := E_AlarmSeverity.HOLD, delay_s := 0,
+    condition := GVL_Microwave.powerOutOfTolerance);
+
+// ---------- 80-99 door ----------
+
+// Alarm 80: Door drive error
+// Check: AMCI drive status LEDs, motor cable, then Reset door fault on the Manual screen
+doorDriveError(number := 80, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0.5,
+    condition := GVL.model.door_drive_error.ACTIVE);
+
+// Alarm 81: Door did not open in time
+// Check: door open switch, door mechanism not jammed, Door alarm delay setting
+doorDidNotOpen(number := 81, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.openTimedOut);
+
+// Alarm 82: Door did not close in time
+// Check: nothing in the door path, door closed switch, close speeds and pulses on Door Setup
+doorDidNotClose(number := 82, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.closeTimedOut);
+
+// Alarm 83: Door open refused: chamber not at atmosphere
+// Check: vent the chamber first; atmosphere switch; roughing valve closed
+doorNotSafeToOpen(number := 83, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Door.notSafeToOpen);
+
+// Alarm 84: Door drive not communicating
+// Check: Ethernet cable to the AMCI drive, drive power, drive IP address in the device tree
+doorDriveNotTalking(number := 84, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := NOT GVL_HMI.Sts.doorCommOk);
+
+// Alarm 85: Door drive reports a fault (driver, input or command error)
+// Check: AMCI drive LEDs, motor cable, limit inputs, then Reset door fault on the Manual screen
+doorDriveReportsFault(number := 85, severity := E_AlarmSeverity.START_INHIBIT, delay_s := 0,
+    condition := GVL_Door.driveFaulted);
+
+// ---------- 100-119 recipe and tests ----------
+
+// Alarm 100: Endpoint not seen; step ended on its longest time
+// Check: endpoint detector signal, the step's endpoint level/slope/change settings
+endpointNotFound(number := 100, severity := E_AlarmSeverity.WARNING, delay_s := 0,
+    condition := GVL_Recipe.endpointNotFound);
+
+// Publish the totals
+GVL_Alarms.summary := GVL_Alarms.counting;
+GVL_HMI.Alarm.activeCount := GVL_Alarms.summary.latchedCount;
+GVL_HMI.Alarm.worstSeverity := GVL_Alarms.summary.worstSeverity;
+
+// Horn sounds while any alarm is not acknowledged
+GVL_HMI.Sts.horn := GVL_Alarms.summary.unackedCount > 0;
+GVL.model.horn.permissives.0 := GVL_HMI.Sts.horn;
+========== Unit_PRG program
+  localVars stateTimer:TON, lastState:E_UnitState, timedOut:BOOL, rfAndGasOff:BOOL, recipeIsValid:BOOL, step:INT, selected:INT
+  localVars RESET_TIMEOUT:TIME, SAFE_TIMEOUT:TIME, STOP_TIMEOUT:TIME, RESUME_TIMEOUT:TIME
+// ---------- facts used by several states ----------
+
+rfAndGasOff := NOT GVL.model.ps_enable.ACTIVE
+           AND NOT GVL.model.mfc01.enabled.ACTIVE AND NOT GVL.model.mfc02.enabled.ACTIVE
+           AND NOT GVL.model.mfc03.enabled.ACTIVE AND NOT GVL.model.mfc04.enabled.ACTIVE;
+
+// Selected recipe must be 1-20 and have at least one enabled step
+selected := GVL_Persist.selectedRecipe;
+recipeIsValid := FALSE;
+IF selected >= 1 AND selected <= GVL_Const.MAX_RECIPES THEN
+    FOR step := 1 TO GVL_Const.MAX_STEPS DO
+        IF GVL_Persist.recipes[selected].steps[step].enabled THEN
+            recipeIsValid := TRUE;
+        END_IF
+    END_FOR
+END_IF
+
+// ---------- mode: only changes when nothing is running ----------
+
+IF GVL_HMI.Cmd.modeRequest <> E_UnitMode.NONE AND GVL_HMI.Cmd.modeRequest <> GVL_Unit.mode THEN
+    IF GVL_Unit.state = E_UnitState.STOPPED OR GVL_Unit.state = E_UnitState.IDLE
+       OR GVL_Unit.state = E_UnitState.ABORTED OR GVL_Unit.state = E_UnitState.COMPLETE THEN
+        GVL_Unit.mode := GVL_HMI.Cmd.modeRequest;
+    END_IF
+END_IF
+
+// ---------- abort: from any state, on the Abort button or an ABORT alarm ----------
+
+IF (GVL_Buttons.pressed.abort OR GVL_Alarms.summary.abortActive)
+   AND GVL_Unit.state <> E_UnitState.ABORTING AND GVL_Unit.state <> E_UnitState.ABORTED
+   AND GVL_Unit.state <> E_UnitState.CLEARING THEN
+    GVL_Unit.state := E_UnitState.ABORTING;
+END_IF
+
+// ---------- time in state ----------
+
+IF GVL_Unit.state <> lastState THEN
+    stateTimer(IN := FALSE);  // new state: restart the timer
+    lastState := GVL_Unit.state;
+END_IF
+stateTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the states ----------
+
+CASE GVL_Unit.state OF
+
+E_UnitState.UNDEFINED:
+    // PLC just started: begin in Stopped
+    GVL_HMI.Sts.statusText := 'Starting up';
+    GVL_Unit.state := E_UnitState.STOPPED;
+
+E_UnitState.STOPPED:
+    // Waiting for Reset
+    GVL_HMI.Sts.statusText := 'Stopped. Press Reset to get ready.';
+    IF GVL_Buttons.pressed.reset THEN
+        GVL_Unit.state := E_UnitState.RESETTING;
+    END_IF
+
+E_UnitState.RESETTING:
+    // Alarm reset was sent with the Reset button; wait for the alarm list to clear
+    GVL_HMI.Sts.statusText := 'Resetting: waiting for alarms to clear';
+    timedOut := stateTimer.ET > RESET_TIMEOUT;
+    IF NOT GVL_Alarms.summary.holdActive AND NOT GVL_Alarms.summary.abortActive THEN
+        GVL_Unit.state := E_UnitState.IDLE;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.STOPPED;  // an alarm is still there; see the Alarms screen
+    END_IF
+
+E_UnitState.IDLE:
+    // Ready: waiting for Start
+    IF GVL_HMI.Sts.canStart THEN
+        GVL_HMI.Sts.statusText := 'Idle. Ready to start.';
+    ELSE
+        GVL_HMI.Sts.statusText := 'Idle. Start is blocked: see start conditions.';
+    END_IF
+    IF GVL_Buttons.pressed.start AND GVL_HMI.Sts.canStart THEN
+        GVL_Unit.state := E_UnitState.STARTING;
+    END_IF
+
+E_UnitState.STARTING:
+    // Lock a copy of the selected recipe, so edits on the HMI cannot change the run
+    GVL_HMI.Sts.statusText := 'Starting: loading recipe';
+    GVL_Unit.runningRecipe := GVL_Persist.recipes[selected];
+    GVL_Unit.runningRecipeNumber := selected;
+    GVL_Unit.allStepsDone := FALSE;
+    GVL_Unit.shutdownDone := FALSE;
+    GVL_Unit.resumeDone := FALSE;
+    GVL_Unit.state := E_UnitState.EXECUTE;
+
+E_UnitState.EXECUTE:
+    // Recipe executor runs the steps; its statusText says what it is doing
+    IF GVL_Buttons.pressed.stop THEN
+        GVL_Unit.state := E_UnitState.STOPPING;
+    ELSIF GVL_Buttons.pressed.hold OR GVL_Alarms.summary.holdActive THEN
+        GVL_Unit.state := E_UnitState.HOLDING;
+    ELSIF GVL_Unit.allStepsDone THEN
+        GVL_Unit.state := E_UnitState.COMPLETING;
+    END_IF
+
+E_UnitState.HOLDING:
+    // Pausing: modules turn RF and gas off; wait until they are off
+    GVL_HMI.Sts.statusText := 'Holding: turning microwave and gas off';
+    timedOut := stateTimer.ET > SAFE_TIMEOUT;
+    IF rfAndGasOff THEN
+        GVL_Unit.state := E_UnitState.HELD;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.ABORTING;  // outputs did not turn off: abort to be safe
+    END_IF
+
+E_UnitState.HELD:
+    // Paused: waiting for Unhold (only once no HOLD alarm is on the list) or Stop
+    IF GVL_Alarms.summary.holdActive THEN
+        GVL_HMI.Sts.statusText := 'Held by an alarm. Fix it, press Reset, then Unhold.';
+    ELSE
+        GVL_HMI.Sts.statusText := 'Held. Press Unhold to continue or Stop to end.';
+    END_IF
+    IF GVL_Buttons.pressed.stop THEN
+        GVL_Unit.state := E_UnitState.STOPPING;
+    ELSIF GVL_Buttons.pressed.unhold AND NOT GVL_Alarms.summary.holdActive THEN
+        GVL_Unit.resumeDone := FALSE;
+        GVL_Unit.state := E_UnitState.UNHOLDING;
+    END_IF
+
+E_UnitState.UNHOLDING:
+    // Resuming: recipe executor brings gas and power back, then reports resumeDone
+    GVL_HMI.Sts.statusText := 'Resuming: restoring gas and power';
+    timedOut := stateTimer.ET > RESUME_TIMEOUT;
+    IF GVL_Unit.resumeDone THEN
+        GVL_Unit.state := E_UnitState.EXECUTE;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.HOLDING;  // could not resume: back to held
+    END_IF
+
+E_UnitState.STOPPING:
+    // Operator pressed Stop: recipe executor purges and vents, then reports shutdownDone
+    GVL_HMI.Sts.statusText := 'Stopping: purging and venting';
+    timedOut := stateTimer.ET > STOP_TIMEOUT;
+    IF GVL_Unit.shutdownDone THEN
+        GVL_Unit.state := E_UnitState.STOPPED;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.ABORTING;
+    END_IF
+
+E_UnitState.COMPLETING:
+    // All steps done: recipe executor purges and vents, then reports shutdownDone
+    GVL_HMI.Sts.statusText := 'Recipe finished: purging and venting';
+    timedOut := stateTimer.ET > STOP_TIMEOUT;
+    IF GVL_Unit.shutdownDone THEN
+        GVL_Unit.state := E_UnitState.COMPLETE;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.ABORTING;
+    END_IF
+
+E_UnitState.COMPLETE:
+    // Run finished
+    GVL_HMI.Sts.statusText := 'Run complete. Press Reset for the next run.';
+    IF GVL_Buttons.pressed.reset THEN
+        GVL_Unit.state := E_UnitState.RESETTING;
+    END_IF
+
+E_UnitState.ABORTING:
+    // Fault or Abort: every module turns RF and gas off and closes valves; wait until RF and gas are off
+    GVL_HMI.Sts.statusText := 'Aborting: microwave off, gas off, valves closing';
+    timedOut := stateTimer.ET > SAFE_TIMEOUT;
+    IF rfAndGasOff OR timedOut THEN
+        GVL_Unit.state := E_UnitState.ABORTED;  // on timeout the outputs alarm will show why
+    END_IF
+
+E_UnitState.ABORTED:
+    // Safe. Waiting for the operator to fix the cause and press Reset
+    IF rfAndGasOff THEN
+        GVL_HMI.Sts.statusText := 'Aborted. Fix the cause, then press Reset.';
+    ELSE
+        GVL_HMI.Sts.statusText := 'Aborted, but microwave or gas is still on: check outputs';
+    END_IF
+    IF GVL_Buttons.pressed.reset THEN
+        GVL_Unit.state := E_UnitState.CLEARING;
+    END_IF
+
+E_UnitState.CLEARING:
+    // Alarm reset was sent with Reset; wait for ABORT alarms to clear
+    GVL_HMI.Sts.statusText := 'Clearing: waiting for abort alarms to clear';
+    timedOut := stateTimer.ET > RESET_TIMEOUT;
+    IF NOT GVL_Alarms.summary.abortActive THEN
+        GVL_Unit.state := E_UnitState.STOPPED;
+    ELSIF timedOut THEN
+        GVL_Unit.state := E_UnitState.ABORTED;  // an abort alarm is still there
+    END_IF
+
+ELSE
+    // Unknown number (should never happen): treat as an abort
+    GVL_Unit.state := E_UnitState.ABORTING;
+END_CASE
+
+// ---------- start conditions ----------
+
+GVL_Unit.blockers.notAutoMode := GVL_Unit.mode <> E_UnitMode.AUTO;
+GVL_Unit.blockers.notIdle := GVL_Unit.state <> E_UnitState.IDLE;
+GVL_Unit.blockers.alarmOnList := GVL_Alarms.summary.startInhibitActive OR GVL_Alarms.summary.holdActive
+                              OR GVL_Alarms.summary.abortActive;
+GVL_Unit.blockers.safetyRelayOpen := NOT GVL.model.safety_relay_ok.ACTIVE;
+GVL_Unit.blockers.doorNotClosed := NOT GVL.model.door_switch.ACTIVE;
+GVL_Unit.blockers.noValidRecipe := NOT recipeIsValid;
+
+// ---------- publish to the HMI ----------
+
+GVL_HMI.Sts.startBlockers := 0;
+GVL_HMI.Sts.startBlockers.0 := GVL_Unit.blockers.notAutoMode;
+GVL_HMI.Sts.startBlockers.1 := GVL_Unit.blockers.notIdle;
+GVL_HMI.Sts.startBlockers.2 := GVL_Unit.blockers.alarmOnList;
+GVL_HMI.Sts.startBlockers.3 := GVL_Unit.blockers.safetyRelayOpen;
+GVL_HMI.Sts.startBlockers.4 := GVL_Unit.blockers.doorNotClosed;
+GVL_HMI.Sts.startBlockers.5 := GVL_Unit.blockers.noValidRecipe;
+GVL_HMI.Sts.canStart := GVL_HMI.Sts.startBlockers = 0;
+GVL_HMI.Sts.unitState := GVL_Unit.state;
+GVL_HMI.Sts.unitMode := GVL_Unit.mode;
+IF GVL_Unit.state = E_UnitState.IDLE OR GVL_Unit.state = E_UnitState.STOPPED THEN
+    GVL_HMI.Sts.recipeNumber := selected;  // show what Start would run
+ELSE
+    GVL_HMI.Sts.recipeNumber := GVL_Unit.runningRecipeNumber;
+END_IF
+========== LightTower_PRG program
+GVL.model.light_green.permissives.0 := GVL_Unit.state = E_UnitState.EXECUTE
+                                    OR GVL_Unit.state = E_UnitState.STARTING
+                                    OR GVL_Unit.state = E_UnitState.UNHOLDING
+                                    OR GVL_Unit.state = E_UnitState.COMPLETING;
+GVL.model.light_amber.permissives.0 := GVL_Unit.state = E_UnitState.IDLE
+                                    OR GVL_Unit.state = E_UnitState.HOLDING
+                                    OR GVL_Unit.state = E_UnitState.HELD
+                                    OR GVL_Unit.state = E_UnitState.COMPLETE
+                                    OR GVL_Unit.state = E_UnitState.STOPPED;
+GVL.model.light_red.permissives.0 := GVL_Alarms.summary.worstSeverity > E_AlarmSeverity.WARNING
+                                  OR GVL_Unit.state = E_UnitState.ABORTING
+                                  OR GVL_Unit.state = E_UnitState.ABORTED;
+========== Vacuum_PRG program
+  localVars stepTimer:TON, lastStep:E_VacuumStep, newCommand:E_VacuumCommand, recipeRunning:BOOL, shutDown:BOOL, pressure:REAL
+  localVars DOOR_TIMEOUT:TIME, VALVE_TIMEOUT:TIME
+pressure := GVL.model.press_gauge.VALUE;
+recipeRunning := GVL_Unit.state <> E_UnitState.IDLE AND GVL_Unit.state <> E_UnitState.STOPPED
+             AND GVL_Unit.state <> E_UnitState.COMPLETE AND GVL_Unit.state <> E_UnitState.ABORTED
+             AND GVL_Unit.state <> E_UnitState.UNDEFINED;
+shutDown := GVL_Unit.state = E_UnitState.ABORTING;  // once Aborted, the operator may pump or vent again
+
+// ---------- take a command ----------
+
+// HMI buttons only when no recipe is running (the recipe executor commands vacuum during a run)
+IF NOT recipeRunning THEN
+    IF GVL_Buttons.pressed.pumpdown THEN
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+    ELSIF GVL_Buttons.pressed.vent THEN
+        GVL_Vacuum.command := E_VacuumCommand.VENT;
+    END_IF
+END_IF
+// Abort: close both valves and leave the chamber as it is
+IF shutDown AND GVL_Vacuum.step <> E_VacuumStep.IDLE AND GVL_Vacuum.step <> E_VacuumStep.FAULTED THEN
+    GVL_Vacuum.command := E_VacuumCommand.CLOSE;
+END_IF
+
+newCommand := GVL_Vacuum.command;
+GVL_Vacuum.command := E_VacuumCommand.NONE;
+// A new command or the alarm Reset button clears the old faults (the step stays FAULTED until a new command)
+IF newCommand <> E_VacuumCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Vacuum.doorNotClosedTimeout := FALSE;
+    GVL_Vacuum.valveDidNotMove := FALSE;
+    GVL_Vacuum.crossoverNotReached := FALSE;
+    GVL_Vacuum.basePressureNotReached := FALSE;
+    GVL_Vacuum.atmosphereNotReached := FALSE;
+END_IF
+IF newCommand <> E_VacuumCommand.NONE THEN
+    CASE newCommand OF
+        E_VacuumCommand.PUMPDOWN: GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_DOOR_CLOSED;
+        E_VacuumCommand.VENT:     GVL_Vacuum.step := E_VacuumStep.CLOSE_ROUGHING_VALVE;
+        E_VacuumCommand.CLOSE:    GVL_Vacuum.step := E_VacuumStep.IDLE;
+    END_CASE
+END_IF
+
+// ---------- time in step ----------
+
+IF GVL_Vacuum.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Vacuum.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+
+CASE GVL_Vacuum.step OF
+
+E_VacuumStep.IDLE:
+    // Waiting for a command; both valves closed
+    GVL_HMI.Sts.vacuumText := 'Vacuum idle, valves closed';
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    GVL.model.vent_valve.permissives.0 := FALSE;
+
+E_VacuumStep.WAIT_FOR_DOOR_CLOSED:
+    // Pumpdown starts only with the door closed
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: close the door';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.OPEN_ROUGHING_VALVE;
+    ELSIF stepTimer.ET > DOOR_TIMEOUT THEN
+        GVL_Vacuum.doorNotClosedTimeout := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.OPEN_ROUGHING_VALVE:
+    // Vent closed, roughing valve open
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: opening roughing valve';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF GVL.model.vac_valve.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_CROSSOVER;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Vacuum.valveDidNotMove := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_CROSSOVER:
+    // Pressure falling below crossover proves the door sealed and the pump is working
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: roughing the chamber';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF pressure < GVL_Persist.settings.crossoverPressure_mbar AND NOT GVL.model.atm_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_BASE_PRESSURE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.pumpdownTimeout_s) THEN
+        GVL_Vacuum.crossoverNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_BASE_PRESSURE:
+    // Keep pumping until base pressure
+    GVL_HMI.Sts.vacuumText := 'Pumpdown: pumping to base pressure';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+    IF pressure < GVL_Persist.settings.basePressure_mbar THEN
+        GVL_Vacuum.step := E_VacuumStep.AT_BASE_PRESSURE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.pumpdownTimeout_s) THEN
+        GVL_Vacuum.basePressureNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.AT_BASE_PRESSURE:
+    // Pumpdown done; keep the roughing valve open (gas steps pump through it)
+    GVL_HMI.Sts.vacuumText := 'At base pressure, pumping';
+    GVL.model.vac_valve.permissives.0 := TRUE;
+
+E_VacuumStep.CLOSE_ROUGHING_VALVE:
+    // Vent starts by closing the roughing valve
+    GVL_HMI.Sts.vacuumText := 'Vent: closing roughing valve';
+    GVL.model.vac_valve.permissives.0 := FALSE;
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    IF NOT GVL.model.vac_valve.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.WAIT_FOR_ATMOSPHERE;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Vacuum.valveDidNotMove := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.WAIT_FOR_ATMOSPHERE:
+    // Vent valve open until the atmosphere switch makes
+    GVL_HMI.Sts.vacuumText := 'Vent: venting to atmosphere';
+    GVL.model.vent_valve.permissives.0 := TRUE;
+    IF GVL.model.atm_switch.ACTIVE THEN
+        GVL_Vacuum.step := E_VacuumStep.OVERVENT;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.ventTimeout_s) THEN
+        GVL_Vacuum.atmosphereNotReached := TRUE;
+        GVL_Vacuum.step := E_VacuumStep.FAULTED;
+    END_IF
+
+E_VacuumStep.OVERVENT:
+    // Keep venting a little longer so the door is not held shut by vacuum
+    GVL_HMI.Sts.vacuumText := 'Vent: overventing';
+    GVL.model.vent_valve.permissives.0 := TRUE;
+    IF stepTimer.ET > SecondsToTime(GVL_Persist.settings.overventTime_s) THEN
+        GVL_Vacuum.step := E_VacuumStep.AT_ATMOSPHERE;
+    END_IF
+
+E_VacuumStep.AT_ATMOSPHERE:
+    // Vent done; both valves closed
+    GVL_HMI.Sts.vacuumText := 'At atmosphere';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+
+E_VacuumStep.FAULTED:
+    // A step timed out: both valves closed. The alarm says which; send Pumpdown or Vent to retry
+    GVL_HMI.Sts.vacuumText := 'Vacuum fault: see alarms, then Pumpdown or Vent to retry';
+    GVL.model.vent_valve.permissives.0 := FALSE;
+    GVL.model.vac_valve.permissives.0 := FALSE;
+
+ELSE
+    GVL_Vacuum.step := E_VacuumStep.FAULTED;
+END_CASE
+
+// ---------- results for other modules and the HMI ----------
+
+GVL_Vacuum.atBasePressure := GVL_Vacuum.step = E_VacuumStep.AT_BASE_PRESSURE
+                         AND pressure < GVL_Persist.settings.basePressure_mbar;
+GVL_Vacuum.atAtmosphere := GVL_Vacuum.step = E_VacuumStep.AT_ATMOSPHERE;
+
+IF GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vent_valve.ACTIVE THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.ATMOSPHERE;
+ELSIF GVL_Vacuum.step = E_VacuumStep.OPEN_ROUGHING_VALVE OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_CROSSOVER
+   OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_BASE_PRESSURE THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.PUMPING;
+ELSIF GVL_Vacuum.step = E_VacuumStep.CLOSE_ROUGHING_VALVE OR GVL_Vacuum.step = E_VacuumStep.WAIT_FOR_ATMOSPHERE
+   OR GVL_Vacuum.step = E_VacuumStep.OVERVENT THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.VENTING;
+ELSIF GVL_HMI.Sts.mfcOn[1] OR GVL_HMI.Sts.mfcOn[2] OR GVL_HMI.Sts.mfcOn[3] OR GVL_HMI.Sts.mfcOn[4] THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.PROCESS;
+ELSIF GVL_Vacuum.atBasePressure THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.AT_BASE;
+ELSE
+    GVL_HMI.Sts.chamberState := E_ChamberState.UNKNOWN;
+END_IF
+========== Gas_PRG program
+  localVars stepTimer:TON, lastStep:E_GasStep, stableTimer:TON, newCommand:E_GasCommand, wanted:array, valvesOpen:BOOL, flowsInBand:BOOL, mfc:INT, stopGas:BOOL
+  localVars VALVE_TIMEOUT:TIME, STABILIZE_TIMEOUT:TIME
+// Gas off on Hold, Stop, Abort and at the end of a recipe (the recipe executor asks again on resume)
+stopGas := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+        OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopGas AND GVL_Gas.step <> E_GasStep.IDLE AND GVL_Gas.step <> E_GasStep.CLOSE_GAS_VALVES
+   AND GVL_Gas.step <> E_GasStep.FAULTED THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Gas.command;
+GVL_Gas.command := E_GasCommand.NONE;
+IF newCommand <> E_GasCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Gas.valvesDidNotOpen := FALSE;
+    GVL_Gas.flowNotStable := FALSE;
+END_IF
+IF newCommand = E_GasCommand.FLOW THEN
+    GVL_Gas.step := E_GasStep.OPEN_GAS_VALVES;
+ELSIF newCommand = E_GasCommand.OFF THEN
+    GVL_Gas.step := E_GasStep.CLOSE_GAS_VALVES;
+END_IF
+
+// ---------- facts about MFC 1-4 (identical, so a loop) ----------
+FOR mfc := 1 TO 4 DO
+    wanted[mfc] := GVL_Gas.setpoint_sccm[mfc] > 0;
+END_FOR
+valvesOpen := (GVL.model.mfc01.enabled.ACTIVE OR NOT wanted[1]) AND (GVL.model.mfc02.enabled.ACTIVE OR NOT wanted[2])
+          AND (GVL.model.mfc03.enabled.ACTIVE OR NOT wanted[3]) AND (GVL.model.mfc04.enabled.ACTIVE OR NOT wanted[4]);
+flowsInBand :=
+    (NOT wanted[1] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[1], GVL.model.mfc01.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[1]))
+AND (NOT wanted[2] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[2], GVL.model.mfc02.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[2]))
+AND (NOT wanted[3] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[3], GVL.model.mfc03.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[3]))
+AND (NOT wanted[4] OR IsWithinTolerance(GVL_Gas.setpoint_sccm[4], GVL.model.mfc04.feedback.VALUE, GVL_Persist.settings.mfcAlarm_pct[4]));
+
+// ---------- time in step ----------
+IF GVL_Gas.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Gas.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Gas.step OF
+
+E_GasStep.IDLE:
+    // All gas off
+    GVL_Gas.statusText := 'Gas off';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+E_GasStep.OPEN_GAS_VALVES:
+    // Send setpoints and open the valve of every MFC with a setpoint above 0
+    GVL_Gas.statusText := 'Opening gas valves';
+    GVL.model.mfc01.setpoint.VALUE := GVL_Gas.setpoint_sccm[1];
+    GVL.model.mfc02.setpoint.VALUE := GVL_Gas.setpoint_sccm[2];
+    GVL.model.mfc03.setpoint.VALUE := GVL_Gas.setpoint_sccm[3];
+    GVL.model.mfc04.setpoint.VALUE := GVL_Gas.setpoint_sccm[4];
+    GVL.model.mfc01.enabled.permissives.0 := wanted[1];
+    GVL.model.mfc02.enabled.permissives.0 := wanted[2];
+    GVL.model.mfc03.enabled.permissives.0 := wanted[3];
+    GVL.model.mfc04.enabled.permissives.0 := wanted[4];
+    IF valvesOpen THEN
+        GVL_Gas.step := E_GasStep.WAIT_FOR_STABLE_FLOW;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.WAIT_FOR_STABLE_FLOW:
+    // Every flow must stay within tolerance for the gas stabilisation time (at least 1 s)
+    GVL_Gas.statusText := 'Waiting for gas flows to settle';
+    IF stableTimer.Q THEN
+        GVL_Gas.step := E_GasStep.FLOWING;
+    ELSIF stepTimer.ET > STABILIZE_TIMEOUT THEN
+        GVL_Gas.flowNotStable := TRUE;
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FLOWING:
+    // Flows stable. Out-of-tolerance during the step is caught by Thomas's mfC_fxn (mfcNN.faulted)
+    GVL_Gas.statusText := 'Gas flowing at setpoint';
+
+E_GasStep.CLOSE_GAS_VALVES:
+    // Setpoints to zero and close every gas valve
+    GVL_Gas.statusText := 'Closing gas valves';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+    IF NOT GVL.model.mfc01.enabled.ACTIVE AND NOT GVL.model.mfc02.enabled.ACTIVE
+       AND NOT GVL.model.mfc03.enabled.ACTIVE AND NOT GVL.model.mfc04.enabled.ACTIVE THEN
+        GVL_Gas.step := E_GasStep.IDLE;
+    ELSIF stepTimer.ET > VALVE_TIMEOUT THEN
+        GVL_Gas.valvesDidNotOpen := TRUE;  // reported as a gas valve fault
+        GVL_Gas.step := E_GasStep.FAULTED;
+    END_IF
+
+E_GasStep.FAULTED:
+    // Something timed out: all gas requests off. Send FLOW or OFF to retry
+    GVL_Gas.statusText := 'Gas fault: see alarms';
+    GVL.model.mfc01.enabled.permissives.0 := FALSE;
+    GVL.model.mfc02.enabled.permissives.0 := FALSE;
+    GVL.model.mfc03.enabled.permissives.0 := FALSE;
+    GVL.model.mfc04.enabled.permissives.0 := FALSE;
+
+ELSE
+    GVL_Gas.step := E_GasStep.FAULTED;
+END_CASE
+
+// Stabilisation timer: only counts while waiting and every flow is in band
+stableTimer(IN := GVL_Gas.step = E_GasStep.WAIT_FOR_STABLE_FLOW AND flowsInBand,
+            PT := SecondsToTime(MAX(GVL_Persist.settings.gasStabTime_s, 1.0)));
+GVL_Gas.flowStable := GVL_Gas.step = E_GasStep.FLOWING;
+========== T2baSerial_FB functionBlock
+  inputVars send:BOOL, command:string, expectReply:BOOL
+  outputVars busy:BOOL, done:BOOL, error:BOOL, reply:string, portOpen:BOOL
+  localVars step:INT, sendEdge:R_TRIG, openPort:COM.Open, writePort:COM.Write, readPort:COM.Read, settings:array, txText:string, rxChunk:string, rxLine:string, replyTimer:TON, retryTimer:TON
+  localVars COM_PORT:UDINT, BAUD_RATE:UDINT, REPLY_TIMEOUT:TIME
+done := FALSE;
+error := FALSE;
+sendEdge(CLK := send);
+
+CASE step OF
+0:  // Open the serial port (retries every 5 s until it opens)
+    settings[1].udiParameterId := COM.CAA_Parameter_Constants.udiPort;
+    settings[1].udiValue := COM_PORT;
+    settings[2].udiParameterId := COM.CAA_Parameter_Constants.udiBaudrate;
+    settings[2].udiValue := BAUD_RATE;
+    settings[3].udiParameterId := COM.CAA_Parameter_Constants.udiParity;
+    settings[3].udiValue := INT_TO_UDINT(COM.PARITY.NONE);
+    settings[4].udiParameterId := COM.CAA_Parameter_Constants.udiStopBits;
+    settings[4].udiValue := INT_TO_UDINT(COM.STOPBIT.ONESTOPBIT);
+    settings[5].udiParameterId := COM.CAA_Parameter_Constants.udiByteSize;
+    settings[5].udiValue := 8;
+    retryTimer(IN := TRUE, PT := T#5S);
+    openPort(xExecute := TRUE, usiListLength := 5, pParameterList := ADR(settings));
+    IF openPort.xDone THEN
+        openPort(xExecute := FALSE);
+        retryTimer(IN := FALSE);
+        portOpen := TRUE;
+        step := 1;
+    ELSIF openPort.xError AND retryTimer.Q THEN
+        openPort(xExecute := FALSE);  // try again next scan
+        retryTimer(IN := FALSE);
+    END_IF
+
+1:  // Ready: wait for a command
+    busy := FALSE;
+    IF sendEdge.Q THEN
+        txText := CONCAT(command, '$R$N');
+        busy := TRUE;
+        step := 2;
+    END_IF
+
+2:  // Write the command
+    writePort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(txText), szSize := INT_TO_UDINT(LEN(txText)),
+              udiTimeOut := 500000);
+    IF writePort.xDone THEN
+        writePort(xExecute := FALSE);
+        rxLine := '';
+        IF expectReply THEN
+            step := 3;
+        ELSE
+            done := TRUE;
+            step := 1;
+        END_IF
+    ELSIF writePort.xError THEN
+        writePort(xExecute := FALSE);
+        error := TRUE;
+        portOpen := FALSE;
+        step := 0;  // reopen the port
+    END_IF
+
+3:  // Read until a whole line (ending in LF) has arrived, or time out
+    replyTimer(IN := TRUE, PT := REPLY_TIMEOUT);
+    readPort(xExecute := TRUE, hCom := openPort.hCom, pBuffer := ADR(rxChunk), szBuffer := SIZEOF(rxChunk) - 1,
+             udiTimeOut := 0);
+    IF readPort.xDone OR readPort.xError THEN
+        IF readPort.xDone AND readPort.szSize > 0 THEN
+            rxChunk[readPort.szSize] := 0;  // end the text after the bytes received
+            rxLine := CONCAT(rxLine, rxChunk);
+        END_IF
+        readPort(xExecute := FALSE);
+    END_IF
+    IF FIND(rxLine, '$N') > 0 THEN
+        // Whole line: keep the text before CR / LF
+        IF FIND(rxLine, '$R') > 0 THEN
+            reply := LEFT(rxLine, FIND(rxLine, '$R') - 1);
+        ELSE
+            reply := LEFT(rxLine, FIND(rxLine, '$N') - 1);
+        END_IF
+        replyTimer(IN := FALSE);
+        done := TRUE;
+        step := 1;
+    ELSIF replyTimer.Q THEN
+        replyTimer(IN := FALSE);
+        readPort(xExecute := FALSE);
+        error := TRUE;
+        step := 1;
+    END_IF
+END_CASE
+========== T2baReplyValue function
+  inputVars reply:string
+T2baReplyValue := STRING_TO_REAL(RIGHT(reply, LEN(reply) - 1));
+========== Pressure_PRG program
+  localVars link:T2baSerial_FB, pollTimer:TON, stableTimer:TON, commLostTimer:TON, newCommand:E_PressureCommand, sendText:string, sendNow:BOOL, sentSetpoint_pct:REAL, setpoint_pct:REAL, lastWasPositionRead:BOOL, useAscii:BOOL, stopControl:BOOL
+  localVars POLL_TIME:TIME, COMM_TIMEOUT:TIME
+useAscii := GVL_Persist.settings.pressureCtlType = E_PressureCtlType.ASCII_T2BA;
+
+// Stop controlling on Hold, Stop and Abort: open the valve so the chamber pumps out
+stopControl := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+            OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopControl AND GVL_Pressure.controlling THEN
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+
+// Manual throttle buttons (Manual or Maintenance mode only)
+IF GVL_Unit.mode <> E_UnitMode.AUTO THEN
+    IF GVL_HMI.Manual.throttleOpen THEN GVL_Pressure.command := E_PressureCommand.OPEN; END_IF
+    IF GVL_HMI.Manual.throttleClose THEN GVL_Pressure.command := E_PressureCommand.CLOSE; END_IF
+    IF GVL_HMI.Manual.throttleHalt THEN GVL_Pressure.command := E_PressureCommand.HALT; END_IF
+    IF GVL_HMI.Manual.throttleHome THEN GVL_Pressure.command := E_PressureCommand.HOME; END_IF
+END_IF
+GVL_HMI.Manual.throttleOpen := FALSE;
+GVL_HMI.Manual.throttleClose := FALSE;
+GVL_HMI.Manual.throttleHalt := FALSE;
+GVL_HMI.Manual.throttleHome := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Pressure.command;
+GVL_Pressure.command := E_PressureCommand.NONE;
+CASE newCommand OF
+    E_PressureCommand.CONTROL:
+        GVL_Pressure.controlling := TRUE;
+        sentSetpoint_pct := -1;           // send the setpoint again
+    E_PressureCommand.OPEN:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'O';
+        sendNow := TRUE;
+    E_PressureCommand.CLOSE:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'C';
+        sendNow := TRUE;
+    E_PressureCommand.HALT:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'H';
+        sendNow := TRUE;
+    E_PressureCommand.HOME:
+        GVL_Pressure.controlling := FALSE;
+        sendText := 'J';
+        sendNow := TRUE;
+END_CASE
+
+// Setpoint as % of the controller's full scale (MKS convention; CHECK on the real T2BA)
+IF GVL_Persist.settings.pressureFullScale_mbar > 0 THEN
+    setpoint_pct := GVL_Pressure.setpoint_mbar / GVL_Persist.settings.pressureFullScale_mbar * 100.0;
+END_IF
+
+IF useAscii THEN
+    // ---------- MKS T2BA over RS-232 ----------
+    // Queue the setpoint (S1) then "run setpoint 1" (D1) whenever the setpoint changes
+    IF GVL_Pressure.controlling AND setpoint_pct <> sentSetpoint_pct AND NOT sendNow AND NOT link.busy THEN
+        sendText := CONCAT('S1', REAL_TO_STRING(setpoint_pct));
+        sendNow := TRUE;
+    END_IF
+
+    // Read the valve position (R6) every POLL_TIME when nothing else is queued
+    pollTimer(IN := NOT pollTimer.Q, PT := POLL_TIME);
+    IF pollTimer.Q AND NOT sendNow AND NOT link.busy THEN
+        sendText := 'R6';
+        sendNow := TRUE;
+    END_IF
+
+    IF sendNow AND NOT link.busy AND link.portOpen THEN
+        lastWasPositionRead := sendText = 'R6';
+        link(send := TRUE, command := sendText, expectReply := lastWasPositionRead);
+        sendNow := FALSE;
+    ELSE
+        link(send := FALSE);
+    END_IF
+
+    IF link.done THEN
+        IF lastWasPositionRead THEN
+            GVL_Pressure.position_pct := T2baReplyValue(link.reply);
+        ELSIF LEFT(sendText, 2) = 'S1' THEN
+            sendText := 'D1';             // setpoint sent: now tell the T2BA to run it
+            sendNow := TRUE;
+        ELSIF sendText = 'D1' THEN
+            sentSetpoint_pct := setpoint_pct;
+        END_IF
+    END_IF
+    commLostTimer(IN := NOT (link.done AND lastWasPositionRead), PT := COMM_TIMEOUT);
+    GVL_Pressure.controllerOk := link.portOpen AND NOT commLostTimer.Q;
+ELSE
+    // ---------- analog throttle valve controller ----------
+    // Enable and setpoint while controlling; open/close/halt/home are not available on the analog interface
+    GVL.model.throttle_enable.permissives.0 := GVL_Pressure.controlling;
+    IF GVL_Pressure.controlling THEN
+        GVL.model.throttle_setpt.VALUE := GVL_Pressure.setpoint_mbar;
+    ELSE
+        GVL.model.throttle_setpt.VALUE := 0;
+    END_IF
+    GVL_Pressure.position_pct := GVL.model.throttle_pos.VALUE;
+    GVL_Pressure.controllerOk := GVL.model.throttle_enable.present;
+    link(send := FALSE);
+END_IF
+
+// ---------- at setpoint: inside pressureStab_pct for pressureStabTime_s ----------
+stableTimer(IN := GVL_Pressure.controlling
+                  AND IsWithinTolerance(GVL_Pressure.setpoint_mbar, GVL.model.press_gauge.VALUE,
+                                        GVL_Persist.settings.pressureStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.pressureStabTime_s));
+GVL_Pressure.atSetpoint := stableTimer.Q;
+
+// ---------- status ----------
+IF NOT GVL_Pressure.controllerOk THEN
+    GVL_Pressure.statusText := 'Pressure controller not answering';
+ELSIF GVL_Pressure.atSetpoint THEN
+    GVL_Pressure.statusText := 'Pressure at setpoint';
+ELSIF GVL_Pressure.controlling THEN
+    GVL_Pressure.statusText := 'Pressure control: moving to setpoint';
+ELSE
+    GVL_Pressure.statusText := 'Pressure control off';
+END_IF
+GVL_HMI.Sts.pressureSp_mbar := GVL_Pressure.setpoint_mbar;
+GVL_HMI.Sts.pressureCtlOk := GVL_Pressure.controllerOk;
+========== Microwave_PRG program
+  localVars stepTimer:TON, lastStep:E_MicrowaveStep, stableTimer:TON, driftTimer:TON, newCommand:E_MicrowaveCommand, forward_W:REAL, stopPower:BOOL
+  localVars ENABLE_TIMEOUT:TIME, STABILIZE_TIMEOUT:TIME
+forward_W := GVL.model.ps_feedback.VALUE;
+
+// Microwave off on Hold, Stop and Abort
+stopPower := GVL_Unit.state = E_UnitState.ABORTING OR GVL_Unit.state = E_UnitState.HOLDING
+          OR GVL_Unit.state = E_UnitState.HELD OR GVL_Unit.state = E_UnitState.STOPPING;
+IF stopPower AND GVL_Microwave.step <> E_MicrowaveStep.IDLE AND GVL_Microwave.step <> E_MicrowaveStep.TURN_OFF
+   AND GVL_Microwave.step <> E_MicrowaveStep.FAULTED THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+END_IF
+
+// ---------- take a command ----------
+newCommand := GVL_Microwave.command;
+GVL_Microwave.command := E_MicrowaveCommand.NONE;
+IF newCommand <> E_MicrowaveCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Microwave.interlockNotMade := FALSE;
+    GVL_Microwave.powerDidNotStabilize := FALSE;
+    GVL_Microwave.powerOutOfTolerance := FALSE;
+END_IF
+IF newCommand = E_MicrowaveCommand.ON THEN
+    GVL_Microwave.step := E_MicrowaveStep.ENABLE_GENERATOR;
+ELSIF newCommand = E_MicrowaveCommand.OFF THEN
+    GVL_Microwave.step := E_MicrowaveStep.TURN_OFF;
+END_IF
+
+// ---------- time in step ----------
+IF GVL_Microwave.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Microwave.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Microwave.step OF
+
+E_MicrowaveStep.IDLE:
+    // Generator off
+    GVL_Microwave.statusText := 'Microwave off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+E_MicrowaveStep.ENABLE_GENERATOR:
+    // Send the setpoint and turn the enable on; the enable only turns on if every interlock is made
+    GVL_Microwave.statusText := 'Microwave: turning on';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.WAIT_FOR_STABLE_POWER;
+    ELSIF stepTimer.ET > ENABLE_TIMEOUT THEN
+        GVL_Microwave.interlockNotMade := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.WAIT_FOR_STABLE_POWER:
+    // Power must stay inside the start-up band (powerStab_pct) for powerStabTime_s
+    GVL_Microwave.statusText := 'Microwave: waiting for power to settle';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF stableTimer.Q THEN
+        GVL_Microwave.step := E_MicrowaveStep.RUNNING;
+    ELSIF stepTimer.ET > STABILIZE_TIMEOUT THEN
+        GVL_Microwave.powerDidNotStabilize := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.RUNNING:
+    // Power stable; out of tolerance (powerAlarm_pct) for powerAlarmDelay_s is a fault
+    GVL_Microwave.statusText := 'Microwave on at setpoint';
+    GVL.model.ps_setpt.VALUE := GVL_Microwave.power_W;
+    GVL.model.ps_enable.permissives.0 := TRUE;
+    IF driftTimer.Q AND NOT (GVL_HMI.Manual.ignoreTolerances AND GVL_Unit.mode <> E_UnitMode.AUTO) THEN
+        GVL_Microwave.powerOutOfTolerance := TRUE;
+        GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+    END_IF
+
+E_MicrowaveStep.TURN_OFF:
+    // Enable off and setpoint zero
+    GVL_Microwave.statusText := 'Microwave: turning off';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+    IF NOT GVL.model.ps_enable.ACTIVE THEN
+        GVL_Microwave.step := E_MicrowaveStep.IDLE;
+    END_IF
+
+E_MicrowaveStep.FAULTED:
+    // A check failed: generator off. Send ON or OFF to retry
+    GVL_Microwave.statusText := 'Microwave fault: see alarms';
+    GVL.model.ps_enable.permissives.0 := FALSE;
+    GVL.model.ps_setpt.VALUE := 0;
+
+ELSE
+    GVL_Microwave.step := E_MicrowaveStep.FAULTED;
+END_CASE
+
+// Start-up band timer: counts while waiting and power is inside powerStab_pct
+stableTimer(IN := GVL_Microwave.step = E_MicrowaveStep.WAIT_FOR_STABLE_POWER
+                  AND IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerStab_pct),
+            PT := SecondsToTime(GVL_Persist.settings.powerStabTime_s));
+// Drift timer: counts while running and power is outside powerAlarm_pct
+driftTimer(IN := GVL_Microwave.step = E_MicrowaveStep.RUNNING
+                 AND NOT IsWithinTolerance(GVL_Microwave.power_W, forward_W, GVL_Persist.settings.powerAlarm_pct),
+           PT := SecondsToTime(GVL_Persist.settings.powerAlarmDelay_s));
+GVL_Microwave.powerStable := GVL_Microwave.step = E_MicrowaveStep.RUNNING;
+========== AmciJoin function
+  inputVars thousands:WORD, units:WORD
+AmciJoin := INT_TO_DINT(WORD_TO_INT(thousands)) * 1000 + INT_TO_DINT(WORD_TO_INT(units));
+========== AmciDrive_FB functionBlock
+  inputVars jogCw:BOOL, jogCcw:BOOL, moveRelative:BOOL, movePulses:DINT, stop:BOOL, resetFault:BOOL, speed:DINT, accel:DINT, decel:DINT
+  outputVars step:E_DriveStep, ready:BOOL, moving:BOOL, moveComplete:BOOL, faulted:BOOL, commOk:BOOL, position:DINT
+  inOutVars fromDrive:array, toDrive:array
+  localVars status0:WORD, status1:WORD, moveEdge:R_TRIG, resetEdge:R_TRIG, lastHeartbeat:BOOL, heartbeatTimer:TON, stepTimer:TON, lastStep:E_DriveStep
+  localVars CONFIG_WORD_0:WORD, CONFIG_WORD_1:WORD, STARTING_SPEED:WORD, STEPS_PER_TURN:WORD, IDLE_CURRENT_PCT:WORD, MOTOR_CURRENT_X10:WORD, LOOP_GAIN:WORD, COMM_TIMEOUT:TIME
+status0 := fromDrive[0];
+status1 := fromDrive[1];
+position := AmciJoin(fromDrive[2], fromDrive[3]);
+moveEdge(CLK := moveRelative);
+resetEdge(CLK := resetFault);
+
+// Communication: status word 1 bit 11 toggles every 0.5 s in command mode
+heartbeatTimer(IN := status1.11 = lastHeartbeat, PT := COMM_TIMEOUT);
+lastHeartbeat := status1.11;
+commOk := NOT heartbeatTimer.Q OR step < E_DriveStep.READY;  // no heartbeat before command mode
+
+moving := status0.0 OR status0.1;              // moving CW or CCW
+moveComplete := status0.7;
+faulted := status1.7 OR status0.11 OR status0.12 OR status0.13;  // driver fault, input, command, config error
+
+IF step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+CASE step OF
+
+E_DriveStep.CONFIGURE:
+    // Write the configuration (word 0 bit 15 = configuration mode)
+    toDrive[0] := CONFIG_WORD_0;
+    toDrive[1] := CONFIG_WORD_1;
+    toDrive[2] := 0;                   // starting speed, thousands
+    toDrive[3] := STARTING_SPEED;      // starting speed, units
+    toDrive[4] := STEPS_PER_TURN;
+    toDrive[5] := 0;                   // reserved
+    toDrive[6] := 0;                   // no encoder
+    toDrive[7] := IDLE_CURRENT_PCT;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    toDrive[9] := LOOP_GAIN;
+    step := E_DriveStep.WAIT_FOR_CONFIG;
+
+E_DriveStep.WAIT_FOR_CONFIG:
+    // Accepted when status word 0 mirrors config word 0; 16#6408 means rejected
+    IF fromDrive[0] = CONFIG_WORD_0 THEN
+        step := E_DriveStep.ENTER_COMMAND_MODE;
+    ELSIF stepTimer.ET > T#5S THEN
+        step := E_DriveStep.CONFIGURE;    // try again (no answer, or rejected)
+    END_IF
+
+E_DriveStep.ENTER_COMMAND_MODE:
+    // All command bits 0 (bit 15 = 0 is command mode), driver enabled
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;             // command word 1 bit 15: enable driver
+    IF NOT status0.15 AND status0.14 THEN   // mode flag = command mode, module OK
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET > T#5S THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+
+E_DriveStep.READY:
+    // Waiting for a command. The drive only starts a command on a 0 -> 1 change, so word 0 is 0 here
+    toDrive[0] := 0;
+    toDrive[1] := 16#8000;
+    IF status0.13 THEN
+        step := E_DriveStep.CONFIGURE;    // drive lost its configuration (power cycle)
+    ELSIF resetEdge.Q THEN
+        step := E_DriveStep.RESETTING;
+    ELSIF NOT faulted AND (jogCw OR jogCcw OR moveEdge.Q) AND NOT stop THEN
+        // Parameters: words 4-5 speed (multi-word), 6 accel, 7 decel, 8 current, 9 jerk
+        toDrive[4] := DINT_TO_WORD(speed / 1000);
+        toDrive[5] := DINT_TO_WORD(speed MOD 1000);
+        toDrive[6] := DINT_TO_WORD(accel);
+        toDrive[7] := DINT_TO_WORD(decel);
+        toDrive[8] := MOTOR_CURRENT_X10;
+        toDrive[9] := 0;                   // no jerk limit
+        IF moveEdge.Q THEN
+            toDrive[2] := DINT_TO_WORD(movePulses / 1000);
+            toDrive[3] := DINT_TO_WORD(movePulses MOD 1000);
+            toDrive[0] := 16#0002;         // relative move
+        ELSIF jogCw THEN
+            toDrive[2] := 0;               // a jog needs the target words at 0
+            toDrive[3] := 0;
+            toDrive[0] := 16#0080;         // jog CW (held)
+        ELSE
+            toDrive[2] := 0;
+            toDrive[3] := 0;
+            toDrive[0] := 16#0100;         // jog CCW (held)
+        END_IF
+        step := E_DriveStep.MOVING;
+    END_IF
+    ready := step = E_DriveStep.READY AND NOT faulted AND NOT moving;
+
+E_DriveStep.MOVING:
+    // Keep the command bit on; a jog stops when its input drops, a move when it completes
+    IF stop OR faulted OR (toDrive[0] = 16#0080 AND NOT jogCw) OR (toDrive[0] = 16#0100 AND NOT jogCcw) THEN
+        step := E_DriveStep.STOPPING;
+    ELSIF toDrive[0] = 16#0002 AND moveComplete AND stepTimer.ET > T#200MS THEN
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.STOPPING:
+    // Hold Move (decelerate), then back to ready once stopped
+    toDrive[0] := 16#0004;
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF status0.3 AND stepTimer.ET > T#200MS THEN   // stopped
+        toDrive[0] := 0;
+        step := E_DriveStep.READY;
+    ELSIF stepTimer.ET > T#5S THEN
+        toDrive[0] := 16#0010;          // immediate stop if it did not stop by itself
+    END_IF
+
+E_DriveStep.RESETTING:
+    // Reset Errors with driver disabled and Clear Driver Fault, then enable again
+    toDrive[0] := 16#0400;
+    toDrive[1] := 16#0400;             // clear driver fault, driver disabled
+    toDrive[8] := MOTOR_CURRENT_X10;
+    IF stepTimer.ET > T#500MS THEN
+        toDrive[0] := 0;
+        toDrive[1] := 16#8000;
+        step := E_DriveStep.READY;
+    END_IF
+
+E_DriveStep.NO_COMMUNICATION:
+    // Heartbeat lost: start again from configuration when it comes back
+    toDrive[0] := 0;
+    IF NOT heartbeatTimer.Q THEN
+        step := E_DriveStep.CONFIGURE;
+    END_IF
+END_CASE
+
+IF step >= E_DriveStep.READY AND step < E_DriveStep.NO_COMMUNICATION AND heartbeatTimer.Q THEN
+    step := E_DriveStep.NO_COMMUNICATION;
+END_IF
+IF step <> E_DriveStep.READY THEN
+    ready := FALSE;
+END_IF
+========== Door_PRG program
+  localVars drive:AmciDrive_FB, stepTimer:TON, lastStep:E_DoorStep, newCommand:E_DoorCommand, jogOpen:BOOL, jogClose:BOOL, moveClose:BOOL, stopDrive:BOOL, resetDrive:BOOL, speed:DINT, accel:DINT, decel:DINT, safeToOpen:BOOL, recipeRunning:BOOL
+  localVars OPEN_IS_CW:BOOL
+safeToOpen := GVL.model.atm_switch.ACTIVE AND NOT GVL.model.vac_valve.ACTIVE;
+recipeRunning := GVL_Unit.state = E_UnitState.EXECUTE OR GVL_Unit.state = E_UnitState.STARTING
+              OR GVL_Unit.state = E_UnitState.HOLDING OR GVL_Unit.state = E_UnitState.HELD
+              OR GVL_Unit.state = E_UnitState.UNHOLDING OR GVL_Unit.state = E_UnitState.STOPPING
+              OR GVL_Unit.state = E_UnitState.COMPLETING;
+
+// HMI buttons
+IF NOT recipeRunning THEN
+    IF GVL_Buttons.pressed.doorOpen THEN GVL_Door.command := E_DoorCommand.OPEN; END_IF
+    IF GVL_Buttons.pressed.doorClose THEN GVL_Door.command := E_DoorCommand.CLOSE; END_IF
+END_IF
+IF GVL_HMI.Manual.doorStop THEN GVL_Door.command := E_DoorCommand.STOP; END_IF
+IF GVL_HMI.Manual.doorResetFault THEN GVL_Door.command := E_DoorCommand.RESET_FAULT; END_IF
+GVL_HMI.Manual.doorStop := FALSE;
+GVL_HMI.Manual.doorResetFault := FALSE;
+
+// ---------- take a command ----------
+newCommand := GVL_Door.command;
+GVL_Door.command := E_DoorCommand.NONE;
+IF newCommand <> E_DoorCommand.NONE OR GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Door.openTimedOut := FALSE;
+    GVL_Door.closeTimedOut := FALSE;
+    GVL_Door.notSafeToOpen := FALSE;
+END_IF
+CASE newCommand OF
+    E_DoorCommand.OPEN:        GVL_Door.step := E_DoorStep.CHECK_SAFE_TO_OPEN;
+    E_DoorCommand.CLOSE:       GVL_Door.step := E_DoorStep.FAST_CLOSE;
+    E_DoorCommand.STOP:        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    E_DoorCommand.RESET_FAULT: GVL_Door.step := E_DoorStep.STOP_DOOR;
+END_CASE
+
+// ---------- time in step ----------
+IF GVL_Door.step <> lastStep THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Door.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+jogOpen := FALSE;
+jogClose := FALSE;
+moveClose := FALSE;
+stopDrive := FALSE;
+resetDrive := newCommand = E_DoorCommand.RESET_FAULT;
+
+// ---------- the steps ----------
+CASE GVL_Door.step OF
+
+E_DoorStep.IDLE:
+    // Not moving. Maintenance: the jog buttons move the door by hand (still only open at atmosphere)
+    GVL_Door.statusText := 'Door idle';
+    IF GVL_Unit.mode = E_UnitMode.MAINTENANCE THEN
+        jogOpen := GVL_HMI.Manual.doorJogOpen AND safeToOpen;
+        jogClose := GVL_HMI.Manual.doorJogClose;
+        speed := GVL_Persist.settings.doorOpenJogSpeed;
+        accel := GVL_Persist.settings.doorOpenJogAccel;
+        decel := GVL_Persist.settings.doorOpenJogDecel;
+        IF jogClose THEN
+            speed := GVL_Persist.settings.doorCloseJogSpeed;
+            accel := GVL_Persist.settings.doorCloseJogAccel;
+            decel := GVL_Persist.settings.doorCloseJogDecel;
+        END_IF
+    END_IF
+
+E_DoorStep.CHECK_SAFE_TO_OPEN:
+    // The door only opens with the chamber at atmosphere and the roughing valve closed
+    GVL_Door.statusText := 'Door: checking it is safe to open';
+    IF GVL.model.door_open_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.IDLE;                // already open
+    ELSIF safeToOpen THEN
+        GVL_Door.step := E_DoorStep.JOG_OPEN;
+    ELSE
+        GVL_Door.notSafeToOpen := TRUE;
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.JOG_OPEN:
+    // Jog open until the open switch makes
+    GVL_Door.statusText := 'Door opening';
+    jogOpen := safeToOpen;
+    speed := GVL_Persist.settings.doorOpenJogSpeed;
+    accel := GVL_Persist.settings.doorOpenJogAccel;
+    decel := GVL_Persist.settings.doorOpenJogDecel;
+    IF GVL.model.door_open_switch.ACTIVE OR NOT safeToOpen THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.openTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.FAST_CLOSE:
+    // Fast relative move of doorInitialClosePulses toward closed
+    GVL_Door.statusText := 'Door closing (fast)';
+    moveClose := TRUE;
+    speed := GVL_Persist.settings.doorInitialCloseSpeed;
+    accel := GVL_Persist.settings.doorInitialCloseAccel;
+    decel := GVL_Persist.settings.doorInitialCloseDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;               // closed early
+    ELSIF drive.moveComplete AND stepTimer.ET > T#500MS THEN
+        GVL_Door.step := E_DoorStep.SLOW_CLOSE;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.SLOW_CLOSE:
+    // Slow jog until the closed switch makes
+    GVL_Door.statusText := 'Door closing (slow)';
+    jogClose := TRUE;
+    speed := GVL_Persist.settings.doorCloseJogSpeed;
+    accel := GVL_Persist.settings.doorCloseJogAccel;
+    decel := GVL_Persist.settings.doorCloseJogDecel;
+    IF GVL.model.door_switch.ACTIVE THEN
+        GVL_Door.step := E_DoorStep.STOP_DOOR;
+    ELSIF stepTimer.ET > SecondsToTime(GVL_Persist.settings.doorAlarmDelay_s) THEN
+        GVL_Door.closeTimedOut := TRUE;
+        GVL_Door.step := E_DoorStep.FAULTED;
+    END_IF
+
+E_DoorStep.STOP_DOOR:
+    // Stop the motor, then idle
+    GVL_Door.statusText := 'Door stopping';
+    stopDrive := TRUE;
+    IF NOT drive.moving AND stepTimer.ET > T#300MS THEN
+        GVL_Door.step := E_DoorStep.IDLE;
+    END_IF
+
+E_DoorStep.FAULTED:
+    // Timed out: motor stopped. Send Open, Close or Reset door fault to retry
+    GVL_Door.statusText := 'Door fault: see alarms';
+    stopDrive := TRUE;
+
+ELSE
+    GVL_Door.step := E_DoorStep.FAULTED;
+END_CASE
+
+// ---------- the drive ----------
+// Direction: open = CW when OPEN_IS_CW; close is the other way (negative pulses when open is CW)
+IF OPEN_IS_CW THEN
+    drive(jogCw := jogOpen, jogCcw := jogClose, movePulses := -GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+ELSE
+    drive(jogCw := jogClose, jogCcw := jogOpen, movePulses := GVL_Persist.settings.doorInitialClosePulses,
+          fromDrive := GVL_Door.fromDrive, toDrive := GVL_Door.toDrive,
+          moveRelative := moveClose, stop := stopDrive, resetFault := resetDrive,
+          speed := speed, accel := accel, decel := decel);
+END_IF
+GVL_Door.driveFaulted := drive.faulted AND drive.commOk;
+
+// ---------- HMI ----------
+GVL_HMI.Sts.doorText := GVL_Door.statusText;
+GVL_HMI.Sts.doorMoving := drive.moving;
+GVL_HMI.Sts.doorFault := GVL_Door.driveFaulted OR GVL.model.door_drive_error.ACTIVE;
+GVL_HMI.Sts.doorCommOk := drive.commOk;
+GVL_HMI.Sts.doorPosition := drive.position;
+========== Endpoint_FB functionBlock
+  inputVars run:BOOL, mode:E_EndMode, signal:REAL, delay_s:REAL, level:REAL, slope_pctPer10s:REAL, change_pct:REAL
+  outputVars reached:BOOL, baseline:REAL, slope_pct:REAL
+  localVars delayTimer:TON, sampleTimer:TON, lastSample:REAL, haveSample:BOOL, delayWasDone:BOOL
+IF NOT run THEN
+    reached := FALSE;
+    haveSample := FALSE;
+    delayWasDone := FALSE;
+    slope_pct := 0;
+END_IF
+delayTimer(IN := run, PT := SecondsToTime(delay_s));
+
+// Take the baseline once, when the delay ends
+IF delayTimer.Q AND NOT delayWasDone THEN
+    baseline := signal;
+    lastSample := signal;
+    delayWasDone := TRUE;
+END_IF
+
+// Slope: compare with the reading 10 s ago
+sampleTimer(IN := delayTimer.Q AND NOT sampleTimer.Q, PT := T#10S);
+IF sampleTimer.Q THEN
+    IF ABS(lastSample) > 0.001 THEN
+        slope_pct := ABS(signal - lastSample) / ABS(lastSample) * 100.0;
+    ELSE
+        slope_pct := 100.0;  // no usable reading 10 s ago: treat as still changing
+    END_IF
+    lastSample := signal;
+    haveSample := TRUE;
+END_IF
+
+IF delayTimer.Q THEN
+    CASE mode OF
+        E_EndMode.EPD_SLOPE:
+            // Signal has flattened out
+            reached := haveSample AND slope_pct < slope_pctPer10s;
+        E_EndMode.EPD_ABS:
+            // Signal has reached the level, from whichever side it started
+            IF baseline < level THEN
+                reached := signal >= level;
+            ELSE
+                reached := signal <= level;
+            END_IF
+        E_EndMode.EPD_REL:
+            // Signal has moved change_pct away from where it started
+            IF ABS(baseline) > 0.001 THEN
+                reached := ABS(signal - baseline) / ABS(baseline) * 100.0 >= change_pct;
+            END_IF
+    ELSE
+        reached := FALSE;  // TIME_ONLY: the recipe executor ends the step on time
+    END_CASE
+END_IF
+========== RecipeExec_PRG program
+  localVars stepTimer:TON, entering:BOOL, lastStep:E_RecipeStep, endpoint:Endpoint_FB, runTimer:TON, now_ms:TIME, last_ms:TIME, scanTime_s:REAL, resumeTo:E_RecipeStep, resuming:BOOL, rs:ST_RecipeStep, n:INT, enabledSteps:INT, stepTimeLimit_s:REAL
+now_ms := TIME();
+scanTime_s := TimeToSeconds(now_ms - last_ms);
+last_ms := now_ms;
+
+// The running step, if the step number is valid (protects against reading past step 10)
+IF GVL_Recipe.stepNumber >= 1 AND GVL_Recipe.stepNumber <= GVL_Const.MAX_STEPS THEN
+    rs := GVL_Unit.runningRecipe.steps[GVL_Recipe.stepNumber];
+END_IF
+
+// ---------- follow the unit state ----------
+CASE GVL_Unit.state OF
+E_UnitState.EXECUTE:
+    IF GVL_Recipe.step = E_RecipeStep.NOT_RUNNING AND NOT GVL_Unit.allStepsDone THEN
+        GVL_Recipe.stepNumber := 0;
+        GVL_Recipe.pressureNotReached := FALSE;
+        GVL_Recipe.endpointNotFound := FALSE;
+        GVL_Recipe.step := E_RecipeStep.PUMP_DOWN;
+    END_IF
+E_UnitState.HOLDING, E_UnitState.HELD:
+    // Gas and microwave turn themselves off on Hold; open the throttle and remember where we were
+    IF GVL_Recipe.step >= E_RecipeStep.START_GAS AND GVL_Recipe.step <= E_RecipeStep.OVERETCH THEN
+        resumeTo := GVL_Recipe.step;
+        IF resumeTo = E_RecipeStep.START_GAS OR resumeTo = E_RecipeStep.START_POWER THEN
+            resumeTo := E_RecipeStep.PROCESS;
+        END_IF
+        GVL_Recipe.step := E_RecipeStep.END_STEP;  // parked; END_STEP does nothing while held
+        resuming := TRUE;
+    END_IF
+E_UnitState.UNHOLDING:
+    // Bring gas and power back for the same step, then return to resumeTo
+    IF resuming AND GVL_Recipe.step = E_RecipeStep.END_STEP THEN
+        GVL_Unit.resumeDone := FALSE;
+        GVL_Recipe.step := E_RecipeStep.START_GAS;
+    ELSIF NOT resuming THEN
+        GVL_Unit.resumeDone := TRUE;       // held outside a step (pumpdown): nothing to restore
+    END_IF
+E_UnitState.STOPPING, E_UnitState.COMPLETING:
+    IF GVL_Recipe.step < E_RecipeStep.PURGE THEN
+        GVL_Recipe.step := E_RecipeStep.PURGE;
+    END_IF
+E_UnitState.ABORTING, E_UnitState.ABORTED, E_UnitState.STOPPED, E_UnitState.IDLE, E_UnitState.CLEARING,
+E_UnitState.RESETTING:
+    // Not running (modules make themselves safe on Abort)
+    GVL_Recipe.step := E_RecipeStep.NOT_RUNNING;
+    GVL_Recipe.stepNumber := 0;
+    resuming := FALSE;
+END_CASE
+
+// ---------- time in step ----------
+entering := GVL_Recipe.step <> lastStep;
+IF entering THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Recipe.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Recipe.step OF
+
+E_RecipeStep.NOT_RUNNING:
+    // Nothing to do
+
+E_RecipeStep.PUMP_DOWN:
+    // Pump to base pressure (the vacuum module has its own timeouts and alarms)
+    GVL_HMI.Sts.statusText := 'Pumping down to base pressure';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PUMPDOWN;
+    IF entering AND NOT GVL_Vacuum.atBasePressure THEN
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+    END_IF
+    IF GVL_Vacuum.atBasePressure THEN
+        GVL_Recipe.step := E_RecipeStep.FIND_NEXT_STEP;
+    END_IF
+
+E_RecipeStep.FIND_NEXT_STEP:
+    // Next enabled step after the current one; past step 10 means the recipe is finished
+    n := GVL_Recipe.stepNumber + 1;
+    WHILE n <= GVL_Const.MAX_STEPS AND NOT GVL_Unit.runningRecipe.steps[MIN(n, GVL_Const.MAX_STEPS)].enabled DO
+        n := n + 1;
+    END_WHILE
+    IF n <= GVL_Const.MAX_STEPS THEN
+        GVL_Recipe.stepNumber := n;
+        GVL_Recipe.processElapsed_s := 0;
+        GVL_Recipe.step := E_RecipeStep.START_GAS;
+    ELSE
+        GVL_Recipe.step := E_RecipeStep.ALL_STEPS_DONE;
+    END_IF
+
+E_RecipeStep.START_GAS:
+    // Gas at the step's flows and pressure control at its setpoint; both must be stable
+    GVL_HMI.Sts.statusText := 'Gas on: waiting for flow and pressure to settle';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.GAS_STAB;
+    IF entering THEN
+        FOR n := 1 TO 4 DO
+            GVL_Gas.setpoint_sccm[n] := rs.mfcSp_sccm[n];
+        END_FOR
+        GVL_Gas.command := E_GasCommand.FLOW;
+        GVL_Pressure.setpoint_mbar := rs.pressureSp_mbar;
+        GVL_Pressure.command := E_PressureCommand.CONTROL;
+    END_IF
+    IF GVL_Gas.flowStable AND GVL_Pressure.atSetpoint AND stepTimer.ET > T#500MS THEN
+        GVL_Recipe.step := E_RecipeStep.START_POWER;
+    ELSIF stepTimer.ET > SecondsToTime(rs.pressureAlarmDelay_s) THEN
+        GVL_Recipe.pressureNotReached := TRUE;   // HOLD alarm: the unit pauses the run
+    END_IF
+
+E_RecipeStep.START_POWER:
+    // Microwave on at the step's power (gas-only steps skip this)
+    GVL_HMI.Sts.statusText := 'Microwave on: waiting for power to settle';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.POWER_STAB;
+    IF NOT rs.powerEnabled THEN
+        IF resuming THEN
+            GVL_Recipe.step := resumeTo;
+        ELSE
+            GVL_Recipe.step := E_RecipeStep.PROCESS;
+        END_IF
+    ELSE
+        IF entering THEN
+            GVL_Microwave.power_W := rs.powerSp_W;
+            GVL_Microwave.command := E_MicrowaveCommand.ON;
+        END_IF
+        IF GVL_Microwave.powerStable THEN
+            IF resuming THEN
+                GVL_Recipe.step := resumeTo;      // back to where the Hold interrupted
+            ELSE
+                GVL_Recipe.step := E_RecipeStep.PROCESS;
+            END_IF
+        END_IF
+        // the microwave module has its own start-up timeout and alarm
+    END_IF
+    IF resuming AND GVL_Recipe.step <> E_RecipeStep.START_POWER THEN
+        resuming := FALSE;
+        GVL_Unit.resumeDone := TRUE;
+    END_IF
+
+E_RecipeStep.PROCESS:
+    // Etch until the end condition; etch time counts only here (it pauses while held)
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PROCESS;
+    GVL_Recipe.processElapsed_s := GVL_Recipe.processElapsed_s + scanTime_s;
+    IF rs.endMode = E_EndMode.TIME_ONLY THEN
+        GVL_HMI.Sts.statusText := 'Etching (timed)';
+        IF GVL_Recipe.processElapsed_s >= rs.processTime_s OR GVL_Buttons.pressed.skipStep THEN
+            GVL_Recipe.step := E_RecipeStep.END_STEP;    // timed steps have no overetch
+        END_IF
+    ELSE
+        GVL_HMI.Sts.statusText := 'Etching: watching for endpoint';
+        IF endpoint.reached OR GVL_Buttons.pressed.skipStep THEN
+            GVL_Recipe.processElapsed_s := 0;
+            GVL_Recipe.step := E_RecipeStep.OVERETCH;
+        ELSIF GVL_Recipe.processElapsed_s >= rs.processTime_s THEN
+            GVL_Recipe.endpointNotFound := TRUE;         // warning only; the step ends on its longest time
+            GVL_Recipe.step := E_RecipeStep.END_STEP;
+        END_IF
+    END_IF
+
+E_RecipeStep.OVERETCH:
+    // Extra etch time after the endpoint
+    GVL_HMI.Sts.statusText := 'Overetch';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.OVERETCH;
+    GVL_Recipe.processElapsed_s := GVL_Recipe.processElapsed_s + scanTime_s;
+    IF GVL_Recipe.processElapsed_s >= rs.overetch_s OR GVL_Buttons.pressed.skipStep THEN
+        GVL_Recipe.step := E_RecipeStep.END_STEP;
+    END_IF
+
+E_RecipeStep.END_STEP:
+    // Microwave off; gas stays on for the next step (Gas module restarts it at the new flows)
+    IF GVL_Unit.state = E_UnitState.EXECUTE THEN
+        IF entering THEN
+            GVL_Microwave.command := E_MicrowaveCommand.OFF;
+        END_IF
+        IF GVL_Microwave.step = E_MicrowaveStep.IDLE THEN
+            GVL_Recipe.step := E_RecipeStep.FIND_NEXT_STEP;
+        END_IF
+    END_IF
+
+E_RecipeStep.ALL_STEPS_DONE:
+    // Tell the unit; it moves to COMPLETING, which starts the purge
+    GVL_Unit.allStepsDone := TRUE;
+
+E_RecipeStep.PURGE:
+    // Gas and power off, throttle open, pump out for purgeTime_s
+    GVL_HMI.Sts.statusText := 'Purging: gas off, pumping out';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PURGE;
+    IF entering THEN
+        GVL_Microwave.command := E_MicrowaveCommand.OFF;
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Pressure.command := E_PressureCommand.OPEN;
+    END_IF
+    IF stepTimer.ET >= SecondsToTime(GVL_Persist.settings.purgeTime_s) AND GVL_Gas.step = E_GasStep.IDLE THEN
+        IF GVL_Persist.settings.ventAfterRecipe THEN
+            GVL_Recipe.step := E_RecipeStep.VENT;
+        ELSE
+            GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;
+        END_IF
+    END_IF
+
+E_RecipeStep.VENT:
+    // Vent to atmosphere (the vacuum module has its own timeout and alarm)
+    GVL_HMI.Sts.statusText := 'Venting to atmosphere';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.VENT;
+    IF entering THEN
+        GVL_Vacuum.command := E_VacuumCommand.VENT;
+    END_IF
+    IF GVL_Vacuum.atAtmosphere THEN
+        GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;
+    END_IF
+
+E_RecipeStep.SHUTDOWN_DONE:
+    // Tell the unit; it moves to COMPLETE or STOPPED
+    GVL_Unit.shutdownDone := TRUE;
+    GVL_HMI.Sts.stepPhase := E_StepPhase.NONE;
+END_CASE
+
+// Endpoint watching runs only while etching an endpoint step
+endpoint(run := GVL_Recipe.step = E_RecipeStep.PROCESS AND rs.endMode <> E_EndMode.TIME_ONLY,
+         mode := rs.endMode, signal := GVL.model.epd_signal.VALUE, delay_s := rs.endpointDelay_s,
+         level := rs.endpointLevel, slope_pctPer10s := rs.endpointSlope_pctPer10s,
+         change_pct := rs.endpointChange_pct);
+
+// Alarm Reset clears the recipe warnings
+IF GVL_Buttons.pressed.alarmReset OR GVL_Buttons.pressed.reset THEN
+    GVL_Recipe.pressureNotReached := FALSE;
+    GVL_Recipe.endpointNotFound := FALSE;
+END_IF
+
+// ---------- recipe progress for the HMI ----------
+enabledSteps := 0;
+FOR n := 1 TO GVL_Const.MAX_STEPS DO
+    IF GVL_Unit.runningRecipe.steps[n].enabled THEN
+        enabledSteps := enabledSteps + 1;
+    END_IF
+END_FOR
+runTimer(IN := GVL_Recipe.step <> E_RecipeStep.NOT_RUNNING, PT := T#24H);
+GVL_HMI.Sts.recipeName := GVL_Unit.runningRecipe.name;
+GVL_HMI.Sts.stepNumber := GVL_Recipe.stepNumber;
+GVL_HMI.Sts.stepCount := enabledSteps;
+GVL_HMI.Sts.stepElapsed_s := GVL_Recipe.processElapsed_s;
+GVL_HMI.Sts.runElapsed_s := TimeToSeconds(runTimer.ET);
+IF GVL_Recipe.step = E_RecipeStep.PROCESS AND rs.endMode = E_EndMode.TIME_ONLY THEN
+    GVL_HMI.Sts.stepRemaining_s := MAX(rs.processTime_s - GVL_Recipe.processElapsed_s, 0);
+ELSIF GVL_Recipe.step = E_RecipeStep.OVERETCH THEN
+    GVL_HMI.Sts.stepRemaining_s := MAX(rs.overetch_s - GVL_Recipe.processElapsed_s, 0);
+ELSE
+    GVL_HMI.Sts.stepRemaining_s := 0;
+END_IF
+GVL_HMI.Sts.endpointStart := endpoint.baseline;
+IF GVL_Recipe.step = E_RecipeStep.NOT_RUNNING THEN
+    GVL_HMI.Sts.stepPhase := E_StepPhase.NONE;
+END_IF
+========== SystemTests_PRG program
+  localVars stepTimer:TON, lastStep:E_TestStep, entering:BOOL, startPressure_mbar:REAL, sum:REAL, samples:DINT, reading:REAL, mfc:INT
+  localVars PUMPDOWN_TIMEOUT:TIME, SETTLE_TIME:TIME, GAS_TIMEOUT:TIME, MEASURE_TIME:TIME
+// ---------- buttons ----------
+// Start only in Maintenance mode, with the unit not running a recipe
+IF GVL_HMI.Test.start AND GVL_Tests.step = E_TestStep.IDLE THEN
+    IF GVL_Unit.mode <> E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    ELSIF GVL_HMI.Test.test = E_SystemTest.NONE THEN
+        GVL_Tests.statusText := 'Choose a test first';
+    ELSIF GVL_HMI.Test.test <> E_SystemTest.LEAK_UP AND (GVL_HMI.Test.mfc < 1 OR GVL_HMI.Test.mfc > 4 OR GVL_HMI.Test.setpoint <= 0) THEN
+        GVL_Tests.statusText := 'Choose MFC 1-4 and a test flow above 0';
+    ELSE
+        mfc := GVL_HMI.Test.mfc;
+        GVL_HMI.Test.running := TRUE;
+        GVL_HMI.Test.done := FALSE;
+        GVL_HMI.Test.passed := FALSE;
+        GVL_HMI.Test.measured := 0;
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+        GVL_Tests.step := E_TestStep.PUMP_DOWN;
+    END_IF
+END_IF
+GVL_HMI.Test.start := FALSE;
+
+// Abort button, an abort alarm, or leaving Maintenance mode stops the test with the gas off
+IF GVL_Tests.step <> E_TestStep.IDLE AND GVL_Tests.step <> E_TestStep.FINISH
+   AND GVL_Tests.step <> E_TestStep.STOPPED_BY_FAULT
+   AND (GVL_HMI.Test.abort OR GVL_Alarms.summary.abortActive OR GVL_Unit.mode <> E_UnitMode.MAINTENANCE) THEN
+    GVL_Gas.command := E_GasCommand.OFF;
+    GVL_Vacuum.command := E_VacuumCommand.CLOSE;
+    GVL_Tests.statusText := 'Test stopped (Abort, alarm or mode change)';
+    GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+END_IF
+GVL_HMI.Test.abort := FALSE;
+
+// ---------- time in step ----------
+entering := GVL_Tests.step <> lastStep;
+IF entering THEN
+    stepTimer(IN := FALSE);
+    lastStep := GVL_Tests.step;
+END_IF
+stepTimer(IN := TRUE, PT := T#24H);
+
+// ---------- the steps ----------
+CASE GVL_Tests.step OF
+
+E_TestStep.IDLE:
+    // Waiting for the Start button
+    GVL_HMI.Test.running := FALSE;
+    IF GVL_Unit.mode <> E_UnitMode.MAINTENANCE THEN
+        GVL_Tests.statusText := 'Tests need Maintenance mode';
+    END_IF
+
+E_TestStep.PUMP_DOWN:
+    // Pump down first (every test starts from base pressure)
+    GVL_Tests.statusText := 'Test: pumping down';
+    IF GVL_Vacuum.atBasePressure THEN
+        IF GVL_HMI.Test.test = E_SystemTest.LEAK_UP THEN
+            GVL_Vacuum.command := E_VacuumCommand.CLOSE;   // roughing valve closed
+            GVL_Tests.step := E_TestStep.ISOLATE_CHAMBER;
+        ELSE
+            GVL_Tests.step := E_TestStep.START_GAS;
+        END_IF
+    ELSIF GVL_Vacuum.step = E_VacuumStep.FAULTED OR stepTimer.ET > PUMPDOWN_TIMEOUT THEN
+        GVL_Tests.statusText := 'Test stopped: pumpdown failed';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.ISOLATE_CHAMBER:
+    // LEAK_UP: roughing valve closed; let the pressure settle before measuring
+    GVL_Tests.statusText := 'Leak-up: chamber isolated, settling';
+    IF stepTimer.ET > SETTLE_TIME THEN
+        startPressure_mbar := GVL.model.press_gauge.VALUE;
+        GVL_Tests.step := E_TestStep.MEASURE_LEAK;
+    END_IF
+
+E_TestStep.MEASURE_LEAK:
+    // LEAK_UP: watch the pressure rise; rate = rise / minutes
+    GVL_Tests.statusText := 'Leak-up: measuring pressure rise';
+    GVL_HMI.Test.limitLow := 0;
+    GVL_HMI.Test.limitHigh := GVL_Persist.settings.leakAllowed_mbarPerMin;
+    IF stepTimer.ET > T#1S THEN
+        GVL_HMI.Test.measured := (GVL.model.press_gauge.VALUE - startPressure_mbar) / (TimeToSeconds(stepTimer.ET) / 60);
+    END_IF
+    IF TimeToSeconds(stepTimer.ET) >= GVL_Persist.settings.leakCheckTime_s THEN
+        GVL_HMI.Test.passed := GVL_HMI.Test.measured <= GVL_HMI.Test.limitHigh;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.START_GAS:
+    // MFC tests: only the chosen MFC flows, at the test setpoint
+    GVL_Tests.statusText := 'MFC test: starting gas';
+    IF entering THEN
+        GVL_Gas.setpoint_sccm[1] := 0;
+        GVL_Gas.setpoint_sccm[2] := 0;
+        GVL_Gas.setpoint_sccm[3] := 0;
+        GVL_Gas.setpoint_sccm[4] := 0;
+        GVL_Gas.setpoint_sccm[mfc] := GVL_HMI.Test.setpoint;
+        GVL_Gas.command := E_GasCommand.FLOW;
+    ELSIF GVL_Gas.step = E_GasStep.FLOWING THEN
+        GVL_Tests.step := E_TestStep.MEASURE_GAS;
+    ELSIF GVL_Gas.step = E_GasStep.FAULTED OR stepTimer.ET > GAS_TIMEOUT THEN
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.statusText := 'MFC test stopped: gas did not become stable';
+        GVL_Tests.step := E_TestStep.STOPPED_BY_FAULT;
+    END_IF
+
+E_TestStep.MEASURE_GAS:
+    // MFC tests: average the reading for 10 s
+    GVL_Tests.statusText := 'MFC test: measuring';
+    IF entering THEN
+        sum := 0;
+        samples := 0;
+    END_IF
+    IF GVL_HMI.Test.test = E_SystemTest.MFC_FLOW THEN
+        CASE mfc OF
+            1: reading := GVL.model.mfc01.feedback.VALUE;
+            2: reading := GVL.model.mfc02.feedback.VALUE;
+            3: reading := GVL.model.mfc03.feedback.VALUE;
+            4: reading := GVL.model.mfc04.feedback.VALUE;
+        END_CASE
+        // Pass band: the MFC's alarm tolerance around the test setpoint
+        GVL_HMI.Test.limitLow := GVL_HMI.Test.setpoint * (1 - GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+        GVL_HMI.Test.limitHigh := GVL_HMI.Test.setpoint * (1 + GVL_Persist.settings.mfcAlarm_pct[mfc] / 100);
+    ELSE
+        reading := GVL.model.press_gauge.VALUE;  // MFC_PRESS: limits are typed in on the HMI from the log book
+    END_IF
+    sum := sum + reading;
+    samples := samples + 1;
+    GVL_HMI.Test.measured := sum / DINT_TO_REAL(samples);
+    IF stepTimer.ET >= MEASURE_TIME THEN
+        IF GVL_HMI.Test.test = E_SystemTest.MFC_PRESS AND GVL_HMI.Test.limitHigh <= 0 THEN
+            GVL_HMI.Test.passed := TRUE;   // no limits typed in: report the pressure only
+        ELSE
+            GVL_HMI.Test.passed := GVL_HMI.Test.measured >= GVL_HMI.Test.limitLow
+                               AND GVL_HMI.Test.measured <= GVL_HMI.Test.limitHigh;
+        END_IF
+        GVL_Gas.command := E_GasCommand.OFF;
+        GVL_Tests.step := E_TestStep.FINISH;
+    END_IF
+
+E_TestStep.FINISH:
+    // Test done; the chamber stays under vacuum (Vent from the Manual screen when needed)
+    IF GVL_HMI.Test.passed THEN
+        GVL_Tests.statusText := 'Test finished: PASSED';
+    ELSE
+        GVL_Tests.statusText := 'Test finished: FAILED';
+    END_IF
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+E_TestStep.STOPPED_BY_FAULT:
+    // Gas off; the result is not valid
+    GVL_HMI.Test.running := FALSE;
+    GVL_HMI.Test.done := TRUE;
+    GVL_HMI.Test.passed := FALSE;
+    GVL_Tests.step := E_TestStep.IDLE;
+
+END_CASE
+
+// While the leak-up runs, the chamber is isolated on purpose: show that on the HMI
+IF GVL_Tests.step = E_TestStep.ISOLATE_CHAMBER OR GVL_Tests.step = E_TestStep.MEASURE_LEAK THEN
+    GVL_HMI.Sts.chamberState := E_ChamberState.LEAK_CHECK;
+END_IF
+========== SimScale function
+  inputVars x:REAL, fromMin:REAL, fromMax:REAL, toMin:REAL, toMax:REAL
+IF fromMax = fromMin THEN
+    SimScale := toMin;
+ELSE
+    SimScale := (x - fromMin) * (toMax - toMin) / (fromMax - fromMin) + toMin;
+END_IF
+========== SimCounts function
+  inputVars value:REAL, rawMin:REAL, rawMax:REAL, scaledMin:REAL, scaledMax:REAL
+  localVars counts:REAL
+counts := SimScale(value, scaledMin, scaledMax, rawMin, rawMax);
+SimCounts := REAL_TO_DINT(LIMIT(0, counts, 65535));
+========== SimDoorDrive_PRG program
+  inputVars scanTime_s:REAL
+  localVars dt_s:REAL, position_steps:DINT, status0:WORD, status1:WORD, command:WORD, lastCommand:WORD, speed_steps_s:REAL, target:REAL, moveActive:BOOL, moveComplete:BOOL, movingCw:BOOL, movingCcw:BOOL, heartbeat:TON, heartbeatBit:BOOL
+  localVars CLOSED_POSITION:REAL, OPEN_POSITION:REAL
+dt_s := scanTime_s;
+command := GVL_Door.toDrive[0];
+speed_steps_s := WORD_TO_REAL(GVL_Door.toDrive[4]) * 1000 + WORD_TO_REAL(GVL_Door.toDrive[5]);
+
+IF command.15 THEN
+    // Configuration mode: the drive mirrors config word 0 back when it accepts it
+    GVL_Door.fromDrive[0] := command;
+    GVL_Door.fromDrive[1] := 0;
+    movingCw := FALSE;
+    movingCcw := FALSE;
+    moveActive := FALSE;
+ELSE
+    // Command mode. A relative move starts on the 0 -> 1 change of its bit
+    IF command.1 AND NOT lastCommand.1 THEN
+        target := GVL_Sim.doorPosition + DINT_TO_REAL(AmciJoin(GVL_Door.toDrive[2], GVL_Door.toDrive[3]));
+        moveActive := TRUE;
+        moveComplete := FALSE;
+    END_IF
+    IF command.2 OR command.4 THEN
+        moveActive := FALSE;          // hold or immediate stop ends a move
+    END_IF
+    IF command.7 OR command.8 THEN
+        moveComplete := FALSE;
+    END_IF
+    movingCw := command.7 OR (moveActive AND target > GVL_Sim.doorPosition);
+    movingCcw := command.8 OR (moveActive AND target < GVL_Sim.doorPosition);
+    IF movingCw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition + speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition >= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    ELSIF movingCcw THEN
+        GVL_Sim.doorPosition := GVL_Sim.doorPosition - speed_steps_s * dt_s;
+        IF moveActive AND GVL_Sim.doorPosition <= target THEN
+            GVL_Sim.doorPosition := target;
+            moveActive := FALSE;
+            moveComplete := TRUE;
+        END_IF
+    END_IF
+    // Mechanical end stops
+    GVL_Sim.doorPosition := LIMIT(OPEN_POSITION - 5000, GVL_Sim.doorPosition, CLOSED_POSITION + 5000);
+
+    status0 := 0;
+    status0.14 := TRUE;                                   // module OK
+    status0.0 := movingCw;
+    status0.1 := movingCcw;
+    status0.3 := NOT movingCw AND NOT movingCcw;          // stopped
+    status0.7 := moveComplete;
+    heartbeat(IN := NOT heartbeat.Q, PT := T#500MS);
+    IF heartbeat.Q THEN
+        heartbeatBit := NOT heartbeatBit;
+    END_IF
+    status1 := 0;
+    status1.11 := heartbeatBit;
+    GVL_Door.fromDrive[0] := status0;
+    GVL_Door.fromDrive[1] := status1;
+    position_steps := REAL_TO_DINT(ABS(GVL_Sim.doorPosition));
+    GVL_Door.fromDrive[2] := DINT_TO_WORD(position_steps / 1000);    // position, thousands
+    GVL_Door.fromDrive[3] := DINT_TO_WORD(position_steps MOD 1000);  // position, units
+END_IF
+lastCommand := command;
+========== SimChamber_PRG program
+  localVars lastTime:TIME, firstScanDone:BOOL, dt_s:REAL, vacValveOpen:BOOL, ventValveOpen:BOOL, throttleOn:BOOL, plasmaOn:BOOL, flow_sccm:array, totalFlow_sccm:REAL, target_mbar:REAL, epd:REAL, power_W:REAL, throttleSetpoint_mbar:REAL
+  localVars PUMP_TAU_S:REAL, VENT_TAU_S:REAL, BASE_mbar:REAL, MBAR_PER_SCCM:REAL, ATMOSPHERE_mbar:REAL, ATM_SWITCH_mbar:REAL, EPD_END_LEVEL:REAL, EPD_TAU_S:REAL
+IF NOT GVL_Sim.enabled THEN
+    firstScanDone := FALSE;
+    RETURN;
+END_IF
+
+// ---------- scan time ----------
+IF firstScanDone THEN
+    dt_s := TIME_TO_REAL(TIME() - lastTime) / 1000.0;
+ELSE
+    dt_s := 0;
+    firstScanDone := TRUE;
+END_IF
+lastTime := TIME();
+
+// ---------- what the outputs ask for ----------
+vacValveOpen := GVL.local_do01_byte1.1;
+ventValveOpen := GVL.local_do01_byte1.2;
+throttleOn := GVL.local_do01_byte1.4;
+plasmaOn := GVL.local_do01_byte1.0;
+
+// MFC flow follows its setpoint while both of its valves are on (in = even bit, out = odd bit)
+flow_sccm[1] := SEL(GVL.local_do01_byte3.0 AND GVL.local_do01_byte3.1, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch1), GVL.model.mfc01.setpoint.scaled_min, GVL.model.mfc01.setpoint.scaled_max,
+             GVL.model.mfc01.setpoint.raw_min, GVL.model.mfc01.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[2] := SEL(GVL.local_do01_byte3.2 AND GVL.local_do01_byte3.3, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch2), GVL.model.mfc02.setpoint.scaled_min, GVL.model.mfc02.setpoint.scaled_max,
+             GVL.model.mfc02.setpoint.raw_min, GVL.model.mfc02.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[3] := SEL(GVL.local_do01_byte3.4 AND GVL.local_do01_byte3.5, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch3), GVL.model.mfc03.setpoint.scaled_min, GVL.model.mfc03.setpoint.scaled_max,
+             GVL.model.mfc03.setpoint.raw_min, GVL.model.mfc03.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+flow_sccm[4] := SEL(GVL.local_do01_byte3.6 AND GVL.local_do01_byte3.7, 0,
+    SimScale(DINT_TO_REAL(GVL.local_ao01_ch4), GVL.model.mfc04.setpoint.scaled_min, GVL.model.mfc04.setpoint.scaled_max,
+             GVL.model.mfc04.setpoint.raw_min, GVL.model.mfc04.setpoint.raw_max) * GVL_Sim.mfcFlowScale_pct / 100);
+totalFlow_sccm := flow_sccm[1] + flow_sccm[2] + flow_sccm[3] + flow_sccm[4];
+
+throttleSetpoint_mbar := SimScale(DINT_TO_REAL(GVL.local_ao02_ch1),
+    GVL.model.throttle_setpt.scaled_min, GVL.model.throttle_setpt.scaled_max,
+    GVL.model.throttle_setpt.raw_min, GVL.model.throttle_setpt.raw_max);
+power_W := SEL(plasmaOn, 0, SimScale(DINT_TO_REAL(GVL.local_ao02_ch2),
+    GVL.model.ps_setpt.scaled_min, GVL.model.ps_setpt.scaled_max,
+    GVL.model.ps_setpt.raw_min, GVL.model.ps_setpt.raw_max));
+
+// ---------- chamber pressure ----------
+IF ventValveOpen THEN
+    // Venting: heads for atmosphere
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (ATMOSPHERE_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / VENT_TAU_S, 1);
+ELSIF vacValveOpen THEN
+    // Pumping: heads for base pressure plus what the gas adds, or the throttle setpoint while it controls
+    IF throttleOn AND totalFlow_sccm > 0 THEN
+        target_mbar := throttleSetpoint_mbar;
+    ELSE
+        target_mbar := BASE_mbar + totalFlow_sccm * MBAR_PER_SCCM;
+    END_IF
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (target_mbar - GVL_Sim.pressure_mbar) * MIN(dt_s / PUMP_TAU_S, 1);
+ELSE
+    // Both valves closed: slow leak (and gas, if any, fills the chamber)
+    GVL_Sim.pressure_mbar := GVL_Sim.pressure_mbar + (GVL_Sim.leakRate_mbarPerMin / 60 + totalFlow_sccm * 0.0001) * dt_s;
+END_IF
+GVL_Sim.pressure_mbar := LIMIT(BASE_mbar, GVL_Sim.pressure_mbar, ATMOSPHERE_mbar);
+
+// ---------- endpoint signal: falls while etching, recovers when the plasma is off ----------
+IF plasmaOn AND power_W > 0 THEN
+    epd := epd + (EPD_END_LEVEL - epd) * MIN(dt_s / EPD_TAU_S, 1);
+ELSE
+    epd := 80;
+END_IF
+
+// ---------- analog inputs (counts from each input's own scaling) ----------
+GVL.local_ai01_ch1 := SimCounts(flow_sccm[1], GVL.model.mfc01.feedback.raw_min, GVL.model.mfc01.feedback.raw_max,
+                                GVL.model.mfc01.feedback.scaled_min, GVL.model.mfc01.feedback.scaled_max);
+GVL.local_ai01_ch2 := SimCounts(flow_sccm[2], GVL.model.mfc02.feedback.raw_min, GVL.model.mfc02.feedback.raw_max,
+                                GVL.model.mfc02.feedback.scaled_min, GVL.model.mfc02.feedback.scaled_max);
+GVL.local_ai01_ch3 := SimCounts(flow_sccm[3], GVL.model.mfc03.feedback.raw_min, GVL.model.mfc03.feedback.raw_max,
+                                GVL.model.mfc03.feedback.scaled_min, GVL.model.mfc03.feedback.scaled_max);
+GVL.local_ai01_ch4 := SimCounts(flow_sccm[4], GVL.model.mfc04.feedback.raw_min, GVL.model.mfc04.feedback.raw_max,
+                                GVL.model.mfc04.feedback.scaled_min, GVL.model.mfc04.feedback.scaled_max);
+GVL.local_ai02_ch1 := SimCounts(SEL(throttleOn, 100, 50), GVL.model.throttle_pos.raw_min, GVL.model.throttle_pos.raw_max,
+                                GVL.model.throttle_pos.scaled_min, GVL.model.throttle_pos.scaled_max);
+GVL.local_ai02_ch2 := SimCounts(power_W, GVL.model.ps_feedback.raw_min, GVL.model.ps_feedback.raw_max,
+                                GVL.model.ps_feedback.scaled_min, GVL.model.ps_feedback.scaled_max);
+GVL.local_ai02_ch3 := SimCounts(GVL_Sim.pressure_mbar, GVL.model.press_gauge.raw_min, GVL.model.press_gauge.raw_max,
+                                GVL.model.press_gauge.scaled_min, GVL.model.press_gauge.scaled_max);
+GVL.local_ai02_ch4 := SimCounts(25, GVL.model.tc_temp.raw_min, GVL.model.tc_temp.raw_max,
+                                GVL.model.tc_temp.scaled_min, GVL.model.tc_temp.scaled_max);
+GVL.local_ai03_ch1 := SimCounts(epd, GVL.model.epd_signal.raw_min, GVL.model.epd_signal.raw_max,
+                                GVL.model.epd_signal.scaled_min, GVL.model.epd_signal.scaled_max);
+
+// ---------- door drive and digital inputs (wire = condition XOR polarity, like diC_fxn reads it) ----------
+SimDoorDrive_PRG(scanTime_s := dt_s);
+GVL.local_di01_byte1.0 := (GVL_Sim.doorPosition >= 150000) XOR GVL.model.door_switch.polarity;
+GVL.local_di01_byte1.1 := (GVL_Sim.pressure_mbar > ATM_SWITCH_mbar) XOR GVL.model.atm_switch.polarity;
+GVL.local_di01_byte1.2 := (GVL_Sim.doorPosition <= 0) XOR GVL.model.door_open_switch.polarity;
+GVL.local_di01_byte1.3 := GVL_Sim.doorDriveError XOR GVL.model.door_drive_error.polarity;
+GVL.local_di01_byte1.4 := GVL_Sim.microwaveAlarm XOR GVL.model.microwave_alarm.polarity;
+GVL.local_di01_byte1.5 := GVL_Sim.safetyRelayOk XOR GVL.model.safety_relay_ok.polarity;
