@@ -1860,18 +1860,26 @@ mfc2(allowed := allowed, doc := GVL.model.mfc02.enabled, hmi := GVL_HMI.Manual.m
 mfc3(allowed := allowed, doc := GVL.model.mfc03.enabled, hmi := GVL_HMI.Manual.mfc3);
 mfc4(allowed := allowed, doc := GVL.model.mfc04.enabled, hmi := GVL_HMI.Manual.mfc4);
 
-// Gas flow in manual: the manual setpoint, limited to the MFC's range
-IF GVL.model.mfc01.enabled.mode = 2 THEN
+// Gas flow in manual: the manual setpoint while on (limited to the MFC's range), 0 while off
+IF GVL.model.mfc01.enabled.mode = 2 AND GVL.model.mfc01.enabled.manual_enable THEN
     GVL.model.mfc01.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[1], GVL_Persist.settings.mfcFullScale_sccm[1]);
+ELSIF GVL.model.mfc01.enabled.mode = 2 THEN
+    GVL.model.mfc01.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
 END_IF
-IF GVL.model.mfc02.enabled.mode = 2 THEN
+IF GVL.model.mfc02.enabled.mode = 2 AND GVL.model.mfc02.enabled.manual_enable THEN
     GVL.model.mfc02.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[2], GVL_Persist.settings.mfcFullScale_sccm[2]);
+ELSIF GVL.model.mfc02.enabled.mode = 2 THEN
+    GVL.model.mfc02.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
 END_IF
-IF GVL.model.mfc03.enabled.mode = 2 THEN
+IF GVL.model.mfc03.enabled.mode = 2 AND GVL.model.mfc03.enabled.manual_enable THEN
     GVL.model.mfc03.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[3], GVL_Persist.settings.mfcFullScale_sccm[3]);
+ELSIF GVL.model.mfc03.enabled.mode = 2 THEN
+    GVL.model.mfc03.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
 END_IF
-IF GVL.model.mfc04.enabled.mode = 2 THEN
+IF GVL.model.mfc04.enabled.mode = 2 AND GVL.model.mfc04.enabled.manual_enable THEN
     GVL.model.mfc04.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[4], GVL_Persist.settings.mfcFullScale_sccm[4]);
+ELSIF GVL.model.mfc04.enabled.mode = 2 THEN
+    GVL.model.mfc04.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
 END_IF
 
 // ---------- microwave: On/Off through Microwave_PRG (keeps its stability checks) ----------
@@ -1912,10 +1920,14 @@ GVL_HMI.Manual.pressureControl.pbOff := FALSE;
 GVL_HMI.Manual.pressureControl.pbManual := FALSE;
 GVL_HMI.Manual.pressureControl.pbAuto := FALSE;
 
-// Leaving manual (mode change or a recipe start): microwave off, throttle open
+// Leaving manual (mode change or an abort): microwave off, throttle open, gas setpoints 0
 IF wasAllowed AND NOT allowed THEN
     GVL_Microwave.command := E_MicrowaveCommand.OFF;
     GVL_Pressure.command := E_PressureCommand.OPEN;
+    GVL.model.mfc01.setpoint.VALUE := 0;   // no manual gas setpoint left behind
+    GVL.model.mfc02.setpoint.VALUE := 0;
+    GVL.model.mfc03.setpoint.VALUE := 0;
+    GVL.model.mfc04.setpoint.VALUE := 0;
 END_IF
 wasAllowed := allowed;
 ========== RecipeIsValid function
