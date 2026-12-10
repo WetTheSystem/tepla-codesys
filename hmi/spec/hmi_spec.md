@@ -330,8 +330,8 @@ Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.c
 | 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. | Live test 2026-12-10 on the bench panel (driver V6.42): 1-based arrays read one element off (HMI `[1]` = PLC `[2]`); arrays of structs read correctly. Thomas chose GVL_HMI v2: all HMI arrays `[0..n]`, element 0 unused (Logic PR 4). | done (v2) |
 | 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` / `docs/alarms.md`, generated from Alarms_PRG | delivered; Event Log will be generated from it |
 | 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/logic.md`, section "Start blockers" | delivered |
-| 4 | Analog scaling screen has no tags in GVL_HMI v2. Either add them in a later version or keep scaling in CODESYS only. | Thomas | open |
-| 5 | Recipes have 10 steps in the contract; the old HMI had 5. Fine for the one-step-per-page editor; confirm 10 is wanted. | Thomas | open |
+| 4 | Analog scaling screen has no tags in GVL_HMI v2. Scaling stays in CODESYS for now: values are guesses until the hardware is on the bench. Revisit then. | Thomas, with hardware | deferred |
+| 5 | Recipes have 10 steps in the contract; the old HMI had 5. | Thomas confirmed 10 steps (2026-12-10) | done |
 | 6 | Event Log on a bit of a WORD tag: confirm EBPro allows it with this driver (otherwise the PLC adds BOOLs). | test import | open |
-| 7 | Layout and graphics follow Thomas's EBPro demo (`stspecvd_weintek.cmtp`, EBPro 6.10.02.300). Its picture library `valves_simple.plb` is missing from the laptop. | Thomas: the .plb file | demo received; waiting on .plb |
+| 7 | Layout and graphics follow Thomas's EBPro demo (`stspecvd_weintek.cmtp`, EBPro 6.10.02.300). Its picture library `valves_simple.plb` is missing from the laptop. | Thomas: the .plb file | demo received; Thomas will find the .plb later |
 | 8 | Old HMI photos (`ClassOne\teplapictures`) to check nothing is missing. | laptop access | open |
