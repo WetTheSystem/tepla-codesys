@@ -6,20 +6,10 @@ Source of the limits: Weintek connection guide [CODESYS_V3_Ethernet.pdf](https:/
 
 Longest tag address: `Application.GVL_HMI.Recipe.edit.steps[10].endpointSlope_pctPer10s` (65 characters). OK.
 
-13 problems:
+No problems found.
 
-| Tag | Type | Problem |
+Notes (allowed, but keep an eye on them after a driver update):
+
+| Tag | Type | Note |
 |---|---|---|
-| `GVL_HMI.Sts.mfcFlow_sccm` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Sts.mfcSp_sccm` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Sts.mfcOn` | ARRAY[1..4] OF BOOL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Sts.mfcFault` | ARRAY[1..4] OF BOOL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Set.gasName` | ARRAY[1..4] OF STRING(15) | array starts at 1, driver needs 0 |
-| `GVL_HMI.Set.mfcFullScale_sccm` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Set.mfcAlarm_pct` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Set.mfcAlarmDelay_s` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Recipe.edit.steps` | ARRAY[1..10] OF ST_RecipeStep | array of a struct (DUT) is not supported |
-| `GVL_HMI.Recipe.edit.steps` | ARRAY[1..10] OF ST_RecipeStep | array starts at 1, driver needs 0 |
-| `GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
-| `GVL_HMI.Recipe.names` | ARRAY[1..20] OF STRING(31) | array starts at 1, driver needs 0 |
-| `GVL_HMI.Manual.mfcSp_sccm` | ARRAY[1..4] OF REAL | array starts at 1, driver needs 0 |
+| `GVL_HMI.Recipe.edit.steps` | ARRAY[0..10] OF ST_RecipeStep | array of a struct: guide says unsupported, works on driver V6.42 |
