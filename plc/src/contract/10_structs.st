@@ -1,11 +1,11 @@
-// Contract v1 structs. Units are at the end of names (_mbar, _sccm, _W, _s, _C, _pct).
+// Contract v2 structs. Every array the HMI sees starts at 0 with element 0 unused, so HMI index = PLC index. Units are at the end of names (_mbar, _sccm, _W, _s, _C, _pct).
 // Times the HMI edits are REAL seconds so they show as plain numbers.
 
 TYPE ST_RecipeStep :
 STRUCT
     enabled               : BOOL;              // step runs only when TRUE
     endMode               : E_EndMode;         // what ends the step: time or endpoint signal
-    mfcSp_sccm            : ARRAY[1..4] OF REAL; // gas flow setpoint for MFC 1-4
+    mfcSp_sccm            : ARRAY[0..4] OF REAL; // gas flow setpoint for MFC 1-4 ([0] unused)
     pressureSp_mbar       : REAL;              // chamber pressure to hold during the step
     pressureAlarmDelay_s  : REAL := 20;        // alarm if pressure is not reached in this time
     powerEnabled          : BOOL := TRUE;      // FALSE = gas-only step, no plasma
@@ -23,7 +23,7 @@ TYPE ST_Recipe :
 STRUCT
     name    : STRING(31);                     // recipe name shown on the HMI
     comment : STRING(63);                     // free text for the operator
-    steps   : ARRAY[1..10] OF ST_RecipeStep;  // steps run in order; disabled steps are skipped
+    steps   : ARRAY[0..10] OF ST_RecipeStep;  // steps 1-10 run in order ([0] unused); disabled steps are skipped
 END_STRUCT
 END_TYPE
 
@@ -52,10 +52,10 @@ STRUCT
     leakCheckTime_s          : REAL := 60;      // length of the leak-up test
     leakAllowed_mbarPerMin   : REAL := 0.1;     // leak-up test fails above this rate
     // --- gas and pressure ---
-    gasName                  : ARRAY[1..4] OF STRING(15) := ['O2 500', 'N2 500', 'AR 500', 'CF4 200']; // label for MFC 1-4
-    mfcFullScale_sccm        : ARRAY[1..4] OF REAL := [500, 500, 500, 200];  // MFC 1-4 range
-    mfcAlarm_pct             : ARRAY[1..4] OF REAL := [5, 5, 5, 5];          // flow tolerance for MFC 1-4
-    mfcAlarmDelay_s          : ARRAY[1..4] OF REAL := [6, 6, 6, 6];          // flow out of tolerance this long = alarm
+    gasName                  : ARRAY[0..4] OF STRING(15) := ['', 'O2 500', 'N2 500', 'AR 500', 'CF4 200']; // label for MFC 1-4 ([0] unused)
+    mfcFullScale_sccm        : ARRAY[0..4] OF REAL := [0, 500, 500, 500, 200];  // MFC 1-4 range ([0] unused)
+    mfcAlarm_pct             : ARRAY[0..4] OF REAL := [0, 5, 5, 5, 5];       // flow tolerance for MFC 1-4 ([0] unused)
+    mfcAlarmDelay_s          : ARRAY[0..4] OF REAL := [0, 6, 6, 6, 6];       // flow out of tolerance this long = alarm ([0] unused)
     gasStabTime_s            : REAL := 0;       // extra wait after flows are stable
     pressureStab_pct         : REAL := 10;      // pressure counts as stable within this % of setpoint
     pressureStabTime_s       : REAL := 8;       // ...for this long
@@ -135,10 +135,10 @@ STRUCT
     pressureSp_mbar  : REAL;              // pressure setpoint in use
     throttlePos_pct  : REAL;              // throttle valve position, 100 = fully open
     pressureCtlOk    : BOOL;              // pressure controller is talking and not faulted
-    mfcFlow_sccm     : ARRAY[1..4] OF REAL;  // measured flow, MFC 1-4
-    mfcSp_sccm       : ARRAY[1..4] OF REAL;  // flow setpoint, MFC 1-4
-    mfcOn            : ARRAY[1..4] OF BOOL;  // gas valve open, MFC 1-4
-    mfcFault         : ARRAY[1..4] OF BOOL;  // flow out of tolerance, MFC 1-4
+    mfcFlow_sccm     : ARRAY[0..4] OF REAL;  // measured flow, MFC 1-4 ([0] unused)
+    mfcSp_sccm       : ARRAY[0..4] OF REAL;  // flow setpoint, MFC 1-4 ([0] unused)
+    mfcOn            : ARRAY[0..4] OF BOOL;  // gas valve open, MFC 1-4 ([0] unused)
+    mfcFault         : ARRAY[0..4] OF BOOL;  // flow out of tolerance, MFC 1-4 ([0] unused)
     powerSp_W        : REAL;              // microwave power setpoint
     forwardPower_W   : REAL;              // measured microwave power
     plasmaOn         : BOOL;              // microwave generator enabled
@@ -171,7 +171,8 @@ STRUCT
     result   : E_CmdResult;      // outcome of the last command
     selected : INT;              // recipe that Start will run
     edit     : ST_Recipe;        // the recipe on the edit screen
-    names    : ARRAY[1..20] OF STRING(31);  // names of recipes 1-20 for the pick list
+    names    : ARRAY[0..20] OF STRING(31);  // names of recipes 1-20 for the pick list ([0] unused)
+    problem  : STRING(80);       // why the last command failed, in words ('' when it worked)
 END_STRUCT
 END_TYPE
 
@@ -198,7 +199,7 @@ STRUCT
     mfc2             : ST_HmiDevice;  // gas 2
     mfc3             : ST_HmiDevice;  // gas 3
     mfc4             : ST_HmiDevice;  // gas 4
-    mfcSp_sccm       : ARRAY[1..4] OF REAL;  // manual flow setpoint, MFC 1-4
+    mfcSp_sccm       : ARRAY[0..4] OF REAL;  // manual flow setpoint, MFC 1-4 ([0] unused)
     powerSp_W        : REAL;          // manual microwave power setpoint
     pressureSp_mbar  : REAL;          // manual pressure setpoint
     throttleOpen     : BOOL;          // button: open the throttle valve fully

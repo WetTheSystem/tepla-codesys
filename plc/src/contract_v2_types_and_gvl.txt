@@ -23,7 +23,7 @@ TYPE E_SystemTest
 TYPE ST_RecipeStep
   enabled : BOOL  // step runs only when TRUE
   endMode : E_EndMode  // what ends the step: time or endpoint signal
-  mfcSp_sccm : ARRAY[1..4] OF REAL  // gas flow setpoint for MFC 1-4
+  mfcSp_sccm : ARRAY[0..4] OF REAL  // gas flow setpoint for MFC 1-4 ([0] unused)
   pressureSp_mbar : REAL  // chamber pressure to hold during the step
   pressureAlarmDelay_s : REAL := 20  // alarm if pressure is not reached in this time
   powerEnabled : BOOL := TRUE  // FALSE = gas-only step, no plasma
@@ -37,7 +37,7 @@ TYPE ST_RecipeStep
 TYPE ST_Recipe
   name : STRING(31)  // recipe name shown on the HMI
   comment : STRING(63)  // free text for the operator
-  steps : ARRAY[1..10] OF ST_RecipeStep  // steps run in order; disabled steps are skipped
+  steps : ARRAY[0..10] OF ST_RecipeStep  // steps 1-10 run in order ([0] unused); disabled steps are skipped
 TYPE ST_Alarm
   severity : E_AlarmSeverity  // what the machine does when this alarm trips
   active : BOOL  // the fault condition is present right now
@@ -56,10 +56,10 @@ TYPE ST_Settings
   ventAfterRecipe : BOOL := TRUE  // vent automatically when the recipe finishes
   leakCheckTime_s : REAL := 60  // length of the leak-up test
   leakAllowed_mbarPerMin : REAL := 0.1  // leak-up test fails above this rate
-  gasName : ARRAY[1..4] OF string  // label for MFC 1-4
-  mfcFullScale_sccm : ARRAY[1..4] OF REAL  // MFC 1-4 range
-  mfcAlarm_pct : ARRAY[1..4] OF REAL  // flow tolerance for MFC 1-4
-  mfcAlarmDelay_s : ARRAY[1..4] OF REAL  // flow out of tolerance this long = alarm
+  gasName : ARRAY[0..4] OF string  // label for MFC 1-4 ([0] unused)
+  mfcFullScale_sccm : ARRAY[0..4] OF REAL  // MFC 1-4 range ([0] unused)
+  mfcAlarm_pct : ARRAY[0..4] OF REAL  // flow tolerance for MFC 1-4 ([0] unused)
+  mfcAlarmDelay_s : ARRAY[0..4] OF REAL  // flow out of tolerance this long = alarm ([0] unused)
   gasStabTime_s : REAL := 0  // extra wait after flows are stable
   pressureStab_pct : REAL := 10  // pressure counts as stable within this % of setpoint
   pressureStabTime_s : REAL := 8  // ...for this long
@@ -123,10 +123,10 @@ TYPE ST_HmiSts
   pressureSp_mbar : REAL  // pressure setpoint in use
   throttlePos_pct : REAL  // throttle valve position, 100 = fully open
   pressureCtlOk : BOOL  // pressure controller is talking and not faulted
-  mfcFlow_sccm : ARRAY[1..4] OF REAL  // measured flow, MFC 1-4
-  mfcSp_sccm : ARRAY[1..4] OF REAL  // flow setpoint, MFC 1-4
-  mfcOn : ARRAY[1..4] OF BOOL  // gas valve open, MFC 1-4
-  mfcFault : ARRAY[1..4] OF BOOL  // flow out of tolerance, MFC 1-4
+  mfcFlow_sccm : ARRAY[0..4] OF REAL  // measured flow, MFC 1-4 ([0] unused)
+  mfcSp_sccm : ARRAY[0..4] OF REAL  // flow setpoint, MFC 1-4 ([0] unused)
+  mfcOn : ARRAY[0..4] OF BOOL  // gas valve open, MFC 1-4 ([0] unused)
+  mfcFault : ARRAY[0..4] OF BOOL  // flow out of tolerance, MFC 1-4 ([0] unused)
   powerSp_W : REAL  // microwave power setpoint
   forwardPower_W : REAL  // measured microwave power
   plasmaOn : BOOL  // microwave generator enabled
@@ -153,7 +153,8 @@ TYPE ST_HmiRecipe
   result : E_CmdResult  // outcome of the last command
   selected : INT  // recipe that Start will run
   edit : ST_Recipe  // the recipe on the edit screen
-  names : ARRAY[1..20] OF string  // names of recipes 1-20 for the pick list
+  names : ARRAY[0..20] OF string  // names of recipes 1-20 for the pick list ([0] unused)
+  problem : STRING(80)  // why the last command failed, in words ('' when it worked)
 TYPE ST_HmiDevice
   pbAuto : BOOL  // button: hand this device back to the sequence
   pbManual : BOOL  // button: take manual control (Manual/Maintenance mode only)
@@ -171,7 +172,7 @@ TYPE ST_HmiManual
   mfc2 : ST_HmiDevice  // gas 2
   mfc3 : ST_HmiDevice  // gas 3
   mfc4 : ST_HmiDevice  // gas 4
-  mfcSp_sccm : ARRAY[1..4] OF REAL  // manual flow setpoint, MFC 1-4
+  mfcSp_sccm : ARRAY[0..4] OF REAL  // manual flow setpoint, MFC 1-4 ([0] unused)
   powerSp_W : REAL  // manual microwave power setpoint
   pressureSp_mbar : REAL  // manual pressure setpoint
   throttleOpen : BOOL  // button: open the throttle valve fully
@@ -201,7 +202,7 @@ TYPE ST_HmiTest
   limitLow : REAL  // pass if measured is at or above this
   limitHigh : REAL  // ...and at or below this
 GVL GVL_Const
-  HMI_INTERFACE_VERSION : UINT := 1  // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion
+  HMI_INTERFACE_VERSION : UINT := 2  // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v2: arrays start at 0)
   MAX_RECIPES : INT := 20  // recipes stored in the PLC
   MAX_STEPS : INT := 10  // steps per recipe
   MAX_ALARMS : INT := 128  // alarm numbers 0-127
@@ -213,7 +214,3 @@ GVL GVL_HMI
   Manual : ST_HmiManual  // manual control screen
   Alarm : ST_HmiAlarm  // alarm bits for the HMI event log
   Test : ST_HmiTest  // system tests screen
-GVL GVL_Persist
-  settings : ST_Settings  // saved machine settings (survive power-off and download)
-  recipes : ARRAY[1..20] OF ST_Recipe  // saved recipes 1-20
-  selectedRecipe : INT := 1  // recipe Start will run

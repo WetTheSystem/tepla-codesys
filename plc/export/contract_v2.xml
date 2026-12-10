@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0200">
   <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 3" creationDateTime="2026-12-08T00:00:00" />
-  <contentHeader name="contract_v1">
+  <contentHeader name="contract_v2">
     <coordinateInfo>
       <fbd><scaling x="1" y="1" /></fbd>
       <ld><scaling x="1" y="1" /></ld>
@@ -432,14 +432,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="mfcSp_sccm">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas flow setpoint for MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas flow setpoint for MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="pressureSp_mbar">
@@ -558,14 +558,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="steps">
               <type>
                 <array>
-                  <dimension lower="1" upper="10" />
+                  <dimension lower="0" upper="10" />
                   <baseType>
                     <derived name="ST_RecipeStep" />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps run in order; disabled steps are skipped</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">steps 1-10 run in order ([0] unused); disabled steps are skipped</xhtml>
               </documentation>
             </variable>
         </struct>
@@ -754,7 +754,7 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="gasName">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <string length="15" />
                   </baseType>
@@ -762,6 +762,9 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <initialValue>
                 <arrayValue>
+                  <value>
+                    <simpleValue value="''" />
+                  </value>
                   <value>
                     <simpleValue value="'O2 500'" />
                   </value>
@@ -777,13 +780,13 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 </arrayValue>
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">label for MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">label for MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcFullScale_sccm">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
@@ -791,6 +794,9 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <initialValue>
                 <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
                   <value>
                     <simpleValue value="500" />
                   </value>
@@ -806,13 +812,13 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 </arrayValue>
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 range</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">MFC 1-4 range ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcAlarm_pct">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
@@ -820,6 +826,9 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <initialValue>
                 <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
                   <value>
                     <simpleValue value="5" />
                   </value>
@@ -835,13 +844,13 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 </arrayValue>
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow tolerance for MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow tolerance for MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcAlarmDelay_s">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
@@ -849,6 +858,9 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <initialValue>
                 <arrayValue>
+                  <value>
+                    <simpleValue value="0" />
+                  </value>
                   <value>
                     <simpleValue value="6" />
                   </value>
@@ -864,7 +876,7 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 </arrayValue>
               </initialValue>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance this long = alarm</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance this long = alarm ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="gasStabTime_s">
@@ -1443,53 +1455,53 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="mfcFlow_sccm">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">measured flow, MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">measured flow, MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcSp_sccm">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow setpoint, MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow setpoint, MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcOn">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <BOOL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas valve open, MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas valve open, MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="mfcFault">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <BOOL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance, MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">flow out of tolerance, MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="powerSp_W">
@@ -1706,14 +1718,22 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="names">
               <type>
                 <array>
-                  <dimension lower="1" upper="20" />
+                  <dimension lower="0" upper="20" />
                   <baseType>
                     <string length="31" />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">names of recipes 1-20 for the pick list</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">names of recipes 1-20 for the pick list ([0] unused)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="problem">
+              <type>
+                <string length="80" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">why the last command failed, in words ('' when it worked)</xhtml>
               </documentation>
             </variable>
         </struct>
@@ -1861,14 +1881,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <variable name="mfcSp_sccm">
               <type>
                 <array>
-                  <dimension lower="1" upper="4" />
+                  <dimension lower="0" upper="4" />
                   <baseType>
                     <REAL />
                   </baseType>
                 </array>
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual flow setpoint, MFC 1-4</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual flow setpoint, MFC 1-4 ([0] unused)</xhtml>
               </documentation>
             </variable>
             <variable name="powerSp_W">
@@ -2134,10 +2154,10 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <UINT />
           </type>
           <initialValue>
-            <simpleValue value="1" />
+            <simpleValue value="2" />
           </initialValue>
           <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion</xhtml>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v2: arrays start at 0)</xhtml>
           </documentation>
         </variable>
         <variable name="MAX_RECIPES">
@@ -2257,7 +2277,7 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
     </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
-        <Folder Name="contract_v1">
+        <Folder Name="contract_v2">
           <Folder Name="enums">
             <Object Name="E_UnitState" ObjectId="5c8749ab-81d0-5b2a-bcac-a81cd2310312" />
             <Object Name="E_UnitMode" ObjectId="06a1edf5-584f-51f9-8c73-18321a1802d7" />
