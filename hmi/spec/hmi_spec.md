@@ -1,0 +1,320 @@
+# Tepla 300 HMI specification (Weintek cMT3108XH, EasyBuilder Pro)
+
+Status: draft for Thomas's review, 2026-12-08 (sizes corrected to 1280 × 800 after checking the EBPro model list). Builds on section 6 of the
+[design doc](https://claude.ai/artifact/HqNpiFarqTmoPnWj8ooirx) and the tag contract
+[`docs/GVL_HMI_v1.md`](../../docs/GVL_HMI_v1.md).
+
+Who uses it: lab operators wearing gloves, on a resistive touch screen, and technicians with
+little PLC experience who troubleshoot from it. So every screen says in words what the machine
+is doing, every button is big, and nothing important is shown by colour alone.
+
+Generated companions (do not edit by hand):
+- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits. **Read first: 13 problems.**
+- [`state_texts.md`](state_texts.md) / [`state_texts.csv`](state_texts.csv): the text for every enum value.
+
+---
+
+## 1. Ground rules
+
+### Touch and size (gloved, resistive)
+
+The cMT3108XH is 10.1", 1280 × 800 px, about 5.9 px per mm (EBPro model list, checked 2026-12-08).
+
+| Item | Minimum | Why |
+|---|---|---|
+| Button | 130 × 90 px (about 22 × 15 mm) | a gloved fingertip covers about 15 mm |
+| Gap between buttons | 18 px (3 mm) | stops pressing the neighbour |
+| Numeric entry field | 170 × 70 px | opens the keypad |
+| Value text | 26 px | readable at arm's length |
+| Label text | 22 px | |
+| Status line (`statusText`) | 30 px bold | the most important text on the screen |
+
+- One tap does one thing. No swipes, no double taps, no long-press except door jog (hold to move).
+- Keypad popups use Weintek's large numeric keypad, with min/max limits set on the object so a
+  wrong number is refused on the panel before it reaches the PLC.
+- Resistive screens need firm presses: buttons show a pressed look and play the click sound.
+
+### Colour (only for meaning)
+
+Background and normal values are grey and dark text. Colour only appears when something needs
+attention, so it stands out.
+
+| Colour | Means | Used for |
+|---|---|---|
+| Grey | normal / off | background, idle devices, closed valves |
+| Green | running / flowing / open, as intended | gas on, valve open, plasma on, state Running |
+| Amber | waiting, held, manual, needs attention | Held, Manual mode, a device in manual |
+| Red | alarm or fault | alarm banner, faulted device, Abort button |
+| Blue | operator can enter a value | entry fields |
+
+Every coloured indicator also has a word on it ("OPEN", "FAULT", "MANUAL"), so colour-blind users
+and photos in a fault report still make sense.
+
+### Buttons that talk to the PLC
+
+| Kind | Weintek object | Tag behaviour | Example |
+|---|---|---|---|
+| Command | Bit switch, **Set ON** | HMI writes TRUE, PLC acts and clears it | `Cmd.start` |
+| Hold-to-run | Bit switch, **Momentary** | TRUE while pressed | `Manual.doorJogOpen` |
+| Choice | Multi-state switch | writes an INT | `Cmd.modeRequest` |
+| Value | Numeric object | writes REAL/DINT with limits | `Set.basePressure_mbar` |
+
+Never use Momentary for commands: a quick tap can come and go between PLC reads.
+The PLC decides whether a command is allowed. The HMI also hides or greys out buttons that
+would be refused (using `Sts.canStart`, `Sts.unitState`, `Manual.*.manualAllowed`) so operators
+are not left wondering why nothing happened. After a command the HMI shows `Sts.lastResult` or
+`Recipe.result` in words.
+
+Confirmation popups (Weintek "Confirmation" option, 10 s timeout): Stop, Skip Step, Vent,
+Door Open, Save Recipe, Apply Settings, Start Test. **Abort never asks** and is always enabled.
+
+### Naming inside the EBPro project
+
+- Windows: `10 Run`, `20 Recipes`, ... (number + plain name, see section 3).
+- Objects get a comment in the EBPro "Description" field saying what they do, e.g.
+  `Start button: writes GVL_HMI.Cmd.start, visible when Sts.canStart`.
+- Macros: one job each, named for the job (`Heartbeat_1s`), with a comment block at the top.
+
+---
+
+## 2. Screen frame (on every screen)
+
+Built in the Common Window so it is the same everywhere.
+
+```
++--------------------------------------------------------------------------------------+
+| [STATE BANNER: Running]  [MODE: Auto]   Recipe 3: O2 descum   Step 2 of 4   12:41:07  |  header, 0-90
+| statusText: "Etching: 1 min 20 s left in step 2"                                      |  90-140
+| [ALARM BAR: red, newest active alarm text + count, tap -> Alarms]  (hidden if none)   |  140-190
++--------------------------------------------------------------------------------------+
+|                                                                                      |
+|                               screen content (190-700)                               |
+|                                                                                      |
++--------------------------------------------------------------------------------------+
+|  RUN  | RECIPES | ALARMS | TRENDS | MANUAL | SETUP |  user: Operator [LOGIN] [ABORT] |  footer, 700-800
++--------------------------------------------------------------------------------------+
+```
+
+| Element | Tag(s) | Behaviour |
+|---|---|---|
+| State banner | `Sts.unitState` | multi-state indicator, text from `state_texts` (E_UnitState); colour: Running green, Held/Holding amber, Aborting/Aborted red, others grey |
+| Mode | `Sts.unitMode` | Auto grey, Manual/Maintenance amber |
+| Recipe / step | `Sts.recipeNumber`, `Sts.recipeName`, `Sts.stepNumber`, `Sts.stepCount` | "Step x of y" shown only while running |
+| Status line | `Sts.statusText` | always visible, 24 px bold |
+| Alarm bar | `Alarm.activeCount`, `Alarm.worstSeverity`, Event Log | shown when count > 0; flashes while any alarm is unacked; tap opens Alarms |
+| Comm warning | heartbeat (section 5) | replaces the status line with "HMI cannot reach the PLC" |
+| Version warning | `Sts.interfaceVersion` | if not 1: full-width red "HMI and PLC versions do not match (PLC v_, HMI v1). Call engineering." |
+| Abort | `Cmd.abort` | red, 130 × 90, on every screen, no confirmation, all users |
+| Nav buttons | change window | current screen highlighted; buttons above the user's level are greyed with a lock icon |
+
+---
+
+## 3. Screens and navigation
+
+| # | Window | Opens from | Min. user level | Replaces old screen |
+|---|---|---|---|---|
+| 10 | Run | footer | Operator | Main |
+| 20 | Recipes | footer | Operator (view, select), Engineer (edit, save) | Recipe |
+| 30 | Alarms | footer, alarm bar | Operator (ack), Engineer (reset) | Alarm strings |
+| 40 | Trends | footer | Operator | none |
+| 50 | Manual | footer | Engineer | Manual Control |
+| 60 | Setup menu | footer | Engineer | |
+| 61 | Settings | Setup | Engineer | Settings |
+| 62 | Pressure control | Setup | Admin | DSC Setup |
+| 63 | Door setup | Setup | Admin | Door Setup |
+| 64 | System tests | Setup | Engineer, Maintenance mode | System tests |
+| 65 | Analog scaling | Setup | Admin | Analog Settings (**no tags in v1**, see section 7) |
+| 66 | Users and about | Setup | Admin | Log out |
+| 100+ | Popups: recipe pick list, confirmations, keypad, login | | | |
+
+Navigation is flat: every main screen is one tap from the footer; Setup pages are two taps.
+Back always returns to Setup menu from a Setup page.
+
+### 10 Run
+
+Purpose: everything an operator needs for a normal run without leaving the screen.
+
+```
++-------------------------------+--------------------------------------------+
+|  CHAMBER PICTURE              |  PROCESS VALUES                            |
+|  (Thomas's animation objects) |  Pressure   0.85 mbar   (sp 0.80)          |
+|  door, vacuum valve, vent     |  Power      300 W        (sp 300)          |
+|  valve, plasma glow, gas      |  Temp       42.1 C                         |
+|  lines 1-4                    |  Endpoint   1.23   (start 1.40)            |
+|                               |  Gas  name    sp    actual   state         |
+|  Chamber: At base pressure    |   1  O2 500  200    198.7    ON            |
+|  Door: Closed                 |   2  N2 500    0      0.0    off           |
+|  Phase: Etching   1:20 left   |   3  ...                                   |
++-------------------------------+--------------------------------------------+
+| [SELECT RECIPE] [START] [STOP] [HOLD/UNHOLD] [RESET] [PUMP DOWN] [VENT] [DOOR] |
++-------------------------------------------------------------------------------+
+```
+
+| Object | Tag | Shown / enabled when |
+|---|---|---|
+| Chamber state text | `Sts.chamberState` | always |
+| Door picture + text | `Sts.doorClosed`, `Sts.doorOpen`, `Sts.doorMoving`, `Sts.doorFault`, `Sts.doorText` | always |
+| Vacuum / vent valve pictures | `Sts.vacuumValveOpen`, `Sts.ventValveOpen` | always |
+| Plasma glow | `Sts.plasmaOn` | always |
+| Phase + time left | `Sts.stepPhase`, `Sts.stepRemaining_s`, `Sts.stepElapsed_s`, `Sts.runElapsed_s` | while running; time shown as m:ss |
+| Pressure | `Sts.pressure_mbar`, `Sts.pressureSp_mbar`, `Sts.pressureCtlOk` | "CTRL FAULT" tag when not ok |
+| Power | `Sts.forwardPower_W`, `Sts.powerSp_W` | |
+| Temperature | `Sts.chamberTemp_C` | turns red above `Set.maxTemp_C` |
+| Endpoint | `Sts.endpointSignal`, `Sts.endpointStart` | |
+| Gas rows 1-4 | `Set.gasName`, `Sts.mfcSp_sccm`, `Sts.mfcFlow_sccm`, `Sts.mfcOn`, `Sts.mfcFault` | row greyed when off; "FAULT" red |
+| Select recipe | popup 101 (pick list `Recipe.names`) → writes `Recipe.number`, then `Recipe.command` = SELECT | Idle, Stopped, Complete |
+| Start | `Cmd.start` | visible when `Sts.canStart`; otherwise a grey "Why can't I start?" button opens popup 102 listing `Sts.startBlockers` reasons |
+| Stop | `Cmd.stop` (confirm) | Execute, Held |
+| Hold / Unhold | `Cmd.hold` / `Cmd.unhold` | Hold in Execute; Unhold in Held |
+| Reset | `Cmd.reset` | Stopped, Aborted, Complete |
+| Skip step | `Cmd.skipStep` (confirm) | Execute, Engineer and up |
+| Pump down | `Cmd.pumpdown` | Idle/Stopped and chamber at atmosphere |
+| Vent | `Cmd.vent` (confirm) | not Execute |
+| Door open / close | `Cmd.doorOpen` (confirm) / `Cmd.doorClose` | open: `Sts.atAtmosphere`; one button that changes with door state |
+| Safety | `Sts.safetyOk` | red "SAFETY CIRCUIT OPEN: check E-stop and door" when FALSE |
+
+### 20 Recipes
+
+Purpose: pick, view and edit the 20 stored recipes. Editing works on a copy in the PLC
+(`GVL_HMI.Recipe.edit`); nothing changes the stored recipe until Save succeeds.
+
+Layout: left column = recipe pick list (20 names, scroll by page buttons, not swipes);
+right = header (name, comment) and **one step at a time** with `< Step n of 10 >` buttons and a
+strip of 10 step boxes showing which are enabled. One step per page fits the 10" screen at
+gloved sizes; a 10-column table would not.
+
+| Object | Tag | Notes |
+|---|---|---|
+| Pick list | `Recipe.names` | tap a name → `Recipe.number` = n, `Recipe.command` = LOAD |
+| Name, comment | `Recipe.edit.name`, `Recipe.edit.comment` | ASCII keyboard popup |
+| Step enable | `...steps[n].enabled` | toggle "STEP ON / OFF" |
+| End mode | `...steps[n].endMode` | 4-way multi-state switch; only the fields for that mode are shown |
+| Gas 1-4 setpoints | `...steps[n].mfcSp_sccm[i]` | label from `Set.gasName`; limit 0 to `Set.mfcFullScale_sccm` |
+| Pressure, alarm delay | `...pressureSp_mbar`, `...pressureAlarmDelay_s` | |
+| Power on, power | `...powerEnabled`, `...powerSp_W` | |
+| Process time | `...processTime_s` | label changes: "Step time" (time mode) or "Max wait" (endpoint modes) |
+| Endpoint delay / level / slope / % | `...endpointDelay_s`, `...endpointLevel`, `...endpointSlope_pctPer10s`, `...endpointChange_pct` | only the one for the chosen mode |
+| Overetch | `...overetch_s` | endpoint modes only |
+| Buttons | `Recipe.command` = LOAD / VALIDATE / SAVE / CLEAR / SELECT | Save asks to confirm; all editing locked while running (`ERR_LOCKED`) |
+| Result | `Recipe.result` | text from E_CmdResult, green OK / red error |
+
+The `steps[n]` addressing depends on the driver problem in section 7.
+
+### 30 Alarms
+
+- Weintek **Alarm Display** for active alarms and **Event Display** for history (newest first).
+- Ack all → `Cmd.alarmAck`. Reset → `Cmd.alarmReset` (Engineer).
+- Each alarm row: time, number, plain-English text, and what to check ("Check the vent valve
+  air supply"). The text lives in the EBPro Event Log, one entry per alarm bit:
+  alarm *n* = bit (n MOD 16) of `Alarm.active[n / 16]`.
+- History saved to the SD card, kept 90 days.
+- Severity column from the alarm list (Warning / Blocks start / Hold / Abort).
+
+Needs the alarm list (numbers, text, severity) from the Logic workstream. See section 7.
+
+### 40 Trends
+
+- One Trend Display, 10 min window, with page buttons for 1 min / 10 min / 1 h.
+- Pens: pressure (mbar, log scale option), power (W), gas 1-4 (sccm), temperature (C), endpoint.
+- Data Sampling every 1 s, saved to SD card as daily files, kept 90 days; Export to USB button.
+- Each pen can be switched on/off with a big toggle (no tapping tiny legend items).
+
+### 50 Manual
+
+Only in Manual or Maintenance mode. A mode switch (`Cmd.modeRequest`: Auto / Manual /
+Maintenance) is at the top; Maintenance needs Admin.
+
+One row per device (`Manual.vacuumValve`, `ventValve`, `microwave`, `pressureControl`, `mfc1`..`mfc4`):
+
+| Column | Tag | |
+|---|---|---|
+| Device name | | plain name, gas rows use `Set.gasName` |
+| AUTO / MANUAL | `pbAuto` / `pbManual`, shows `inManual` | amber "MANUAL" when in manual |
+| ON / OFF | `pbOn` / `pbOff`, shows `isOn` | enabled only when `inManual` |
+| Setpoint | `Manual.mfcSp_sccm[i]`, `Manual.powerSp_W`, `Manual.pressureSp_mbar` | |
+| Allowed | `manualAllowed` | greyed row with "locked by sequence" when FALSE |
+
+Extra controls: throttle Open / Close / Halt / Home, door Jog Open / Jog Close (hold),
+door Stop, door Reset Fault, "Ignore tolerances" switch (`Manual.ignoreTolerances`, amber banner while on).
+Live values (pressure, flows, power) repeated on the right so the operator sees the effect.
+
+### 61 Settings
+
+All `GVL_HMI.Set` members except door and pressure-controller ones, grouped as in the struct:
+Vacuum, Gas and pressure, Microwave power, Temperature. Each field has its unit and a one-line
+hint (the tag comment). Edits only take effect after **Apply** (`Cmd.applySettings`, confirm);
+`Sts.lastResult` shows whether the PLC accepted them.
+
+### 62 Pressure control
+
+`Set.pressureCtlType` (MKS T2BA RS-232 / Analog), `Set.pressureFullScale_mbar`,
+throttle Open / Close / Halt / Home buttons, live `Sts.throttlePos_pct`, `Sts.pressureCtlOk`, Apply.
+
+### 63 Door setup
+
+Jog and initial-close speeds/accels/decels and `Set.doorInitialClosePulses`, `Set.doorAlarmDelay_s`;
+live `Sts.doorPosition`, `Sts.doorCommOk`, `Sts.doorText`; jog buttons; Apply.
+
+### 64 System tests
+
+Maintenance mode only. Pick test (`Test.test`), MFC (`Test.mfc`, shown with its gas name),
+flow (`Test.setpoint`), Start / Abort. Result panel: running/done, PASS/FAIL big, measured
+value with limits (`Test.measured`, `Test.limitLow`, `Test.limitHigh`).
+
+### 66 Users and about
+
+Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm status.
+
+---
+
+## 4. Security (Weintek security levels)
+
+| Level | Who | Can |
+|---|---|---|
+| Operator (no login) | lab users | run, select recipe, view everything, ack alarms, Abort |
+| Engineer | process engineers | + edit/save recipes, Manual mode, Settings, reset alarms, skip step, system tests |
+| Admin | Thomas / maintenance | + Maintenance mode, door and pressure setup, analog scaling, users |
+
+Auto logout back to Operator after 300 s without a touch (same as the old 300 s timer).
+Abort and alarm acknowledge are never locked.
+
+---
+
+## 5. HMI housekeeping logic
+
+- **Heartbeat**: macro `Heartbeat_1s` (periodic, 1 s) adds 1 to `Cmd.heartbeat`.
+  If `Sts.heartbeatEcho` stops changing for 5 s the header shows "HMI cannot reach the PLC".
+  The PLC uses the same counter to set `Sts.hmiCommOk`.
+- **Version check**: show the version warning when `Sts.interfaceVersion` ≠ 1.
+- **Start blockers popup**: one line per bit of `Sts.startBlockers` (bit text list needed from Logic).
+- No other macros. Visibility/enable conditions use object settings, not scripts, so a technician
+  can see why a button is grey from its properties.
+
+---
+
+## 6. Driver and tag import
+
+1. In CODESYS: Symbol Configuration with only `GVL_HMI` ticked (read/write), "Always update
+   variables" = Enabled 2. Build → Generate Code. CODESYS writes
+   `<project>.Device.Application.xml` in the project folder.
+2. EBPro → System Parameters → Device → New → **CODESYS V3 (Ethernet)**, PLC IP, port 1740,
+   protocol V3 UDP/IP. Import Tags → pick that xml.
+3. Check the imported list against `docs/GVL_HMI_v1.md`; every tag in the table should appear.
+4. Re-import after any GVL_HMI version bump.
+
+Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.com/public/PLC_Connect_Guide/CODESYS_V3_Ethernet.pdf).
+
+---
+
+## 7. Open items
+
+| # | Item | Needs | Status |
+|---|---|---|---|
+| 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. GVL_HMI v1 has 13 such members (`driver_check.md`), including every gas array and `Recipe.edit.steps[1..10]`. | Test import 2026-12-08 (EBPro 6.10.02, driver V6.41): the symbol file imports with no errors and arrays of structs are browsable, but every 1-based array shows as 0-based and one longer (`[1..4]` → `REAL[5]`, `steps[1..10]` → `steps[11]`). Whether `[1]` on the HMI reads PLC element 1 needs a live read test against the soft PLC (test project in `ClassOne\HMI_driver_test`, test pattern program ready). | waiting for live test |
+| 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` (Logic PR 3), generated from Alarms_PRG; ranges 0-19 machine, 20-39 vacuum, 40-59 gas/pressure, 60-79 microwave, 80-99 door, 100-119 recipe/tests | coming in PR 3; Event Log will be generated from it |
+| 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/start_blockers.md` with the unit state machine (Logic PR 2) | coming |
+| 4 | Analog scaling screen has no tags in GVL_HMI v1. Either add them in v2 or keep scaling in CODESYS only. | Thomas | open |
+| 5 | Recipes have 10 steps in the contract; the old HMI had 5. Fine for the one-step-per-page editor; confirm 10 is wanted. | Thomas | open |
+| 6 | Event Log on a bit of a WORD tag: confirm EBPro allows it with this driver (otherwise the PLC adds BOOLs). | test import | open |
+| 7 | Layout and graphics follow Thomas's EBPro demo (animation scripts) once it's in ClassOne. | Thomas | waiting |
+| 8 | Old HMI photos (`ClassOne\teplapictures`) to check nothing is missing. | laptop access | open |
