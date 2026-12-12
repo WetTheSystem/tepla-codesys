@@ -9,7 +9,9 @@ little PLC experience who troubleshoot from it. So every screen says in words wh
 is doing, every button is big, and nothing important is shown by colour alone.
 
 Generated companions (do not edit by hand):
-- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits. **Read first: 13 problems.**
+- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits (v2: no problems).
+
+Working HTML prototype of these screens: [`hmi/prototype`](../prototype/README.md).
 - [`state_texts.md`](state_texts.md) / [`state_texts.csv`](state_texts.csv): the text for every enum value.
 
 ---
@@ -236,6 +238,10 @@ One row per device (`Manual.vacuumValve`, `ventValve`, `microwave`, `pressureCon
 | ON / OFF | `pbOn` / `pbOff`, shows `isOn` | enabled only when `inManual` |
 | Setpoint | `Manual.mfcSp_sccm[i]`, `Manual.powerSp_W`, `Manual.pressureSp_mbar` | |
 | Allowed | `manualAllowed` | greyed row with "locked by sequence" when FALSE |
+
+The four buttons are **Set ON**; the PLC clears them after acting. The lamps (`inManual`,
+`isOn`, `manualAllowed`) are written by the PLC only. Microwave and pressure control have no
+AUTO / MANUAL buttons: the PLC ignores them there and `inManual` just follows `manualAllowed`.
 
 Extra controls: throttle Open / Close / Halt / Home, door Jog Open / Jog Close (hold),
 door Stop, door Reset Fault, "Ignore tolerances" switch (`Manual.ignoreTolerances`, amber banner while on).

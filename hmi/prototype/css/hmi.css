@@ -1,0 +1,160 @@
+/* Tepla HMI prototype. Look taken from Thomas's EBPro demo (stspecvd_weintek):
+   light grey background, raised grey buttons with a pressed look, grey instrument boxes with a
+   hard dark shadow, measured values in navy, setpoints in black, colour only for meaning. */
+
+:root {
+  --bg: #f0f0f0;          /* screen background */
+  --bar: #e2e2e2;         /* header and footer */
+  --bar-line: #555;       /* line under the header */
+  --panel: #c0c0c0;       /* instrument boxes and panels */
+  --panel-line: #555;
+  --shadow: 5px 5px 0 #2f2f2f;  /* hard shadow, as in the demo */
+  --btn: #d4d4d4;
+  --btn-hi: #fafafa;      /* bevel highlight */
+  --btn-lo: #6a6a6a;      /* bevel shade */
+  --active: #ffffff;      /* current screen button */
+  --text: #111;
+  --actual: #00008b;      /* measured value (navy, as the demo) */
+  --setpoint: #111;
+  --entry: #1a56c4;       /* value the operator can type (blue) */
+  --pipe: #7c7c7c;
+  --valve: #666;
+  --green: #2e9b46;
+  --amber: #e7a20f;
+  --red: #d52b1e;
+  --glow: #c86bff;
+  --font: "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #6d6f72; font-family: var(--font); color: var(--text); }
+body { overflow: hidden; }
+
+/* The panel: always 1280 x 800, scaled to fit the browser window */
+#panel { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; flex: none; background: var(--bg); transform-origin: top left;
+         overflow: hidden; user-select: none; box-shadow: 0 0 0 10px #222, 0 0 0 12px #000; }
+
+/* ---------- header (0-96) ---------- */
+#header { position: absolute; left: 0; top: 0; width: 1280px; height: 96px; background: var(--bar);
+          border-bottom: 3px solid var(--bar-line); display: flex; align-items: center; gap: 12px; padding: 0 10px; }
+#stateBanner { width: 200px; height: 78px; border: 2px solid var(--panel-line); display: flex; flex-direction: column;
+               align-items: center; justify-content: center; font-weight: 700; font-size: 28px; background: var(--panel); box-shadow: 3px 3px 0 #2f2f2f; }
+#stateBanner small, #modeBox small { font-size: 14px; font-weight: 400; }
+#modeBox { width: 130px; height: 78px; border: 2px solid var(--panel-line); display: flex; flex-direction: column;
+           align-items: center; justify-content: center; font-size: 24px; font-weight: 700; background: var(--panel); box-shadow: 3px 3px 0 #2f2f2f; }
+.c-green { background: var(--green) !important; color: #fff; }
+.c-amber { background: var(--amber) !important; color: #111; }
+.c-red { background: var(--red) !important; color: #fff; }
+#statusField { flex: 1; height: 78px; background: #fbfbfb; border-radius: 6px; border: 1px solid #c8c8c8; padding: 6px 14px;
+               display: flex; flex-direction: column; justify-content: center; }
+#statusText { font-size: 26px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#statusLine2 { font-size: 18px; color: #333; white-space: nowrap; margin-top: 2px; }
+#clock { width: 92px; text-align: center; font-size: 20px; }
+
+/* ---------- alarm bar (96-140) ---------- */
+#alarmBar { position: absolute; left: 0; top: 99px; width: 1280px; height: 42px; display: flex; align-items: center; padding: 0 14px;
+            font-size: 21px; gap: 14px; background: var(--bg); color: #777; border-bottom: 1px solid #ccc; }
+#alarmBar.on { background: var(--red); color: #fff; font-weight: 700; }
+#alarmBar.warn { background: var(--amber); color: #111; font-weight: 700; }
+#alarmBar.flash { animation: flash 1s steps(1) infinite; }
+@keyframes flash { 50% { filter: brightness(1.35); } }
+
+/* ---------- content (141-692) ---------- */
+.screen { position: absolute; left: 0; top: 141px; width: 1280px; height: 551px; display: none; padding: 12px; }
+.screen.shown { display: block; }
+
+/* ---------- footer (692-800): navigation ---------- */
+#footer { position: absolute; left: 0; top: 692px; width: 1280px; height: 108px; background: var(--bar);
+          border-top: 3px solid var(--bar-line); display: flex; align-items: center; gap: 14px; padding: 0 12px; }
+#footer .spacer { flex: 1; }
+
+/* ---------- buttons (raised, gloved size) ---------- */
+.btn { min-width: 130px; height: 90px; background: var(--btn); border: 2px solid; border-color: var(--btn-hi) var(--btn-lo) var(--btn-lo) var(--btn-hi);
+       outline: 1px solid #8a8a8a; font-family: var(--font); font-size: 20px; color: var(--text); display: inline-flex; flex-direction: column;
+       align-items: center; justify-content: center; gap: 4px; padding: 4px 10px; cursor: pointer; position: relative; }
+.btn:active, .btn.pressed { border-color: var(--btn-lo) var(--btn-hi) var(--btn-hi) var(--btn-lo); background: #c6c6c6; }
+.btn svg { width: 34px; height: 34px; }
+.btn.nav { width: 140px; }
+.btn.nav.current { background: var(--active); outline: 2px solid #333; }
+.btn.small { min-width: 110px; height: 70px; font-size: 18px; }
+.btn.wide { min-width: 200px; }
+.btn[disabled], .btn.locked { color: #9a9a9a; background: #dcdcdc; cursor: default; }
+.btn[disabled] svg, .btn.locked svg { opacity: .35; }
+.btn .lock { position: absolute; top: 4px; right: 6px; font-size: 16px; }
+.btn.abort { background: var(--red); color: #fff; font-weight: 800; font-size: 26px; min-width: 150px; height: 80px;
+             border-color: #ff8b80 #7d140c #7d140c #ff8b80; }
+.btn.abort:active { background: #a81e14; }
+.btn.go { color: var(--green); }
+.btn.on-state { background: var(--green); color: #fff; }
+.btn.manual-state { background: var(--amber); }
+/* Button label at bottom left, icon in the middle: as the demo's Start / Abort / Skip buttons */
+.btn.cmd { width: 142px; min-width: 142px; height: 90px; align-items: stretch; justify-content: space-between; padding: 6px 8px; }
+.btn.cmd svg { align-self: center; width: 40px; height: 40px; }
+.btn.cmd span { text-align: left; font-size: 18px; }
+
+/* ---------- panels and instrument boxes (demo style) ---------- */
+.panel { background: var(--panel); border: 2px solid var(--panel-line); box-shadow: var(--shadow); padding: 10px 14px; position: absolute; }
+.panel h2 { margin: 0 0 8px 0; font-size: 26px; font-weight: 400; }
+.panel h3 { margin: 0 0 4px 0; font-size: 20px; font-weight: 600; }
+.lamp { display: inline-block; width: 18px; height: 18px; border: 1px solid #777; background: #e4e4e4; vertical-align: -3px; margin-right: 8px; }
+.lamp.ok { background: var(--green); border-color: #155; }
+.lamp.bad { background: var(--red); border-color: #600; }
+.lamp.warn { background: var(--amber); }
+.row { display: flex; align-items: center; gap: 12px; }
+.val { color: var(--actual); font-variant-numeric: tabular-nums; }
+.sp { color: var(--setpoint); font-variant-numeric: tabular-nums; }
+.unit { color: #333; }
+.big { font-size: 26px; }
+.muted { color: #666; }
+.word { display: inline-block; padding: 1px 8px; font-size: 16px; font-weight: 700; border-radius: 3px; border: 1px solid #777; background: #ddd; }
+.word.green { background: var(--green); color: #fff; border-color: #155; }
+.word.red { background: var(--red); color: #fff; border-color: #600; }
+.word.amber { background: var(--amber); }
+
+/* Entry fields: blue text on white with a blue frame, open the keypad */
+.entry { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 170px; height: 56px; padding: 0 12px; background: #fff;
+         border: 2px solid var(--entry); color: var(--entry); font-size: 24px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.entry.text { justify-content: flex-start; min-width: 330px; }
+.entry.locked { border-color: #aaa; color: #555; background: #eee; cursor: default; }
+
+/* ---------- tables ---------- */
+table.grid { border-collapse: collapse; width: 100%; font-size: 19px; background: #fff; }
+table.grid th { background: #7a9cc0; color: #fff; font-weight: 600; text-align: left; padding: 6px 8px; border: 1px solid #555; }
+table.grid td { padding: 6px 8px; border: 1px solid #999; height: 44px; }
+table.grid tr.sel td { background: #46c3f0; }
+
+/* ---------- popups ---------- */
+#dim { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 50; }
+.popup { position: absolute; z-index: 60; background: var(--panel); border: 2px solid var(--panel-line); box-shadow: 8px 8px 0 #222; padding: 16px; display: none; }
+.popup h2 { margin: 0 0 10px 0; font-size: 26px; font-weight: 400; }
+.keypad { display: grid; grid-template-columns: repeat(4, 110px); gap: 12px; }
+.keypad .btn { min-width: 110px; height: 80px; font-size: 30px; }
+#kpDisplay { background: #fff; border: 2px solid var(--entry); height: 64px; font-size: 34px; color: var(--entry); display: flex; align-items: center;
+             justify-content: flex-end; padding: 0 14px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+#kpLimits { font-size: 18px; margin-bottom: 10px; }
+#kpError { color: var(--red); font-weight: 700; min-height: 24px; font-size: 18px; }
+
+/* ---------- tag view: shows the GVL_HMI tag behind each object ---------- */
+.tagLabel { position: absolute; z-index: 40; background: #fff59d; color: #000; border: 1px solid #b59f00; font: 11px/1.2 Consolas, monospace;
+            padding: 0 3px; pointer-events: none; white-space: nowrap; opacity: .95; }
+
+/* ---------- simulator panel (outside the HMI) ---------- */
+#simPanel { position: fixed; right: 8px; bottom: 8px; width: 260px; background: #1f2124; color: #ddd; font: 13px/1.4 var(--font);
+            border: 1px solid #444; border-radius: 6px; padding: 8px 10px; z-index: 100; }
+#simPanel h4 { margin: 4px 0; font-size: 13px; color: #fff; }
+#simPanel label { display: block; cursor: pointer; }
+#simPanel button { font: 12px var(--font); margin: 2px 2px 2px 0; }
+#simPanel.closed .body { display: none; }
+#simPanel .note { color: #aaa; font-size: 11px; }
+
+/* Recipe step editor: one step per page, three columns */
+#stepEditor { background: #d6d6d6; border: 1px solid #888; padding: 8px 10px; height: 300px; }
+#stepEditor .entry { min-width: 140px; width: 140px; height: 50px; font-size: 22px; }
+#stepEditor .cols { display: grid; grid-template-columns: 300px 300px 300px; gap: 0 12px; font-size: 17px; }
+#stepEditor .cols > div { display: flex; flex-direction: column; gap: 6px; }
+#stepEditor .cols .row { gap: 6px; height: 50px; }
+#stepEditor .cols .row > span:first-child { width: 96px; line-height: 1.1; }
+
+/* Manual table: compact rows so all eight devices fit */
+#manualTable td.mansp .entry { min-width: 130px; width: 130px; height: 44px; font-size: 21px; }
+#manualTable td { height: auto; }
