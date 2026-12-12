@@ -4293,6 +4293,243 @@ GVL_HMI.Sts.doorPosition := drive.position;</xhtml>
           </data>
         </addData>
       </pou>
+      <pou name="ManualDevice_FB" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="allowed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">manual control is permitted right now</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <inOutVars>
+            <variable name="doc">
+              <type>
+                <derived name="doC" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the output being controlled</xhtml>
+              </documentation>
+            </variable>
+            <variable name="hmi">
+              <type>
+                <derived name="ST_HmiDevice" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">its buttons and lamps on the Manual screen</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// Manual permission: doC_fxn puts the device back in auto when this goes FALSE
+doc.manual_perm := allowed;
+
+// Buttons: pass them to doC_fxn, which acts on them and clears them
+IF hmi.pbManual AND allowed THEN doc.pb_manual := TRUE; END_IF
+IF hmi.pbAuto THEN doc.pb_auto := TRUE; END_IF
+IF hmi.pbOn AND allowed THEN doc.pb_menable := TRUE; END_IF
+IF hmi.pbOff THEN doc.pb_mdisable := TRUE; END_IF
+hmi.pbManual := FALSE;
+hmi.pbAuto := FALSE;
+hmi.pbOn := FALSE;
+hmi.pbOff := FALSE;
+
+// In manual, the On/Off button is the request (bit 0); the interlocks (bits 1 and up) still decide
+IF doc.mode = 2 THEN
+    doc.permissives.0 := doc.manual_enable;
+END_IF
+
+// Lamps
+hmi.inManual := doc.mode = 2;
+hmi.isOn := doc.ACTIVE;
+hmi.manualAllowed := allowed;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>845acc8b-b90a-5c58-acd0-a31622a93042</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ManualControl_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="allowed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Manual or Maintenance mode and no recipe running</xhtml>
+              </documentation>
+            </variable>
+            <variable name="wasAllowed">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">allowed on the previous scan</xhtml>
+              </documentation>
+            </variable>
+            <variable name="vacuumValve">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">roughing valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="ventValve">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc1">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 1 valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc2">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 2 valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc3">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 3 valve</xhtml>
+              </documentation>
+            </variable>
+            <variable name="mfc4">
+              <type>
+                <derived name="ManualDevice_FB" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">gas 4 valve</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+          <localVars constant="true">
+            <variable name="MAX_POWER_W">
+              <type>
+                <REAL />
+              </type>
+              <initialValue>
+                <simpleValue value="1000" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">microwave generator maximum</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">allowed := GVL_Unit.mode &lt;&gt; E_UnitMode.AUTO AND GVL_Unit.mode &lt;&gt; E_UnitMode.NONE
+       AND (GVL_Unit.state = E_UnitState.STOPPED OR GVL_Unit.state = E_UnitState.IDLE
+         OR GVL_Unit.state = E_UnitState.ABORTED OR GVL_Unit.state = E_UnitState.COMPLETE);
+
+// ---------- valves and gas: Thomas's doC manual mode ----------
+vacuumValve(allowed := allowed, doc := GVL.model.vac_valve, hmi := GVL_HMI.Manual.vacuumValve);
+ventValve(allowed := allowed, doc := GVL.model.vent_valve, hmi := GVL_HMI.Manual.ventValve);
+mfc1(allowed := allowed, doc := GVL.model.mfc01.enabled, hmi := GVL_HMI.Manual.mfc1);
+mfc2(allowed := allowed, doc := GVL.model.mfc02.enabled, hmi := GVL_HMI.Manual.mfc2);
+mfc3(allowed := allowed, doc := GVL.model.mfc03.enabled, hmi := GVL_HMI.Manual.mfc3);
+mfc4(allowed := allowed, doc := GVL.model.mfc04.enabled, hmi := GVL_HMI.Manual.mfc4);
+
+// Gas flow in manual: the manual setpoint while on (limited to the MFC's range), 0 while off
+IF GVL.model.mfc01.enabled.mode = 2 AND GVL.model.mfc01.enabled.manual_enable THEN
+    GVL.model.mfc01.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[1], GVL_Persist.settings.mfcFullScale_sccm[1]);
+ELSIF GVL.model.mfc01.enabled.mode = 2 THEN
+    GVL.model.mfc01.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
+END_IF
+IF GVL.model.mfc02.enabled.mode = 2 AND GVL.model.mfc02.enabled.manual_enable THEN
+    GVL.model.mfc02.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[2], GVL_Persist.settings.mfcFullScale_sccm[2]);
+ELSIF GVL.model.mfc02.enabled.mode = 2 THEN
+    GVL.model.mfc02.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
+END_IF
+IF GVL.model.mfc03.enabled.mode = 2 AND GVL.model.mfc03.enabled.manual_enable THEN
+    GVL.model.mfc03.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[3], GVL_Persist.settings.mfcFullScale_sccm[3]);
+ELSIF GVL.model.mfc03.enabled.mode = 2 THEN
+    GVL.model.mfc03.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
+END_IF
+IF GVL.model.mfc04.enabled.mode = 2 AND GVL.model.mfc04.enabled.manual_enable THEN
+    GVL.model.mfc04.setpoint.VALUE := LIMIT(0, GVL_HMI.Manual.mfcSp_sccm[4], GVL_Persist.settings.mfcFullScale_sccm[4]);
+ELSIF GVL.model.mfc04.enabled.mode = 2 THEN
+    GVL.model.mfc04.setpoint.VALUE := 0;   // in manual but switched off: no setpoint left behind
+END_IF
+
+// ---------- microwave: On/Off through Microwave_PRG (keeps its stability checks) ----------
+IF allowed AND GVL_HMI.Manual.microwave.pbOn THEN
+    GVL_Microwave.command := E_MicrowaveCommand.ON;
+END_IF
+IF GVL_HMI.Manual.microwave.pbOff THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+END_IF
+IF allowed THEN
+    GVL_Microwave.power_W := LIMIT(0, GVL_HMI.Manual.powerSp_W, MAX_POWER_W);  // follows the screen while on
+END_IF
+GVL_HMI.Manual.microwave.inManual := allowed;
+GVL_HMI.Manual.microwave.isOn := GVL.model.ps_enable.ACTIVE;
+GVL_HMI.Manual.microwave.manualAllowed := allowed;
+
+// ---------- pressure control: On = control at the manual setpoint, Off = throttle fully open ----------
+IF allowed THEN
+    GVL_Pressure.setpoint_mbar := GVL_HMI.Manual.pressureSp_mbar;  // Pressure_PRG sends it when it changes
+END_IF
+IF allowed AND GVL_HMI.Manual.pressureControl.pbOn THEN
+    GVL_Pressure.command := E_PressureCommand.CONTROL;
+END_IF
+IF GVL_HMI.Manual.pressureControl.pbOff THEN
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+END_IF
+GVL_HMI.Manual.pressureControl.inManual := allowed;
+GVL_HMI.Manual.pressureControl.isOn := GVL_Pressure.controlling;
+GVL_HMI.Manual.pressureControl.manualAllowed := allowed;
+
+// Clear the module buttons (the doC devices clear their own in ManualDevice_FB)
+GVL_HMI.Manual.microwave.pbOn := FALSE;
+GVL_HMI.Manual.microwave.pbOff := FALSE;
+GVL_HMI.Manual.microwave.pbManual := FALSE;
+GVL_HMI.Manual.microwave.pbAuto := FALSE;
+GVL_HMI.Manual.pressureControl.pbOn := FALSE;
+GVL_HMI.Manual.pressureControl.pbOff := FALSE;
+GVL_HMI.Manual.pressureControl.pbManual := FALSE;
+GVL_HMI.Manual.pressureControl.pbAuto := FALSE;
+
+// Leaving manual (mode change or an abort): microwave off, throttle open, gas setpoints 0
+IF wasAllowed AND NOT allowed THEN
+    GVL_Microwave.command := E_MicrowaveCommand.OFF;
+    GVL_Pressure.command := E_PressureCommand.OPEN;
+    GVL.model.mfc01.setpoint.VALUE := 0;   // no manual gas setpoint left behind
+    GVL.model.mfc02.setpoint.VALUE := 0;
+    GVL.model.mfc03.setpoint.VALUE := 0;
+    GVL.model.mfc04.setpoint.VALUE := 0;
+END_IF
+wasAllowed := allowed;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a3bc6d2d-d7b2-5bf9-98b3-d02cbfd16915</ObjectId>
+          </data>
+        </addData>
+      </pou>
       <pou name="RecipeIsValid" pouType="function">
         <interface>
           <returnType>
@@ -6910,6 +7147,10 @@ GVL.local_di01_byte1.5 := GVL_Sim.safetyRelayOk XOR GVL.model.safety_relay_ok.po
             <Object Name="E_DriveStep" ObjectId="a3add645-eecf-5a24-b0c0-e9564a1f8e82" />
             <Object Name="E_DoorStep" ObjectId="0c15170b-b8ef-53d5-b724-98e5216ac5a3" />
             <Object Name="GVL_Door" ObjectId="a0bbf1c0-d3af-5ec1-81a2-512cc96f679e" />
+          </Folder>
+          <Folder Name="manual">
+            <Object Name="ManualDevice_FB" ObjectId="845acc8b-b90a-5c58-acd0-a31622a93042" />
+            <Object Name="ManualControl_PRG" ObjectId="a3bc6d2d-d7b2-5bf9-98b3-d02cbfd16915" />
           </Folder>
           <Folder Name="recipe_manager">
             <Object Name="RecipeIsValid" ObjectId="72b16b83-03b5-52d6-9b20-c0c15ff928e3" />
