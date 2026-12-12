@@ -28,9 +28,8 @@ function fit() {
   const k = Math.min(window.innerWidth / 1304, (window.innerHeight - 40) / 824);   // leave a strip for the simulator panel
   const p = $('panel');
   p.style.transform = `scale(${k})`;
-  p.style.marginLeft = `${(window.innerWidth - 1280 * k) / 2}px`;
-  p.style.marginTop = '12px';
-  document.body.style.justifyContent = 'flex-start';
+  p.style.left = `${Math.max(0, (window.innerWidth - 1280 * k) / 2)}px`;
+  p.style.top = '12px';
 }
 window.addEventListener('resize', fit);
 

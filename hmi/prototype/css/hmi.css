@@ -28,10 +28,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #6d6f72; font-family: var(--font); color: var(--text); }
-body { display: flex; align-items: flex-start; justify-content: center; overflow: hidden; }
+body { overflow: hidden; }
 
 /* The panel: always 1280 x 800, scaled to fit the browser window */
-#panel { position: relative; width: 1280px; height: 800px; background: var(--bg); transform-origin: top left;
+#panel { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; flex: none; background: var(--bg); transform-origin: top left;
          overflow: hidden; user-select: none; box-shadow: 0 0 0 10px #222, 0 0 0 12px #000; }
 
 /* ---------- header (0-96) ---------- */
