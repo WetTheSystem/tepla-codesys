@@ -2,7 +2,7 @@
 
 Status: draft for Thomas's review, 2026-12-08 (sizes corrected to 1280 × 800 after checking the EBPro model list). Builds on section 6 of the
 [design doc](https://claude.ai/artifact/HqNpiFarqTmoPnWj8ooirx) and the tag contract
-[`docs/GVL_HMI_v1.md`](../../docs/GVL_HMI_v1.md).
+[`docs/GVL_HMI_v2.md`](../../docs/GVL_HMI_v2.md).
 
 Who uses it: lab operators wearing gloves, on a resistive touch screen, and technicians with
 little PLC experience who troubleshoot from it. So every screen says in words what the machine
@@ -103,7 +103,7 @@ Built in the Common Window so it is the same everywhere.
 | Status line | `Sts.statusText` | always visible, 24 px bold |
 | Alarm bar | `Alarm.activeCount`, `Alarm.worstSeverity`, Event Log | shown when count > 0; flashes while any alarm is unacked; tap opens Alarms |
 | Comm warning | heartbeat (section 5) | replaces the status line with "HMI cannot reach the PLC" |
-| Version warning | `Sts.interfaceVersion` | if not 1: full-width red "HMI and PLC versions do not match (PLC v_, HMI v1). Call engineering." |
+| Version warning | `Sts.interfaceVersion` | if not 2: full-width red "HMI and PLC versions do not match (PLC v_, HMI v2). Call engineering." |
 | Abort | `Cmd.abort` | red, 130 × 90, on every screen, no confirmation, all users |
 | Nav buttons | change window | current screen highlighted; buttons above the user's level are greyed with a lock icon |
 
@@ -123,7 +123,7 @@ Built in the Common Window so it is the same everywhere.
 | 62 | Pressure control | Setup | Admin | DSC Setup |
 | 63 | Door setup | Setup | Admin | Door Setup |
 | 64 | System tests | Setup | Engineer, Maintenance mode | System tests |
-| 65 | Analog scaling | Setup | Admin | Analog Settings (**no tags in v1**, see section 7) |
+| 65 | Analog scaling | Setup | Admin | Analog Settings (**no tags in v2**, see section 7) |
 | 66 | Users and about | Setup | Admin | Log out |
 | 100+ | Popups: recipe pick list, confirmations, keypad, login | | | |
 
@@ -197,8 +197,11 @@ gloved sizes; a 10-column table would not.
 | Overetch | `...overetch_s` | endpoint modes only |
 | Buttons | `Recipe.command` = LOAD / VALIDATE / SAVE / CLEAR / SELECT | Save asks to confirm; all editing locked while running (`ERR_LOCKED`) |
 | Result | `Recipe.result` | text from E_CmdResult, green OK / red error |
+| Problem | `Recipe.problem` | red text under the result: why the last command failed, in words (empty when it worked) |
 
-The `steps[n]` addressing depends on the driver problem in section 7.
+Arrays: every HMI array is `[0..n]` with element 0 unused, so step n is `steps[n]` (1-10) and gas i is
+`mfcSp_sccm[i]` (1-4). Never place an object on element 0. Arrays of structs (`steps[n].…`) read
+correctly on the panel (live test 2026-12-10).
 
 ### 30 Alarms
 
@@ -297,10 +300,24 @@ Abort and alarm acknowledge are never locked.
 1. In CODESYS: Symbol Configuration with only `GVL_HMI` ticked (read/write), "Always update
    variables" = Enabled 2. Build → Generate Code. CODESYS writes
    `<project>.Device.Application.xml` in the project folder.
-2. EBPro → System Parameters → Device → New → **CODESYS V3 (Ethernet)**, PLC IP, port 1740,
-   protocol V3 UDP/IP. Import Tags → pick that xml.
-3. Check the imported list against `docs/GVL_HMI_v1.md`; every tag in the table should appear.
+2. EBPro → System Parameters → Device → New → **CODESYS V3 (Ethernet)**, PLC IP, protocol
+   **V3 TCP/IP, port 11740** (proven on the bench; V3 UDP/IP port 1740 is the other option).
+   Enter the PLC device user name and password in the driver settings. Import Tags → pick that xml.
+3. Check the imported list against `docs/GVL_HMI_v2.md`; every tag in the table should appear.
+   1-based arrays would show as 0-based and one longer; v2 has none, so sizes should match the table.
 4. Re-import after any GVL_HMI version bump.
+
+**PLC settings the panel needs** (found on the bench 2026-12-10; without them the panel shows
+"Device No Response" and hides every PLC object, and the PLC log says "No valid session to login"):
+
+- CODESYS: Device → Communication Settings, logged out → Device menu → Security Settings →
+  `CmpUserMgr` → `UserLogin_AuthenticationType` = **AUTO_NEGOTIATE** (default ONLY_ASYMMETRIC
+  blocks the Weintek driver login). Do this on the real P2 PLC too.
+- Careful with the password: 5 wrong logins lock the admin user for 1 hour (`UserLogin.Lock`).
+- If the PLC is a Windows soft PLC: allow inbound UDP 1740-1743 and TCP 11740 from the panel's
+  IP in Windows Firewall. The bench laptop has these rules, limited to the panel at 10.0.0.155.
+
+Tested with EBPro 6.10.02.497, CODESYS V3 (Ethernet) driver V6.42, CODESYS SP22 Patch 3.
 
 Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.com/public/PLC_Connect_Guide/CODESYS_V3_Ethernet.pdf).
 
@@ -310,11 +327,11 @@ Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.c
 
 | # | Item | Needs | Status |
 |---|---|---|---|
-| 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. GVL_HMI v1 has 13 such members (`driver_check.md`), including every gas array and `Recipe.edit.steps[1..10]`. | Test import 2026-12-08 (EBPro 6.10.02, driver V6.41): the symbol file imports with no errors and arrays of structs are browsable, but every 1-based array shows as 0-based and one longer (`[1..4]` → `REAL[5]`, `steps[1..10]` → `steps[11]`). Whether `[1]` on the HMI reads PLC element 1 needs a live read test against the soft PLC (test project in `ClassOne\HMI_driver_test`, test pattern program ready). | waiting for live test |
-| 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` (Logic PR 3), generated from Alarms_PRG; ranges 0-19 machine, 20-39 vacuum, 40-59 gas/pressure, 60-79 microwave, 80-99 door, 100-119 recipe/tests | coming in PR 3; Event Log will be generated from it |
-| 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/start_blockers.md` with the unit state machine (Logic PR 2) | coming |
-| 4 | Analog scaling screen has no tags in GVL_HMI v1. Either add them in v2 or keep scaling in CODESYS only. | Thomas | open |
-| 5 | Recipes have 10 steps in the contract; the old HMI had 5. Fine for the one-step-per-page editor; confirm 10 is wanted. | Thomas | open |
+| 1 | **Driver limits.** Weintek's guide says the CODESYS V3 driver does not support arrays of structs or arrays that don't start at 0. | Live test 2026-12-10 on the bench panel (driver V6.42): 1-based arrays read one element off (HMI `[1]` = PLC `[2]`); arrays of structs read correctly. Thomas chose GVL_HMI v2: all HMI arrays `[0..n]`, element 0 unused (Logic PR 4). | done (v2) |
+| 2 | Alarm list: number, text, severity, "what to check" for alarms 0-127. | Logic: `docs/alarms.csv` / `docs/alarms.md`, generated from Alarms_PRG | delivered; Event Log will be generated from it |
+| 3 | `Sts.startBlockers` bit meanings. | Logic: `docs/logic.md`, section "Start blockers" | delivered |
+| 4 | Analog scaling screen has no tags in GVL_HMI v2. Scaling stays in CODESYS for now: values are guesses until the hardware is on the bench. Revisit then. | Thomas, with hardware | deferred |
+| 5 | Recipes have 10 steps in the contract; the old HMI had 5. | Thomas confirmed 10 steps (2026-12-10) | done |
 | 6 | Event Log on a bit of a WORD tag: confirm EBPro allows it with this driver (otherwise the PLC adds BOOLs). | test import | open |
-| 7 | Layout and graphics follow Thomas's EBPro demo (animation scripts) once it's in ClassOne. | Thomas | waiting |
+| 7 | Layout and graphics follow Thomas's EBPro demo (`stspecvd_weintek.cmtp`, EBPro 6.10.02.300). Its picture library `valves_simple.plb` is missing from the laptop. | Thomas: the .plb file | demo received; Thomas will find the .plb later |
 | 8 | Old HMI photos (`ClassOne\teplapictures`) to check nothing is missing. | laptop access | open |

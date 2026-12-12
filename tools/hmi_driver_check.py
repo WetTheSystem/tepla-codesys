@@ -4,8 +4,9 @@ Usage: python3 tools/hmi_driver_check.py hmi/spec/driver_check.md plc/src/contra
 
 Limits come from Weintek's connection guide
 (https://dl.weintek.com/public/PLC_Connect_Guide/CODESYS_V3_Ethernet.pdf):
-  - arrays of DUT types (structs) are not supported
-  - arrays must start at index 0
+  - arrays of DUT types (structs) are not supported (guide); our live test on driver V6.42
+    (2026-12-10) read them correctly, so they are listed as a note, not a problem
+  - arrays must start at index 0 (confirmed live: 1-based arrays read one element off)
   - STRING up to 256 characters
   - tag addresses longer than 124 characters may not communicate
 The check writes a Markdown report listing every GVL_HMI member that breaks a limit.
@@ -22,25 +23,25 @@ ADDRESS_PREFIX = 'Application.'
 MAX_ADDRESS = 124
 
 
-def walk(path, typ, structs, problems, longest):
+def walk(path, typ, structs, problems, longest, notes):
     typ = typ.strip()
     arr = ARRAY.fullmatch(typ)
     if arr:
         lo, hi, base = int(arr.group(1)), int(arr.group(2)), arr.group(3)
         if base in structs:
-            problems.append((path, typ, 'array of a struct (DUT) is not supported'))
+            notes.append((path, typ, 'array of a struct: guide says unsupported, works on driver V6.42'))
         if lo != 0:
             problems.append((path, typ, f'array starts at {lo}, driver needs 0'))
         # check the longest element path too
         if base in structs:
             for n, t, _i, _c in structs[base]:
-                walk(f'{path}[{hi}].{n}', t, structs, problems, longest)
+                walk(f'{path}[{hi}].{n}', t, structs, problems, longest, notes)
         else:
             longest.append(f'{path}[{hi}]')
         return
     if typ in structs:
         for n, t, _i, _c in structs[typ]:
-            walk(f'{path}.{n}', t, structs, problems, longest)
+            walk(f'{path}.{n}', t, structs, problems, longest, notes)
         return
     s = re.fullmatch(r'STRING\((\d+)\)', typ, re.I)
     if s and int(s.group(1)) > 256:
@@ -51,9 +52,9 @@ def walk(path, typ, structs, problems, longest):
 def main():
     out, files = sys.argv[1], sys.argv[2:]
     structs, _enums, members = parse(files)
-    problems, paths = [], []
+    problems, paths, notes = [], [], []
     for n, t, _i, _c in members:
-        walk(f'GVL_HMI.{n}', t, structs, problems, paths)
+        walk(f'GVL_HMI.{n}', t, structs, problems, paths, notes)
     too_long = [p for p in paths if len(ADDRESS_PREFIX + p) > MAX_ADDRESS]
     longest = max(paths, key=len)
     lines = [
@@ -74,6 +75,10 @@ def main():
     else:
         lines += [f'{len(problems)} problems:', '', '| Tag | Type | Problem |', '|---|---|---|']
         lines += [f'| `{p}` | {t} | {why} |' for p, t, why in problems]
+    if notes:
+        lines += ['', 'Notes (allowed, but keep an eye on them after a driver update):', '',
+                  '| Tag | Type | Note |', '|---|---|---|']
+        lines += [f'| `{p}` | {t} | {why} |' for p, t, why in notes]
     open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print(f'{out}: {len(problems)} problems')
 
