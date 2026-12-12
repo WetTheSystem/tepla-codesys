@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tepla 300 HMI prototype</title>
+<link rel="stylesheet" href="css/hmi.css">
+</head>
+<body>
+<!-- Icons (line style, as the demo's home / pencil / gear buttons) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 3v18h18M6 16l4-6 4 3 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1V4.5a1.5 1.5 0 0 1 3 0V12m0-1V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7S5 18 4 15l-1-3a1.5 1.5 0 0 1 2.7-1.2L8 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" fill="currentColor"/><rect x="14" y="4" width="5" height="16" fill="currentColor"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24"><rect x="4" y="4" width="3" height="16" fill="currentColor"/><path d="M10 4l10 8-10 8z" fill="currentColor"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M3 5h18L12 20z" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M3 19h18L12 4z" fill="currentColor"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21V3h11v18M16 21h3M12.5 12h.01" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1" stroke="currentColor" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<div id="panel">
+  <!-- ================= HEADER: on every screen ================= -->
+  <div id="header">
+    <div id="stateBanner" data-tag="Sts.unitState"><small>State</small><span id="stateText">-</span></div>
+    <div id="modeBox" data-tag="Sts.unitMode"><small>Mode</small><span id="modeText">-</span></div>
+    <div id="statusField">
+      <div id="statusText" data-tag="Sts.statusText">-</div>
+      <div id="statusLine2" data-tag="Sts.recipeName / stepNumber / stepCount"></div>
+    </div>
+    <div id="clock"></div>
+    <button class="btn abort" id="btnAbort" data-tag="Cmd.abort" title="Abort: never asks, always enabled">ABORT</button>
+  </div>
+
+  <!-- ================= ALARM BAR ================= -->
+  <div id="alarmBar" data-tag="Alarm.activeCount / worstSeverity" onclick="showScreen('alarms')">No active alarms</div>
+
+  <!-- ================= 10 RUN ================= -->
+  <div class="screen" id="scr-run">
+    <svg id="pid" width="760" height="530" viewBox="0 0 760 530" style="position:absolute;left:8px;top:10px">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#f0c8ff"/><stop offset=".6" stop-color="#c86bff"/><stop offset="1" stop-color="#7d3bb0"/></radialGradient>
+        <filter id="sh" x="-10%" y="-10%" width="130%" height="130%"><feOffset dx="4" dy="4"/><feComponentTransfer><feFuncA type="linear" slope=".9"/></feComponentTransfer><feFlood flood-color="#2f2f2f"/><feComposite in2="SourceAlpha" operator="in"/><feOffset dx="0" dy="0"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <!-- gas lines 1-4: MFC box, gas valve, manifold -->
+      <g id="gasLines"></g>
+      <line x1="430" y1="40" x2="430" y2="300" stroke="var(--pipe)" stroke-width="4"/>
+      <!-- microwave generator and applicator -->
+      <line x1="480" y1="255" x2="480" y2="200" stroke="#444" stroke-width="10"/>
+      <rect x="455" y="255" width="60" height="45" fill="#3b3b3b" stroke="#222"/>
+      <g filter="url(#sh)" data-tag="Sts.forwardPower_W / powerSp_W / plasmaOn">
+        <rect x="500" y="110" width="250" height="100" fill="var(--panel)" stroke="#444" stroke-width="2" rx="3"/>
+        <text x="512" y="138" font-size="20">Microwave</text>
+        <text x="512" y="170" font-size="22"><tspan>Fwd:</tspan><tspan id="pwrAct" fill="var(--actual)" x="600">0</tspan><tspan x="660">/</tspan><tspan id="pwrSp" x="676">0</tspan><tspan x="722" font-size="18">W</tspan></text>
+        <path d="M690 192 q10 -16 20 0 t20 0" fill="none" stroke="#222" stroke-width="2"/>
+        <rect id="plasmaWord" x="512" y="180" width="110" height="22" fill="#ddd" stroke="#777"/><text id="plasmaWordText" x="567" y="197" font-size="15" text-anchor="middle" font-weight="700">PLASMA OFF</text>
+      </g>
+      <!-- chamber (barrel) with door at the left end -->
+      <g data-tag="Sts.chamberState">
+        <rect x="140" y="300" width="400" height="165" rx="70" fill="var(--panel)" stroke="#555" stroke-width="3" filter="url(#sh)"/>
+        <rect id="plasma" x="172" y="324" width="336" height="117" rx="50" fill="url(#glow)" opacity="0"/>
+        <rect x="190" y="420" width="300" height="10" rx="5" fill="#3b3b3b"/>
+        <text id="chamberText" x="340" y="372" font-size="24" text-anchor="middle" font-weight="700">-</text>
+        <text id="phaseText" x="340" y="400" font-size="18" text-anchor="middle">-</text>
+      </g>
+      <g id="doorGroup" data-tag="Sts.doorClosed / doorOpen / doorMoving / doorFault / doorText">
+        <rect id="doorCap" x="112" y="290" width="26" height="185" rx="8" fill="#8f8f8f" stroke="#333" stroke-width="2"/>
+      </g>
+      <text id="doorText" x="10" y="290" font-size="17">Door</text>
+      <text id="doorWord" x="10" y="312" font-size="15" font-weight="700"></text>
+      <!-- vacuum line: pressure gauge, throttle valve, roughing valve, pump -->
+      <line x1="540" y1="382" x2="760" y2="382" stroke="var(--pipe)" stroke-width="6"/>
+      <g data-tag="Sts.throttlePos_pct / pressureCtlOk">
+        <circle cx="582" cy="382" r="20" fill="#ddd" stroke="#333" stroke-width="2"/>
+        <line id="throttleBlade" x1="582" y1="364" x2="582" y2="400" stroke="#333" stroke-width="3"/>
+        <text id="throttleText" x="582" y="422" font-size="17" text-anchor="middle" fill="var(--actual)">0 %</text>
+        <text id="pressureCtlWord" x="582" y="442" font-size="14" text-anchor="middle" font-weight="700" fill="var(--red)"></text>
+      </g>
+      <g id="vacValve" data-tag="Sts.vacuumValveOpen"></g>
+      <text x="636" y="418" font-size="15">Roughing</text>
+      <g data-tag="pump (no tag)"><circle cx="725" cy="382" r="22" fill="#ddd" stroke="#333" stroke-width="2"/><path d="M725 364v36M707 382h36" stroke="#333" stroke-width="3"/><path d="M710 402h30l4 10h-38z" fill="#bbb" stroke="#333"/></g>
+      <g filter="url(#sh)" data-tag="Sts.pressure_mbar / pressureSp_mbar">
+        <rect x="560" y="268" width="190" height="70" fill="var(--panel)" stroke="#444" stroke-width="2" rx="3"/>
+        <text x="570" y="290" font-size="16">Chamber pressure</text>
+        <text x="570" y="324" font-size="24"><tspan id="pAct" fill="var(--actual)">0</tspan><tspan font-size="18"> / </tspan><tspan id="pSp" font-size="18">0</tspan><tspan font-size="16"> mbar</tspan></text>
+      </g>
+      <line x1="560" y1="338" x2="545" y2="350" stroke="var(--pipe)" stroke-width="3"/>
+      <!-- vent valve -->
+      <line x1="470" y1="465" x2="470" y2="505" stroke="var(--pipe)" stroke-width="4"/>
+      <line x1="470" y1="505" x2="650" y2="505" stroke="var(--pipe)" stroke-width="4"/>
+      <g id="ventValve" data-tag="Sts.ventValveOpen"></g>
+      <text x="610" y="498" font-size="15">Vent N2</text>
+      <!-- temperature and endpoint -->
+      <g filter="url(#sh)" data-tag="Sts.chamberTemp_C">
+        <rect x="130" y="478" width="150" height="46" fill="var(--panel)" stroke="#444" stroke-width="2" rx="3"/>
+        <text x="140" y="508" font-size="22"><tspan font-size="15">Temp </tspan><tspan id="tAct" fill="var(--actual)">0</tspan><tspan font-size="15"> °C</tspan></text>
+      </g>
+      <g filter="url(#sh)" data-tag="Sts.endpointSignal / endpointStart">
+        <rect x="292" y="478" width="160" height="46" fill="var(--panel)" stroke="#444" stroke-width="2" rx="3"/>
+        <text x="300" y="508" font-size="22"><tspan font-size="15">Endpoint </tspan><tspan id="epAct" fill="var(--actual)">0</tspan></text>
+      </g>
+    </svg>
+
+    <!-- right column: commands and start conditions -->
+    <div class="panel" style="left:785px;top:8px;width:478px;height:236px">
+      <h3>Process</h3>
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <button class="btn cmd" id="btnSelect" data-tag="Recipe.number + Recipe.command=SELECT"><svg><use href="#i-list"/></svg><span>Select recipe</span></button>
+        <button class="btn cmd go" id="btnStart" data-tag="Cmd.start (visible: Sts.canStart)"><svg><use href="#i-play"/></svg><span>Start</span></button>
+        <button class="btn cmd" id="btnWhy" data-tag="Sts.startBlockers" style="display:none"><svg><use href="#i-list"/></svg><span>Why can't I start?</span></button>
+        <button class="btn cmd" id="btnHold" data-tag="Cmd.hold / Cmd.unhold"><svg><use href="#i-pause"/></svg><span>Hold</span></button>
+        <button class="btn cmd" id="btnStop" data-tag="Cmd.stop (confirm)"><svg><use href="#i-stop"/></svg><span>Stop</span></button>
+        <button class="btn cmd" id="btnSkip" data-tag="Cmd.skipStep (confirm, Engineer)"><svg><use href="#i-skip"/></svg><span>Skip step</span></button>
+        <button class="btn cmd" id="btnReset" data-tag="Cmd.reset"><svg><use href="#i-reset"/></svg><span>Reset</span></button>
+      </div>
+    </div>
+    <div class="panel" style="left:785px;top:256px;width:478px;height:136px">
+      <h3>Chamber</h3>
+      <div class="row" style="gap:10px">
+        <button class="btn cmd" id="btnPump" data-tag="Cmd.pumpdown"><svg><use href="#i-down"/></svg><span>Pump down</span></button>
+        <button class="btn cmd" id="btnVent" data-tag="Cmd.vent (confirm)"><svg><use href="#i-up"/></svg><span>Vent</span></button>
+        <button class="btn cmd" id="btnDoor" data-tag="Cmd.doorOpen (confirm) / Cmd.doorClose"><svg><use href="#i-door"/></svg><span>Open door</span></button>
+      </div>
+    </div>
+    <div class="panel" style="left:785px;top:404px;width:478px;height:132px;padding-top:6px" data-tag="Sts.startBlockers / Sts.safetyOk">
+      <h3>Start conditions</h3>
+      <div id="blockerList" style="display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-template-columns:1fr 1fr;column-gap:8px;font-size:17px;line-height:1.75"></div>
+    </div>
+  </div>
+
+  <!-- ================= 20 RECIPES ================= -->
+  <div class="screen" id="scr-recipes">
+    <div class="panel" style="left:12px;top:8px;width:270px;height:524px">
+      <h3>Stored recipes</h3>
+      <div id="recipeList" data-tag="Recipe.names[1..20]"></div>
+      <div class="row" style="position:absolute;bottom:10px;left:14px;gap:10px">
+        <button class="btn small" id="rcPageUp" style="min-width:112px">▲</button>
+        <button class="btn small" id="rcPageDn" style="min-width:112px">▼</button>
+      </div>
+    </div>
+    <div class="panel" style="left:302px;top:8px;width:962px;height:524px;padding-top:8px">
+      <div class="row" style="gap:8px;margin-bottom:8px">
+        <span>Recipe</span><b class="big" id="rcNumber" data-tag="Recipe.number" style="width:34px">1</b>
+        <span class="entry text" id="rcName" data-tag="Recipe.edit.name" style="min-width:300px;height:50px"></span>
+        <span class="entry text" id="rcComment" data-tag="Recipe.edit.comment" style="min-width:520px;height:50px;font-size:20px"></span>
+      </div>
+      <div class="row" style="gap:6px;margin-bottom:8px">
+        <button class="btn small" id="stepPrev" style="min-width:80px;height:62px">◀</button>
+        <div id="stepStrip" class="row" style="gap:6px" data-tag="Recipe.edit.steps[1..10].enabled"></div>
+        <button class="btn small" id="stepNext" style="min-width:80px;height:62px">▶</button>
+        <span class="muted" style="font-size:15px;margin-left:6px">green = step on</span>
+      </div>
+      <div id="stepEditor"></div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <button class="btn small" id="rcLoad" data-tag="Recipe.command=LOAD" style="min-width:100px;height:64px">Load</button>
+        <button class="btn small" id="rcValidate" data-tag="Recipe.command=VALIDATE" style="min-width:100px;height:64px">Check</button>
+        <button class="btn small" id="rcSave" data-tag="Recipe.command=SAVE (confirm, Engineer)" style="min-width:100px;height:64px">Save</button>
+        <button class="btn small" id="rcClear" data-tag="Recipe.command=CLEAR (Engineer)" style="min-width:100px;height:64px">Clear</button>
+        <button class="btn small" id="rcSelect" data-tag="Recipe.command=SELECT" style="min-width:150px;height:64px">Use for Start</button>
+        <div style="flex:1;font-size:16px;line-height:1.3;padding-left:6px">
+          <div id="rcResult" data-tag="Recipe.result"></div>
+          <div id="rcProblem" data-tag="Recipe.problem" style="color:var(--red);font-weight:700"></div>
+          <div class="muted">For Start: <b id="rcSelected" data-tag="Recipe.selected"></b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 30 ALARMS ================= -->
+  <div class="screen" id="scr-alarms">
+    <div class="row" style="gap:12px;margin-bottom:10px">
+      <button class="btn small" id="alActive">Active alarms</button>
+      <button class="btn small" id="alHistory">History</button>
+      <span style="flex:1"></span>
+      <button class="btn small" id="alAck" data-tag="Cmd.alarmAck">Acknowledge all</button>
+      <button class="btn small" id="alReset" data-tag="Cmd.alarmReset (Engineer)">Reset</button>
+    </div>
+    <div style="height:440px;overflow:hidden;border:2px solid #555;box-shadow:var(--shadow)">
+      <table class="grid" id="alarmTable" data-tag="Alarm.active[0..7] bits (Event Log)"></table>
+    </div>
+  </div>
+
+  <!-- ================= 40 TRENDS ================= -->
+  <div class="screen" id="scr-trends">
+    <canvas id="trendCanvas" width="1000" height="460" style="position:absolute;left:12px;top:8px;background:#fff;border:2px solid #555;box-shadow:var(--shadow)"></canvas>
+    <div style="position:absolute;left:1032px;top:8px;width:236px" id="trendPens"></div>
+    <div class="row" style="position:absolute;left:12px;top:482px;gap:12px">
+      <button class="btn small" data-win="60">1 min</button>
+      <button class="btn small" data-win="600">10 min</button>
+      <button class="btn small" data-win="3600">1 h</button>
+      <label style="font-size:18px;margin-left:12px"><input type="checkbox" id="trendLog" checked style="width:26px;height:26px;vertical-align:-6px"> Pressure log scale</label>
+    </div>
+  </div>
+
+  <!-- ================= 50 MANUAL ================= -->
+  <div class="screen" id="scr-manual">
+    <div class="row" style="gap:10px;margin-bottom:8px" data-tag="Cmd.modeRequest">
+      <span style="font-size:20px">Mode:</span>
+      <button class="btn small" data-mode="1">Auto</button>
+      <button class="btn small" data-mode="2">Manual</button>
+      <button class="btn small" data-mode="3">Maintenance<span class="lock" id="maintLock"></span></button>
+      <span id="ignoreBanner" class="word amber" style="display:none;font-size:18px">TOLERANCE ALARMS OFF</span>
+      <span style="flex:1"></span>
+      <button class="btn small" id="btnIgnoreTol" data-tag="Manual.ignoreTolerances">Ignore tolerances: OFF</button>
+    </div>
+    <div style="position:absolute;left:12px;top:84px;width:836px;height:456px;overflow:hidden;border:2px solid #555;background:#fff">
+      <table class="grid" id="manualTable"></table>
+    </div>
+    <div class="panel" style="left:862px;top:84px;width:404px;height:178px">
+      <h3>Throttle valve</h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn small" style="min-width:86px" data-manbtn="throttleOpen">Open</button>
+        <button class="btn small" style="min-width:86px" data-manbtn="throttleClose">Close</button>
+        <button class="btn small" style="min-width:86px" data-manbtn="throttleHalt">Halt</button>
+        <button class="btn small" style="min-width:86px" data-manbtn="throttleHome">Home</button>
+      </div>
+      <div style="margin-top:6px;font-size:18px">Position <span class="val" id="manThrottle">0</span> %</div>
+    </div>
+    <div class="panel" style="left:862px;top:278px;width:404px;height:258px">
+      <h3>Door <span class="muted" style="font-weight:400;font-size:16px">(jog: Maintenance, hold)</span></h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button class="btn small" id="jogOpen" data-tag="Manual.doorJogOpen (momentary)">◀ Jog open</button>
+        <button class="btn small" id="jogClose" data-tag="Manual.doorJogClose (momentary)">Jog close ▶</button>
+        <button class="btn small" data-manbtn="doorStop">Stop</button>
+        <button class="btn small" data-manbtn="doorResetFault">Reset fault</button>
+      </div>
+      <div style="margin-top:6px;font-size:17px"><span id="manDoorText"></span><br>Position <span class="val" id="manDoorPos">0</span> pulses</div>
+    </div>
+  </div>
+
+  <!-- ================= 60 SETUP (menu and pages) ================= -->
+  <div class="screen" id="scr-setup">
+    <div id="setupMenu" class="row" style="flex-wrap:wrap;gap:22px;padding:30px 40px"></div>
+    <div id="setupPage" style="display:none"></div>
+  </div>
+
+  <!-- ================= FOOTER: navigation ================= -->
+  <div id="footer">
+    <button class="btn nav" data-screen="run"><svg><use href="#i-home"/></svg>Run</button>
+    <button class="btn nav" data-screen="recipes"><svg><use href="#i-pencil"/></svg>Recipes</button>
+    <button class="btn nav" data-screen="alarms"><svg><use href="#i-bell"/></svg>Alarms</button>
+    <button class="btn nav" data-screen="trends"><svg><use href="#i-trend"/></svg>Trends</button>
+    <button class="btn nav" data-screen="manual" data-level="1"><svg><use href="#i-hand"/></svg>Manual</button>
+    <button class="btn nav" data-screen="setup" data-level="1"><svg><use href="#i-gear"/></svg>Setup</button>
+    <div class="spacer"></div>
+    <div id="tower" title="Light tower" style="display:flex;flex-direction:column;gap:3px" data-tag="Sts.lightRed / lightAmber / lightGreen">
+      <span class="lamp" id="towerR"></span><span class="lamp" id="towerA"></span><span class="lamp" id="towerG"></span>
+    </div>
+    <button class="btn" id="btnUser" style="width:170px"><svg><use href="#i-user"/></svg><span id="userText">Operator</span></button>
+  </div>
+
+  <!-- ================= POPUPS ================= -->
+  <div id="dim"></div>
+  <div class="popup" id="popKeypad" style="left:400px;top:90px;width:520px">
+    <h2 id="kpTitle">Enter value</h2>
+    <div id="kpLimits"></div>
+    <div id="kpDisplay">0</div>
+    <div id="kpError"></div>
+    <div class="keypad" id="kpKeys"></div>
+  </div>
+  <div class="popup" id="popText" style="left:240px;top:200px;width:800px">
+    <h2 id="txTitle">Enter text</h2>
+    <input id="txInput" style="width:100%;height:64px;font-size:30px;border:2px solid var(--entry);padding:0 12px;color:var(--entry)">
+    <div class="row" style="justify-content:flex-end;gap:14px;margin-top:14px">
+      <button class="btn" id="txCancel">Cancel</button><button class="btn" id="txOk">OK</button>
+    </div>
+  </div>
+  <div class="popup" id="popConfirm" style="left:340px;top:230px;width:600px">
+    <h2 id="cfText">Are you sure?</h2>
+    <div class="muted" style="font-size:16px;margin-bottom:12px">Closes by itself after 10 s.</div>
+    <div class="row" style="justify-content:flex-end;gap:14px">
+      <button class="btn" id="cfNo">No</button><button class="btn" id="cfYes" style="font-weight:700">Yes</button>
+    </div>
+  </div>
+  <div class="popup" id="popPick" style="left:60px;top:120px;width:1160px">
+    <h2>Select the recipe Start will run</h2>
+    <div id="pickList" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="pickCancel">Cancel</button></div>
+  </div>
+  <div class="popup" id="popWhy" style="left:290px;top:180px;width:700px">
+    <h2>Start is blocked because:</h2>
+    <div id="whyList" style="font-size:22px;line-height:1.8"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="whyClose">Close</button></div>
+  </div>
+  <div class="popup" id="popLogin" style="left:340px;top:200px;width:600px">
+    <h2>Log in</h2>
+    <div class="muted" style="font-size:16px;margin-bottom:12px">Prototype: pick a level. The panel uses Weintek user accounts with passwords; auto logout after 300 s.</div>
+    <div class="row" style="gap:14px">
+      <button class="btn" data-login="0">Operator</button><button class="btn" data-login="1">Engineer</button><button class="btn" data-login="2">Admin</button>
+      <span style="flex:1"></span><button class="btn" id="loginCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Simulator controls: not part of the HMI -->
+<div id="simPanel" class="closed">
+  <h4 style="cursor:pointer" onclick="this.parentNode.classList.toggle('closed')">▸ Simulator (not on the panel)</h4>
+  <div class="body">
+    <div>Speed: <button data-speed="1">x1</button><button data-speed="5">x5</button><button data-speed="20">x20</button> <span id="speedText"></span></div>
+    <label><input type="checkbox" id="showTags"> Show tag names</label>
+    <h4>Faults</h4>
+    <label><input type="checkbox" data-fault="estop"> E-stop pressed</label>
+    <label><input type="checkbox" data-fault="microwave"> Microwave generator fault</label>
+    <label><input type="checkbox" data-fault="pressureCtl"> Pressure controller not answering</label>
+    <label><input type="checkbox" data-fault="mfc1"> MFC 1 low flow</label>
+    <label><input type="checkbox" data-fault="mfc2"> MFC 2 low flow</label>
+    <label><input type="checkbox" data-fault="door"> Door drive fault</label>
+    <label><input type="checkbox" data-fault="doorComm"> Door drive not communicating</label>
+    <label><input type="checkbox" data-fault="bigLeak"> Big chamber leak</label>
+    <label><input type="checkbox" data-fault="noEndpoint"> Endpoint never comes</label>
+    <div class="note">Tags, enums and texts follow GVL_HMI v2. The simulator is a stand-in for the PLC, not its logic.</div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/tags.js"></script>
+<script src="js/plc_sim.js"></script>
+<script src="js/hmi.js"></script>
+</body>
+</html>

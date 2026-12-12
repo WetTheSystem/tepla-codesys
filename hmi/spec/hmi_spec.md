@@ -9,7 +9,9 @@ little PLC experience who troubleshoot from it. So every screen says in words wh
 is doing, every button is big, and nothing important is shown by colour alone.
 
 Generated companions (do not edit by hand):
-- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits. **Read first: 13 problems.**
+- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits (v2: no problems).
+
+Working HTML prototype of these screens: [`hmi/prototype`](../prototype/README.md).
 - [`state_texts.md`](state_texts.md) / [`state_texts.csv`](state_texts.csv): the text for every enum value.
 
 ---
