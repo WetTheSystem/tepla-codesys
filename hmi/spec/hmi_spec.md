@@ -237,6 +237,10 @@ One row per device (`Manual.vacuumValve`, `ventValve`, `microwave`, `pressureCon
 | Setpoint | `Manual.mfcSp_sccm[i]`, `Manual.powerSp_W`, `Manual.pressureSp_mbar` | |
 | Allowed | `manualAllowed` | greyed row with "locked by sequence" when FALSE |
 
+The four buttons are **Set ON**; the PLC clears them after acting. The lamps (`inManual`,
+`isOn`, `manualAllowed`) are written by the PLC only. Microwave and pressure control have no
+AUTO / MANUAL buttons: the PLC ignores them there and `inManual` just follows `manualAllowed`.
+
 Extra controls: throttle Open / Close / Halt / Home, door Jog Open / Jog Close (hold),
 door Stop, door Reset Fault, "Ignore tolerances" switch (`Manual.ignoreTolerances`, amber banner while on).
 Live values (pressure, flows, power) repeated on the right so the operator sees the effect.
