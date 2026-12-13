@@ -4,7 +4,8 @@
 
 const $ = id => document.getElementById(id);
 const US_ = E.UnitState;
-let userLevel = 0;            // 0 Operator, 1 Engineer, 2 Admin (Weintek security levels)
+let userLevel = 0;            // 0 Operator, 1 Recipe Tech, 2 Engineer, 3 Admin (Weintek security levels)
+const LEVEL = { OPERATOR: 0, RECIPE: 1, ENGINEER: 2, ADMIN: 3 };
 let lastTouch = Date.now();   // auto logout after 300 s
 let current = 'run';
 let editStep = 1;             // recipe step on the edit page (1-10)
@@ -121,7 +122,7 @@ $('btnUser').onclick = () => openPopup('popLogin');
 $('loginCancel').onclick = closePopups;
 document.querySelectorAll('[data-login]').forEach(b => b.onclick = () => { userLevel = +b.dataset.login; closePopups(); });
 function updateUser() {
-  setText('userText', ['Operator', 'Engineer', 'Admin'][userLevel]);
+  setText('userText', ['Operator', 'Recipe Tech', 'Engineer', 'Admin'][userLevel]);
   document.querySelectorAll('.btn.nav').forEach(b => {
     const locked = userLevel < +(b.dataset.level || 0);
     b.classList.toggle('locked', locked);
@@ -193,13 +194,18 @@ function buildRun() {
   }
   $('gasLines').innerHTML = g;
   $('vacValve').innerHTML = bowtie(660, 382, false);
+  // Roughing pump: the PLC has no pump-run signal, so it is drawn running all the time
+  document.querySelector('#pumpRotor').classList.add('spin');
   $('ventValve').innerHTML = bowtie(560, 505, false);
   // Commands
   $('btnStart').onclick = () => press('Cmd.start');
   $('btnWhy').onclick = () => openPopup('popWhy');
   $('whyClose').onclick = closePopups;
   $('btnHold').onclick = () => press(GVL_HMI.Sts.unitState === US_.HELD ? 'Cmd.unhold' : 'Cmd.hold');
-  $('btnStop').onclick = () => confirmThen('Stop the run? The chamber will purge and vent.', () => press('Cmd.stop'));
+  $('btnStop').onclick = () => openPopup('popStop');
+  $('stopStay').onclick = () => { closePopups(); press('Cmd.stop'); };
+  $('stopVent').onclick = () => { closePopups(); press('Cmd.stopAndVent'); };
+  $('stopCancel').onclick = closePopups;
   $('btnSkip').onclick = () => confirmThen('End this recipe step now and go to the next one?', () => press('Cmd.skipStep'));
   $('btnReset').onclick = () => press('Cmd.reset');
   $('btnPump').onclick = () => press('Cmd.pumpdown');
@@ -254,8 +260,8 @@ function updateRun() {
   $('btnHold').querySelector('span').textContent = held ? 'Unhold' : 'Hold';
   $('btnHold').querySelector('use').setAttribute('href', held ? '#i-play' : '#i-pause');
   enable('btnHold', us === US_.EXECUTE || held);
-  enable('btnStop', us === US_.EXECUTE || held || us === US_.IDLE);
-  enable('btnSkip', us === US_.EXECUTE && userLevel >= 1);
+  enable('btnStop', us === US_.EXECUTE || held);
+  enable('btnSkip', us === US_.EXECUTE && userLevel >= LEVEL.ENGINEER);
   enable('btnReset', [US_.STOPPED, US_.ABORTED, US_.COMPLETE].includes(us));
   enable('btnSelect', [US_.IDLE, US_.STOPPED, US_.COMPLETE, US_.ABORTED].includes(us));
   enable('btnPump', !running() && s.doorClosed && s.chamberState !== E.ChamberState.AT_BASE);
@@ -302,6 +308,7 @@ function buildRecipes() {
   $('rcSave').onclick = () => confirmThen(`Save the edit screen as recipe ${GVL_HMI.Recipe.number}? The stored recipe is replaced.`, () => recipeCmd(E.RecipeCmd.SAVE));
   $('rcClear').onclick = () => recipeCmd(E.RecipeCmd.CLEAR);
   $('rcSelect').onclick = () => recipeCmd(E.RecipeCmd.SELECT);
+  $('rcVent').onclick = () => { if (userLevel >= LEVEL.RECIPE) tag('Recipe.edit.ventAfterRun', !GVL_HMI.Recipe.edit.ventAfterRun); };
   $('rcName').dataset.textentry = 'Recipe.edit.name'; $('rcName').dataset.title = 'Recipe name (max 31 characters)'; $('rcName').dataset.max = 31; $('rcName').dataset.level = 1;
   $('rcComment').dataset.textentry = 'Recipe.edit.comment'; $('rcComment').dataset.title = 'Comment (max 63 characters)'; $('rcComment').dataset.max = 63; $('rcComment').dataset.level = 1;
   let strip = '';
@@ -343,9 +350,9 @@ function buildStepEditor() {
     </div>`;
   const modes = [['Time', 0], ['Endpoint flat', 1], ['Endpoint level', 2], ['Endpoint change', 3]];
   $('endModes').innerHTML = modes.map(([t, v]) => `<button class="btn small" style="min-width:120px;height:58px;font-size:16px" data-endmode="${v}">${t}</button>`).join('');
-  $('endModes').querySelectorAll('[data-endmode]').forEach(b => b.onclick = () => { if (userLevel >= 1) tag(`${p}.endMode`, +b.dataset.endmode); });
-  $('stepOn').onclick = () => { if (userLevel >= 1) tag(`${p}.enabled`, !tag(`${p}.enabled`)); };
-  $('pwrOn').onclick = () => { if (userLevel >= 1) tag(`${p}.powerEnabled`, !tag(`${p}.powerEnabled`)); };
+  $('endModes').querySelectorAll('[data-endmode]').forEach(b => b.onclick = () => { if (userLevel >= LEVEL.RECIPE) tag(`${p}.endMode`, +b.dataset.endmode); });
+  $('stepOn').onclick = () => { if (userLevel >= LEVEL.RECIPE) tag(`${p}.enabled`, !tag(`${p}.enabled`)); };
+  $('pwrOn').onclick = () => { if (userLevel >= LEVEL.RECIPE) tag(`${p}.powerEnabled`, !tag(`${p}.powerEnabled`)); };
   refreshTagLabels();
 }
 function updateRecipes() {
@@ -359,11 +366,14 @@ function updateRecipes() {
     $('recipeList').querySelectorAll('[data-rc]').forEach(b => b.onclick = () => { tag('Recipe.number', +b.dataset.rc); recipeCmd(E.RecipeCmd.LOAD); });
   }
   setText('rcNumber', R.number);
-  setText('rcSelected', R.selected ? `${R.selected} ${R.names[R.selected]}` : 'none');
+
   enable('rcPageUp', recipePage > 0); enable('rcPageDn', recipePage < 3);
   const res = R.result;
   $('rcResult').innerHTML = res ? `Result: <span class="word ${res === E.CmdResult.OK ? 'green' : res === E.CmdResult.BUSY ? '' : 'red'}">${stateText('E_CmdResult', res)}</span>` : '';
   setText('rcProblem', R.problem);
+  show('rcUnsaved', R.editUnsaved);
+  $('rcVent').innerHTML = R.edit.ventAfterRun ? 'After the run:<br><b>VENT</b>' : 'After the run:<br><b>STAY UNDER VACUUM</b>';
+  $('rcVent').classList.toggle('manual-state', R.edit.ventAfterRun);
   const step = tag(p);
   const sb = $('stepOn'); sb.textContent = step.enabled ? 'STEP ON' : 'STEP OFF'; sb.classList.toggle('on-state', step.enabled);
   const pb = $('pwrOn'); pb.textContent = step.powerEnabled ? 'ON' : 'OFF (gas only)'; pb.classList.toggle('on-state', step.powerEnabled);
@@ -377,7 +387,7 @@ function updateRecipes() {
     b.classList.toggle('on-state', R.edit.steps[n].enabled);
     b.style.outline = n === editStep ? '3px solid #111' : '';
   });
-  const eng = userLevel >= 1;
+  const eng = userLevel >= LEVEL.RECIPE;   // Recipe Tech and up may edit and save recipes
   enable('rcSave', eng); enable('rcClear', eng);
   refreshEntries($('scr-recipes'));
 }
@@ -391,7 +401,7 @@ function buildAlarms() {
 }
 const sevWord = { WARNING: ['Warning', 'amber'], START_INHIBIT: ['Blocks start', 'amber'], HOLD: ['Hold', 'red'], ABORT: ['Abort', 'red'] };
 function updateAlarms() {
-  enable('alReset', userLevel >= 1);
+  enable('alReset', userLevel >= LEVEL.ENGINEER);
   $('alActive').classList.toggle('on-state', alarmView === 'active');
   $('alHistory').classList.toggle('on-state', alarmView === 'history');
   let h;
@@ -469,7 +479,8 @@ const manualRows = [
 ];
 function buildManual() {
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
-    if (+b.dataset.mode === 3 && userLevel < 2) { openPopup('popLogin'); return; }
+    if (+b.dataset.mode === 3 && userLevel < LEVEL.ADMIN) { openPopup('popLogin'); return; }
+    if (userLevel < LEVEL.ENGINEER) { openPopup('popLogin'); return; }
     tag('Cmd.modeRequest', +b.dataset.mode);
   });
   document.querySelectorAll('[data-manbtn]').forEach(b => { b.dataset.tag = 'Manual.' + b.dataset.manbtn; b.onclick = () => press('Manual.' + b.dataset.manbtn); });
@@ -498,7 +509,7 @@ function buildManual() {
 function updateManual() {
   const M = GVL_HMI.Manual, s = GVL_HMI.Sts;
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on-state', +b.dataset.mode === s.unitMode));
-  setText('maintLock', userLevel < 2 ? '🔒' : '');
+  setText('maintLock', userLevel < LEVEL.ADMIN ? '🔒' : '');
   $('btnIgnoreTol').textContent = `Ignore tolerances: ${M.ignoreTolerances ? 'ON' : 'OFF'}`;
   $('btnIgnoreTol').classList.toggle('manual-state', M.ignoreTolerances);
   show('ignoreBanner', M.ignoreTolerances);
@@ -523,8 +534,8 @@ function updateManual() {
 
 // ---------- 60 SETUP menu and pages ----------
 const setupPages = [
-  ['settings', '61 Settings', 1], ['pressure', '62 Pressure control', 2], ['door', '63 Door setup', 2],
-  ['tests', '64 System tests', 1], ['scaling', '65 Analog scaling', 2], ['about', '66 Users and about', 2],
+  ['settings', '61 Settings', 2], ['pressure', '62 Pressure control', 3], ['door', '63 Door setup', 3],
+  ['tests', '64 System tests', 2], ['scaling', '65 Analog scaling', 3], ['about', '66 Users and about', 3],
 ];
 function openSetup(page) {
   setupPage = page;
@@ -593,7 +604,7 @@ const setupBuilders = {
        <div style="font-size:22px">Measured <span class="val" id="testMeas"></span><br>Pass from <span id="testLo"></span> to <span id="testHi"></span></div>
      </div></div>`,
   scaling: () => `<div style="font-size:22px;line-height:1.6;max-width:900px">Analog scaling stays in CODESYS for now: the values are guesses until the hardware is on the bench.
-     <br><span class="muted">GVL_HMI v2 has no scaling tags. This page will get them in a later contract version.</span></div>`,
+     <br><span class="muted">GVL_HMI v3 has no scaling tags. This page will get them in a later contract version.</span></div>`,
   about: () => `<div style="font-size:21px;line-height:1.9">HMI project: Tepla 300 prototype (HTML), tag contract GVL_HMI v${HMI_INTERFACE_VERSION}<br>
      PLC reports interface version: <b id="abVer"></b><br>Heartbeat echo: <span id="abHb"></span> &nbsp; HMI comm OK (PLC side): <span id="abComm"></span><br>
      PLC: AutomationDirect P2CDS-622, CODESYS V3 (Ethernet) driver, TCP 11740<br>

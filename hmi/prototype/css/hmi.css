@@ -85,6 +85,8 @@ body { overflow: hidden; }
              border-color: #ff8b80 #7d140c #7d140c #ff8b80; }
 .btn.abort:active { background: #a81e14; }
 .btn.go { color: var(--green); }
+.btn.locked-look svg { opacity: .3; }   /* Start shown greyed: tap to see why it is locked */
+.btn.locked-look { color: #555; }
 .btn.on-state { background: var(--green); color: #fff; }
 .btn.manual-state { background: var(--amber); }
 /* Button label at bottom left, icon in the middle: as the demo's Start / Abort / Skip buttons */
@@ -133,6 +135,10 @@ table.grid tr.sel td { background: #46c3f0; }
              justify-content: flex-end; padding: 0 14px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 #kpLimits { font-size: 18px; margin-bottom: 10px; }
 #kpError { color: var(--red); font-weight: 700; min-height: 24px; font-size: 18px; }
+
+#pumpRotor.spin { transform-box: fill-box; transform-origin: center; animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #pumpRotor.spin { animation: none; } }
 
 /* ---------- tag view: shows the GVL_HMI tag behind each object ---------- */
 .tagLabel { position: absolute; z-index: 40; background: #fff59d; color: #000; border: 1px solid #b59f00; font: 11px/1.2 Consolas, monospace;

@@ -89,7 +89,7 @@
       </g>
       <g id="vacValve" data-tag="Sts.vacuumValveOpen"></g>
       <text x="636" y="418" font-size="15">Roughing</text>
-      <g data-tag="pump (no tag)"><circle cx="725" cy="382" r="22" fill="#ddd" stroke="#333" stroke-width="2"/><path d="M725 364v36M707 382h36" stroke="#333" stroke-width="3"/><path d="M710 402h30l4 10h-38z" fill="#bbb" stroke="#333"/></g>
+      <g data-tag="pump (no PLC signal: always shown running)"><circle cx="725" cy="382" r="22" fill="#ddd" stroke="#333" stroke-width="2"/><path id="pumpRotor" d="M725 364v36M707 382h36" stroke="#333" stroke-width="3"/><path d="M710 402h30l4 10h-38z" fill="#bbb" stroke="#333"/></g>
       <g filter="url(#sh)" data-tag="Sts.pressure_mbar / pressureSp_mbar">
         <rect x="560" y="268" width="190" height="70" fill="var(--panel)" stroke="#444" stroke-width="2" rx="3"/>
         <text x="570" y="290" font-size="16">Chamber pressure</text>
@@ -118,9 +118,9 @@
       <div class="row" style="gap:10px;flex-wrap:wrap">
         <button class="btn cmd" id="btnSelect" data-tag="Recipe.number + Recipe.command=SELECT"><svg><use href="#i-list"/></svg><span>Select recipe</span></button>
         <button class="btn cmd go" id="btnStart" data-tag="Cmd.start (visible: Sts.canStart)"><svg><use href="#i-play"/></svg><span>Start</span></button>
-        <button class="btn cmd" id="btnWhy" data-tag="Sts.startBlockers" style="display:none"><svg><use href="#i-list"/></svg><span>Why can't I start?</span></button>
+        <button class="btn cmd locked-look" id="btnWhy" data-tag="Sts.startBlockers" style="display:none"><svg><use href="#i-play"/></svg><span>View Start Locks</span></button>
         <button class="btn cmd" id="btnHold" data-tag="Cmd.hold / Cmd.unhold"><svg><use href="#i-pause"/></svg><span>Hold</span></button>
-        <button class="btn cmd" id="btnStop" data-tag="Cmd.stop (confirm)"><svg><use href="#i-stop"/></svg><span>Stop</span></button>
+        <button class="btn cmd" id="btnStop" data-tag="Cmd.stop / Cmd.stopAndVent (dialog)"><svg><use href="#i-stop"/></svg><span>Stop</span></button>
         <button class="btn cmd" id="btnSkip" data-tag="Cmd.skipStep (confirm, Engineer)"><svg><use href="#i-skip"/></svg><span>Skip step</span></button>
         <button class="btn cmd" id="btnReset" data-tag="Cmd.reset"><svg><use href="#i-reset"/></svg><span>Reset</span></button>
       </div>
@@ -142,7 +142,7 @@
   <!-- ================= 20 RECIPES ================= -->
   <div class="screen" id="scr-recipes">
     <div class="panel" style="left:12px;top:8px;width:270px;height:524px">
-      <h3>Stored recipes</h3>
+      <h3>Stored recipes <span class="muted" style="font-weight:400;font-size:15px" data-tag="Recipe.selected">★ = Start runs it</span></h3>
       <div id="recipeList" data-tag="Recipe.names[1..20]"></div>
       <div class="row" style="position:absolute;bottom:10px;left:14px;gap:10px">
         <button class="btn small" id="rcPageUp" style="min-width:112px">▲</button>
@@ -152,14 +152,15 @@
     <div class="panel" style="left:302px;top:8px;width:962px;height:524px;padding-top:8px">
       <div class="row" style="gap:8px;margin-bottom:8px">
         <span>Recipe</span><b class="big" id="rcNumber" data-tag="Recipe.number" style="width:34px">1</b>
-        <span class="entry text" id="rcName" data-tag="Recipe.edit.name" style="min-width:300px;height:50px"></span>
-        <span class="entry text" id="rcComment" data-tag="Recipe.edit.comment" style="min-width:520px;height:50px;font-size:20px"></span>
+        <span class="entry text" id="rcName" data-tag="Recipe.edit.name" style="min-width:250px;width:250px;height:50px;overflow:hidden;white-space:nowrap"></span>
+        <span class="entry text" id="rcComment" data-tag="Recipe.edit.comment" style="min-width:300px;width:300px;height:50px;font-size:18px;overflow:hidden;white-space:nowrap"></span>
+        <button class="btn small" id="rcVent" data-tag="Recipe.edit.ventAfterRun" style="min-width:200px;width:200px;height:50px;font-size:15px;line-height:1.1"></button>
       </div>
       <div class="row" style="gap:6px;margin-bottom:8px">
         <button class="btn small" id="stepPrev" style="min-width:80px;height:62px">◀</button>
         <div id="stepStrip" class="row" style="gap:6px" data-tag="Recipe.edit.steps[1..10].enabled"></div>
         <button class="btn small" id="stepNext" style="min-width:80px;height:62px">▶</button>
-        <span class="muted" style="font-size:15px;margin-left:6px">green = step on</span>
+        <span id="rcUnsaved" data-tag="Recipe.editUnsaved" style="display:none;margin-left:6px"><span class="word amber" style="font-size:14px">UNSAVED<br>CHANGES</span></span>
       </div>
       <div id="stepEditor"></div>
       <div class="row" style="gap:8px;margin-top:8px">
@@ -170,8 +171,7 @@
         <button class="btn small" id="rcSelect" data-tag="Recipe.command=SELECT" style="min-width:150px;height:64px">Use for Start</button>
         <div style="flex:1;font-size:16px;line-height:1.3;padding-left:6px">
           <div id="rcResult" data-tag="Recipe.result"></div>
-          <div id="rcProblem" data-tag="Recipe.problem" style="color:var(--red);font-weight:700"></div>
-          <div class="muted">For Start: <b id="rcSelected" data-tag="Recipe.selected"></b></div>
+          <div id="rcProblem" data-tag="Recipe.problem" style="color:var(--red);font-weight:700;font-size:15px;line-height:1.15"></div>
         </div>
       </div>
     </div>
@@ -251,8 +251,8 @@
     <button class="btn nav" data-screen="recipes"><svg><use href="#i-pencil"/></svg>Recipes</button>
     <button class="btn nav" data-screen="alarms"><svg><use href="#i-bell"/></svg>Alarms</button>
     <button class="btn nav" data-screen="trends"><svg><use href="#i-trend"/></svg>Trends</button>
-    <button class="btn nav" data-screen="manual" data-level="1"><svg><use href="#i-hand"/></svg>Manual</button>
-    <button class="btn nav" data-screen="setup" data-level="1"><svg><use href="#i-gear"/></svg>Setup</button>
+    <button class="btn nav" data-screen="manual" data-level="2"><svg><use href="#i-hand"/></svg>Manual</button>
+    <button class="btn nav" data-screen="setup" data-level="2"><svg><use href="#i-gear"/></svg>Setup</button>
     <div class="spacer"></div>
     <div id="tower" title="Light tower" style="display:flex;flex-direction:column;gap:3px" data-tag="Sts.lightRed / lightAmber / lightGreen">
       <span class="lamp" id="towerR"></span><span class="lamp" id="towerA"></span><span class="lamp" id="towerG"></span>
@@ -283,21 +283,30 @@
       <button class="btn" id="cfNo">No</button><button class="btn" id="cfYes" style="font-weight:700">Yes</button>
     </div>
   </div>
+  <div class="popup" id="popStop" style="left:240px;top:200px;width:800px">
+    <h2>Stop the run?</h2>
+    <div style="font-size:18px;margin-bottom:14px">Gas and microwave go off and the chamber pumps back to base pressure. Then:</div>
+    <div class="row" style="gap:14px">
+      <button class="btn" id="stopStay" style="min-width:250px" data-tag="Cmd.stop">Stay under vacuum</button>
+      <button class="btn" id="stopVent" style="min-width:250px" data-tag="Cmd.stopAndVent">Vent to atmosphere</button>
+      <span style="flex:1"></span><button class="btn" id="stopCancel">Cancel</button>
+    </div>
+  </div>
   <div class="popup" id="popPick" style="left:60px;top:120px;width:1160px">
     <h2>Select the recipe Start will run</h2>
     <div id="pickList" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="pickCancel">Cancel</button></div>
   </div>
   <div class="popup" id="popWhy" style="left:290px;top:180px;width:700px">
-    <h2>Start is blocked because:</h2>
+    <h2>Start is locked because:</h2>
     <div id="whyList" style="font-size:22px;line-height:1.8"></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="whyClose">Close</button></div>
   </div>
-  <div class="popup" id="popLogin" style="left:340px;top:200px;width:600px">
+  <div class="popup" id="popLogin" style="left:240px;top:200px;width:800px">
     <h2>Log in</h2>
     <div class="muted" style="font-size:16px;margin-bottom:12px">Prototype: pick a level. The panel uses Weintek user accounts with passwords; auto logout after 300 s.</div>
     <div class="row" style="gap:14px">
-      <button class="btn" data-login="0">Operator</button><button class="btn" data-login="1">Engineer</button><button class="btn" data-login="2">Admin</button>
+      <button class="btn" data-login="0">Operator</button><button class="btn" data-login="1">Recipe Tech</button><button class="btn" data-login="2">Engineer</button><button class="btn" data-login="3">Admin</button>
       <span style="flex:1"></span><button class="btn" id="loginCancel">Cancel</button>
     </div>
   </div>
@@ -319,7 +328,7 @@
     <label><input type="checkbox" data-fault="doorComm"> Door drive not communicating</label>
     <label><input type="checkbox" data-fault="bigLeak"> Big chamber leak</label>
     <label><input type="checkbox" data-fault="noEndpoint"> Endpoint never comes</label>
-    <div class="note">Tags, enums and texts follow GVL_HMI v2. The simulator is a stand-in for the PLC, not its logic.</div>
+    <div class="note">Tags, enums and texts follow GVL_HMI v3 (Logic PR #8). The simulator is a stand-in for the PLC, not its logic.</div>
   </div>
 </div>
 

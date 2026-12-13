@@ -23,20 +23,21 @@ const SIM = {
 function exampleStep(over) { return Object.assign(newRecipeStep(), { enabled: true }, over); }
 function makeExampleRecipes() {
   for (let i = 0; i <= MAX_RECIPES; i++) SIM.recipes.push(newRecipe());
-  SIM.recipes[1] = { name: 'O2 descum', comment: 'Short clean before bonding', steps: SIM.recipes[1].steps };
+  SIM.recipes[1] = { name: 'O2 descum', comment: 'Short clean before bonding', ventAfterRun: false, steps: SIM.recipes[1].steps };
   SIM.recipes[1].steps[1] = exampleStep({ mfcSp_sccm: [0, 200, 0, 0, 0], pressureSp_mbar: 0.8,
     powerSp_W: 300, processTime_s: 60 });
-  SIM.recipes[2] = { name: 'Resist strip EPD', comment: 'Ends on endpoint slope, 30 s overetch', steps: SIM.recipes[2].steps };
+  SIM.recipes[2] = { name: 'Resist strip EPD', comment: 'Ends on endpoint slope, 30 s overetch', ventAfterRun: true, steps: SIM.recipes[2].steps };
   SIM.recipes[2].steps[1] = exampleStep({ mfcSp_sccm: [0, 400, 50, 0, 0], pressureSp_mbar: 1.2,
     powerSp_W: 800, endMode: E.EndMode.EPD_SLOPE, processTime_s: 300, endpointDelay_s: 15,
     endpointSlope_pctPer10s: 1, overetch_s: 30 });
-  SIM.recipes[3] = { name: 'CF4/O2 etch', comment: 'Two steps: etch then O2 clean', steps: SIM.recipes[3].steps };
+  SIM.recipes[3] = { name: 'CF4/O2 etch', comment: 'Two steps: etch then O2 clean', ventAfterRun: false, steps: SIM.recipes[3].steps };
   SIM.recipes[3].steps[1] = exampleStep({ mfcSp_sccm: [0, 100, 0, 0, 80], pressureSp_mbar: 0.6,
     powerSp_W: 500, processTime_s: 90 });
   SIM.recipes[3].steps[2] = exampleStep({ mfcSp_sccm: [0, 300, 0, 0, 0], pressureSp_mbar: 0.8,
     powerSp_W: 400, processTime_s: 45 });
   for (let i = 1; i <= MAX_RECIPES; i++) R.names[i] = SIM.recipes[i].name;
   R.selected = 1; S.recipeNumber = 1; S.recipeName = SIM.recipes[1].name;
+  SIM.loaded = 0;   // recipe number now on the edit screen (for the unsaved-changes check)
 }
 
 // ---------- alarms ----------
@@ -93,7 +94,7 @@ let leakStart = null;
 function sequenceRunning() {
   return [US.STARTING, US.EXECUTE, US.HOLDING, US.HELD, US.UNHOLDING, US.STOPPING, US.COMPLETING].includes(S.unitState);
 }
-function enterState(st) { S.unitState = st; unitTimer.t = 0; }
+function enterState(st) { S.unitState = st; unitTimer.t = 0; unitTimer.started = Math.random(); }
 
 // ---------- one PLC scan ----------
 function plcScan(dtReal) {
@@ -104,7 +105,7 @@ function plcScan(dtReal) {
   // Buttons: read once, then clear (the PLC clears Set ON buttons)
   const pressed = {};
   for (const k of ['start', 'stop', 'abort', 'reset', 'hold', 'unhold', 'skipStep', 'pumpdown', 'vent',
-                   'doorOpen', 'doorClose', 'alarmAck', 'alarmReset', 'applySettings']) { pressed[k] = C[k]; C[k] = false; }
+                   'doorOpen', 'doorClose', 'alarmAck', 'alarmReset', 'applySettings', 'stopAndVent']) { pressed[k] = C[k]; C[k] = false; }
 
   if (pressed.alarmAck) ackAlarms();
   if (pressed.alarmReset || pressed.reset) resetAlarms();
@@ -159,8 +160,7 @@ function unitStateMachine(p, dt) {
       break;
     case US.IDLE:
       S.statusText = S.canStart ? 'Idle. Ready to start.' : 'Idle. Start is blocked: see start conditions.';
-      if (p.start && S.canStart) enterState(US.STARTING);
-      if (p.stop) enterState(US.STOPPED);
+      if (p.start && S.canStart) enterState(US.STARTING);   // Stop does nothing here: nothing is running
       break;
     case US.STARTING:
       S.statusText = 'Starting: loading recipe';
@@ -168,8 +168,8 @@ function unitStateMachine(p, dt) {
       break;
     case US.EXECUTE:
       if (p.hold) enterState(US.HOLDING);
-      if (p.stop) enterState(US.STOPPING);
-      if (exec.done) enterState(US.COMPLETING);
+      if (p.stop || p.stopAndVent) { exec.ventAtEnd = p.stopAndVent; enterState(US.STOPPING); }
+      if (exec.done) { exec.ventAtEnd = exec.running.ventAfterRun; enterState(US.COMPLETING); }
       break;
     case US.HOLDING:
       S.statusText = 'Holding: turning microwave and gas off';
@@ -179,7 +179,7 @@ function unitStateMachine(p, dt) {
       S.statusText = anyAlarmAtLeast(E.AlarmSeverity.HOLD) ? 'Held by an alarm. Fix it, press Reset, then Unhold.'
                                                             : 'Held. Press Unhold to continue or Stop to end.';
       if (p.unhold && !anyAlarmAtLeast(E.AlarmSeverity.HOLD)) enterState(US.UNHOLDING);
-      if (p.stop) enterState(US.STOPPING);
+      if (p.stop || p.stopAndVent) { exec.ventAtEnd = p.stopAndVent; enterState(US.STOPPING); }
       break;
     case US.UNHOLDING:
       S.statusText = 'Resuming: restoring gas and power';
@@ -200,7 +200,7 @@ function unitStateMachine(p, dt) {
       if (unitTimer.t > 1) enterState(US.ABORTED);
       break;
     case US.ABORTED:
-      S.statusText = 'Aborted. Fix the cause, then press Reset.';
+      S.statusText = 'Aborted. Press Reset to go to Stopped.';
       if (p.reset) enterState(US.CLEARING);
       break;
     case US.CLEARING:
@@ -286,15 +286,21 @@ function endpointReached(st, dt) {
   exec.slopeRef = sig; exec.slopeT = 0;
   return change < st.endpointSlope_pctPer10s;
 }
-// Purge, then vent if set. Returns TRUE when done.
+// After a run or Stop: purge, pump back to base pressure (always), then vent only if asked
+// (recipe's ventAfterRun, or Stop and vent). Returns TRUE when done.
 function shutdown(dt) {
   exec.phaseTime += dt;
-  if (S.stepPhase !== PH.PURGE && S.stepPhase !== PH.VENT) nextPhase(PH.PURGE);
+  if (![PH.PURGE, PH.PUMPDOWN, PH.VENT].includes(S.stepPhase) || exec.shutdownStarted !== unitTimer.started) {
+    nextPhase(PH.PURGE); exec.shutdownStarted = unitTimer.started;
+  }
   if (S.stepPhase === PH.PURGE) {
     S.statusText = 'Purging: gas off, pumping out';
-    if (exec.phaseTime >= SET.purgeTime_s) {
-      if (SET.ventAfterRecipe && S.chamberState !== CH.ATMOSPHERE) { nextPhase(PH.VENT); vac.request = 'VENT'; } else return true;
-    }
+    if (exec.phaseTime >= SET.purgeTime_s) { nextPhase(PH.PUMPDOWN); vac.request = 'PUMP'; }
+  } else if (S.stepPhase === PH.PUMPDOWN) {
+    S.statusText = 'Pumping back to base pressure';
+    if (S.chamberState === CH.AT_BASE) {
+      if (exec.ventAtEnd) { nextPhase(PH.VENT); vac.request = 'VENT'; } else { S.stepPhase = PH.NONE; return true; }
+    } else if (vac.request === 'NONE' && S.chamberState !== CH.PUMPING) vac.request = 'PUMP';
   } else {
     S.statusText = 'Venting to atmosphere';
     if (S.chamberState === CH.ATMOSPHERE) { S.stepPhase = PH.NONE; return true; }
@@ -345,7 +351,7 @@ function doorSequence(dt) {
   const maint = S.unitMode === E.UnitMode.MAINTENANCE;
   if (M.doorStop) { door.request = 'NONE'; M.doorStop = false; }
   if (M.doorResetFault) { M.doorResetFault = false; }
-  if (S.doorFault || !S.doorCommOk) door.request = 'NONE';
+  if (S.doorFault || !S.doorCommOk || S.unitState === US.ABORTING) door.request = 'NONE';   // Abort stops the door
   else if (maint && M.doorJogOpen) speed = -SET.doorOpenJogSpeed;
   else if (maint && M.doorJogClose) speed = SET.doorCloseJogSpeed;
   else if (door.request === 'OPEN') {
@@ -585,6 +591,7 @@ function recipeProblem(rec) {
   return '';
 }
 function recipeManager() {
+  R.editUnsaved = SIM.loaded >= 1 && JSON.stringify(R.edit) !== JSON.stringify(SIM.recipes[SIM.loaded]);
   if (R.command === E.RecipeCmd.NONE) return;
   const cmd = R.command, n = R.number;
   R.problem = '';
@@ -592,21 +599,22 @@ function recipeManager() {
   const locked = sequenceRunning();
   if (cmd === E.RecipeCmd.LOAD) {
     if (!inRange) { R.result = E.CmdResult.ERR_INDEX; R.problem = 'Recipe number must be 1-20'; }
-    else { R.edit = JSON.parse(JSON.stringify(SIM.recipes[n])); R.result = E.CmdResult.OK; }
+    else { R.edit = JSON.parse(JSON.stringify(SIM.recipes[n])); SIM.loaded = n; R.result = E.CmdResult.OK; }
   } else if (cmd === E.RecipeCmd.VALIDATE || cmd === E.RecipeCmd.SAVE) {
     const why = recipeProblem(R.edit);
     if (cmd === E.RecipeCmd.SAVE && !inRange) { R.result = E.CmdResult.ERR_INDEX; R.problem = 'Recipe number must be 1-20'; }
     else if (cmd === E.RecipeCmd.SAVE && locked && n === S.recipeNumber) { R.result = E.CmdResult.ERR_LOCKED; R.problem = 'Can not change the recipe while one is running'; }
     else if (why) { R.result = E.CmdResult.ERR_INVALID; R.problem = why; }
     else {
-      if (cmd === E.RecipeCmd.SAVE) { SIM.recipes[n] = JSON.parse(JSON.stringify(R.edit)); R.names[n] = R.edit.name; }
+      if (cmd === E.RecipeCmd.SAVE) { SIM.recipes[n] = JSON.parse(JSON.stringify(R.edit)); R.names[n] = R.edit.name; SIM.loaded = n; }
       R.result = E.CmdResult.OK;
     }
   } else if (cmd === E.RecipeCmd.CLEAR) {
-    R.edit = newRecipe(); R.result = E.CmdResult.OK;
+    R.edit = newRecipe(); SIM.loaded = 0; R.result = E.CmdResult.OK;
   } else if (cmd === E.RecipeCmd.SELECT) {
     if (!inRange) { R.result = E.CmdResult.ERR_INDEX; R.problem = 'Recipe number must be 1-20'; }
     else if (locked) { R.result = E.CmdResult.ERR_LOCKED; R.problem = 'Can not change the recipe while one is running'; }
+    else if (n === SIM.loaded && R.editUnsaved) { R.result = E.CmdResult.ERR_INVALID; R.problem = `Recipe ${n} has unsaved changes: press Save first`; }
     else if (recipeProblem(SIM.recipes[n])) { R.result = E.CmdResult.ERR_INVALID; R.problem = recipeProblem(SIM.recipes[n]); }
     else { R.selected = n; S.recipeNumber = n; S.recipeName = SIM.recipes[n].name; R.result = E.CmdResult.OK; }
   }

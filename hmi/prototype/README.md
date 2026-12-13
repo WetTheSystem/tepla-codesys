@@ -6,15 +6,16 @@ code before they are built in EasyBuilder Pro. Open `index.html` in Chrome or Ed
 - **Panel size**: 1280 × 800, the cMT3108XH. The page scales it to the window.
 - **Look**: taken from Thomas's EBPro demo (`stspecvd_weintek.cmtp`): grey raised buttons, grey
   instrument boxes with a hard shadow, measured values in navy and setpoints in black.
-- **Tags**: every object reads or writes a real `GVL_HMI` v2 tag (`js/tags.js` mirrors
+- **Tags**: every object reads or writes a real `GVL_HMI` v3 tag (`js/tags.js` mirrors
   `plc/src/contract`). On the simulator panel (bottom right), tick **Show tag names** to see the
   tag behind each object. That is the binding to use in EBPro.
 - **Simulated PLC** (`js/plc_sim.js`): it plays the PLC so every button does something. Its status
   texts, alarm numbers, start blockers and recipe check messages match `plc/src/logic`. It is a
   stand-in, not the PLC logic. The simulator panel also sets speed (x1/x5/x20) and injects faults
   (E-stop, MFC low flow, door fault and others).
-- **Users**: tap the user button to pick Operator, Engineer or Admin. There are no passwords here;
-  the panel uses Weintek accounts.
+- **Users**: tap the user button to pick Operator, Recipe Tech, Engineer or Admin. There are no
+  passwords here; the panel uses Weintek accounts. Recipe Tech can edit, save and run recipes but
+  not Manual, Settings or Setup.
 
 ## Files
 
@@ -22,7 +23,7 @@ code before they are built in EasyBuilder Pro. Open `index.html` in Chrome or Ed
 |---|---|
 | `index.html` | the screens: header, alarm bar, Run, Recipes, Alarms, Trends, Manual, Setup, popups |
 | `css/hmi.css` | colours and sizes (the demo's style in one place) |
-| `js/tags.js` | GVL_HMI v2 with the same names, nesting and [0..n] arrays |
+| `js/tags.js` | GVL_HMI v3 with the same names, nesting and [0..n] arrays |
 | `js/data.js` | alarm list and enum texts, generated: `python3 tools/hmi_proto_data.py hmi/prototype/js/data.js docs/alarms.csv hmi/spec/state_texts.csv` |
 | `js/plc_sim.js` | the simulated PLC |
 | `js/hmi.js` | what each HMI object does |

@@ -1,4 +1,4 @@
-// GVL_HMI v2 as a JavaScript object. Same names, same nesting, same [0..n] arrays as
+// GVL_HMI v3 as a JavaScript object. Same names, same nesting, same [0..n] arrays as
 // plc/src/contract/*.st, so every binding in the prototype is the tag the EBPro object will use.
 // Enum values are plain numbers, as they arrive on the Weintek panel (INT).
 
@@ -17,7 +17,7 @@ const E = {
   SystemTest: { NONE: 0, LEAK_UP: 1, MFC_FLOW: 2, MFC_PRESS: 3 },
 };
 
-const HMI_INTERFACE_VERSION = 2;
+const HMI_INTERFACE_VERSION = 3;
 const MAX_RECIPES = 20;
 const MAX_STEPS = 10;
 
@@ -40,7 +40,7 @@ function newRecipeStep() {
 function newRecipe() {
   const steps = [];
   for (let i = 0; i <= MAX_STEPS; i++) steps.push(newRecipeStep());
-  return { name: '', comment: '', steps };
+  return { name: '', comment: '', ventAfterRun: false, steps };   // ventAfterRun: v3, FALSE = stay under vacuum after the run
 }
 function newDevice() {
   return { pbAuto: false, pbManual: false, pbOn: false, pbOff: false,
@@ -50,8 +50,9 @@ function newDevice() {
 const GVL_HMI = {
   Cmd: { start: false, stop: false, abort: false, reset: false, hold: false, unhold: false,
          skipStep: false, pumpdown: false, vent: false, doorOpen: false, doorClose: false,
-         alarmAck: false, alarmReset: false, applySettings: false, modeRequest: 1, heartbeat: 0 },
-  Sts: { interfaceVersion: 2, heartbeatEcho: 0, hmiCommOk: true, statusText: '', vacuumText: '',
+         alarmAck: false, alarmReset: false, applySettings: false, modeRequest: 1, heartbeat: 0,
+         stopAndVent: false },   // stopAndVent: v3, Stop that vents at the end
+  Sts: { interfaceVersion: 3, heartbeatEcho: 0, hmiCommOk: true, statusText: '', vacuumText: '',
          doorText: '', unitState: 0, unitMode: 1, stepPhase: 0, chamberState: 1, canStart: false,
          startBlockers: 0, lastResult: 0, recipeNumber: 0, recipeName: '', stepNumber: 0,
          stepCount: 0, stepElapsed_s: 0, stepRemaining_s: 0, runElapsed_s: 0,
@@ -65,7 +66,7 @@ const GVL_HMI = {
          lightRed: false, horn: false },
   Set: { basePressure_mbar: 1.0, crossoverPressure_mbar: 100, interlockPressure_mbar: 900,
          maxPressureWithGas_mbar: 12.5, pumpdownTimeout_s: 100, ventTimeout_s: 90,
-         overventTime_s: 5, purgeTime_s: 0, ventAfterRecipe: true, leakCheckTime_s: 60,
+         overventTime_s: 5, purgeTime_s: 0, leakCheckTime_s: 60,   // v3: ventAfterRecipe moved into each recipe (ventAfterRun)
          leakAllowed_mbarPerMin: 0.1,
          gasName: ['', 'O2 500', 'N2 500', 'AR 500', 'CF4 200'],
          mfcFullScale_sccm: [0, 500, 500, 500, 200], mfcAlarm_pct: [0, 5, 5, 5, 5],
@@ -77,7 +78,8 @@ const GVL_HMI = {
          doorCloseJogDecel: 50, doorInitialClosePulses: 140000, doorInitialCloseSpeed: 9000,
          doorInitialCloseAccel: 50, doorInitialCloseDecel: 50 },
   Recipe: { command: 0, number: 1, result: 0, selected: 0, edit: newRecipe(),
-            names: new Array(MAX_RECIPES + 1).fill(''), problem: '' },
+            names: new Array(MAX_RECIPES + 1).fill(''), problem: '',
+            editUnsaved: false },   // editUnsaved: v3, edit screen differs from the stored recipe
   Manual: { vacuumValve: newDevice(), ventValve: newDevice(), microwave: newDevice(),
             pressureControl: newDevice(), mfc1: newDevice(), mfc2: newDevice(), mfc3: newDevice(),
             mfc4: newDevice(), mfcSp_sccm: [0, 0, 0, 0, 0], powerSp_W: 0, pressureSp_mbar: 0,

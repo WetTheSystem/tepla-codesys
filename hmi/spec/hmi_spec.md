@@ -67,7 +67,7 @@ would be refused (using `Sts.canStart`, `Sts.unitState`, `Manual.*.manualAllowed
 are not left wondering why nothing happened. After a command the HMI shows `Sts.lastResult` or
 `Recipe.result` in words.
 
-Confirmation popups (Weintek "Confirmation" option, 10 s timeout): Stop, Skip Step, Vent,
+Confirmation popups (Weintek "Confirmation" option, 10 s timeout): Skip Step, Vent,
 Door Open, Save Recipe, Apply Settings, Start Test. **Abort never asks** and is always enabled.
 
 ### Naming inside the EBPro project
@@ -116,7 +116,7 @@ Built in the Common Window so it is the same everywhere.
 | # | Window | Opens from | Min. user level | Replaces old screen |
 |---|---|---|---|---|
 | 10 | Run | footer | Operator | Main |
-| 20 | Recipes | footer | Operator (view, select), Engineer (edit, save) | Recipe |
+| 20 | Recipes | footer | Operator (view, select), Recipe Tech (edit, save) | Recipe |
 | 30 | Alarms | footer, alarm bar | Operator (ack), Engineer (reset) | Alarm strings |
 | 40 | Trends | footer | Operator | none |
 | 50 | Manual | footer | Engineer | Manual Control |
@@ -165,8 +165,8 @@ Purpose: everything an operator needs for a normal run without leaving the scree
 | Endpoint | `Sts.endpointSignal`, `Sts.endpointStart` | |
 | Gas rows 1-4 | `Set.gasName`, `Sts.mfcSp_sccm`, `Sts.mfcFlow_sccm`, `Sts.mfcOn`, `Sts.mfcFault` | row greyed when off; "FAULT" red |
 | Select recipe | popup 101 (pick list `Recipe.names`) → writes `Recipe.number`, then `Recipe.command` = SELECT | Idle, Stopped, Complete |
-| Start | `Cmd.start` | visible when `Sts.canStart`; otherwise a grey "Why can't I start?" button opens popup 102 listing `Sts.startBlockers` reasons |
-| Stop | `Cmd.stop` (confirm) | Execute, Held |
+| Start | `Cmd.start` | visible when `Sts.canStart`; otherwise the same button shows a greyed play icon and "View Start Locks", and opens popup 102 listing `Sts.startBlockers` reasons |
+| Stop | `Cmd.stop` or `Cmd.stopAndVent` | Execute, Held. The Stop popup offers "Stay under vacuum" (`Cmd.stop`) or "Vent to atmosphere" (`Cmd.stopAndVent`), plus Cancel. Both purge and pump back to base pressure first |
 | Hold / Unhold | `Cmd.hold` / `Cmd.unhold` | Hold in Execute; Unhold in Held |
 | Reset | `Cmd.reset` | Stopped, Aborted, Complete |
 | Skip step | `Cmd.skipStep` (confirm) | Execute, Engineer and up |
@@ -189,6 +189,8 @@ gloved sizes; a 10-column table would not.
 |---|---|---|
 | Pick list | `Recipe.names` | tap a name → `Recipe.number` = n, `Recipe.command` = LOAD |
 | Name, comment | `Recipe.edit.name`, `Recipe.edit.comment` | ASCII keyboard popup |
+| After the run | `Recipe.edit.ventAfterRun` | toggle in the recipe header (on every step page): "STAY UNDER VACUUM" (default) or "VENT". The chamber always pumps back to base pressure first |
+| Unsaved changes | `Recipe.editUnsaved` | amber "UNSAVED CHANGES" next to the step strip; "Use for Start" is refused until Save |
 | Step enable | `...steps[n].enabled` | toggle "STEP ON / OFF" |
 | End mode | `...steps[n].endMode` | 4-way multi-state switch; only the fields for that mode are shown |
 | Gas 1-4 setpoints | `...steps[n].mfcSp_sccm[i]` | label from `Set.gasName`; limit 0 to `Set.mfcFullScale_sccm` |
@@ -281,7 +283,8 @@ Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm
 | Level | Who | Can |
 |---|---|---|
 | Operator (no login) | lab users | run, select recipe, view everything, ack alarms, Abort |
-| Engineer | process engineers | + edit/save recipes, Manual mode, Settings, reset alarms, skip step, system tests |
+| Recipe Tech | operators trusted to cycle and test recipes (Thomas, 2026-12-13) | + edit and save recipes |
+| Engineer | process engineers | + Manual mode, Settings, reset alarms, skip step, system tests |
 | Admin | Thomas / maintenance | + Maintenance mode, door and pressure setup, analog scaling, users |
 
 Auto logout back to Operator after 300 s without a touch (same as the old 300 s timer).
