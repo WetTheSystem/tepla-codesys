@@ -1,7 +1,7 @@
 // Unit control: the machine's state (PackML-lite) and mode.
 // Rockwell analogy: one sequencer for the whole machine. The equipment modules and the recipe
 // executor do not get commands one by one; they read GVL_Unit.state and act on it
-// (EXECUTE = run, HOLDING/HELD = RF and gas off, STOPPING/COMPLETING = purge and vent,
+// (EXECUTE = run, HOLDING/HELD = RF and gas off, STOPPING/COMPLETING = purge, pump to base, vent if asked,
 // ABORTING = everything off now).
 
 TYPE ST_StartBlockers :
@@ -24,7 +24,8 @@ VAR_GLOBAL
     runningRecipeNumber : INT;            // recipe number the locked copy came from
     // Feedback from the recipe executor (PR 5). Each is TRUE when that part is finished.
     allStepsDone     : BOOL;  // every enabled recipe step has run
-    shutdownDone     : BOOL;  // purge and vent after the steps (or after Stop) are finished
+    shutdownDone     : BOOL;  // purge, pump to base and (if asked) vent after the steps or Stop are finished
+    ventWhenDone     : BOOL;  // vent after the shutdown: the recipe's ventAfterRun, or Stop and Vent
     resumeDone       : BOOL;  // after Unhold: gas and power are back and stable
 END_VAR
 // object: GVL_Unit
@@ -136,11 +137,13 @@ E_UnitState.STARTING:
 
 E_UnitState.EXECUTE:
     // Recipe executor runs the steps; its statusText says what it is doing
-    IF GVL_Buttons.pressed.stop THEN
+    IF GVL_Buttons.pressed.stop OR GVL_Buttons.pressed.stopAndVent THEN
+        GVL_Unit.ventWhenDone := GVL_Buttons.pressed.stopAndVent;
         GVL_Unit.state := E_UnitState.STOPPING;
     ELSIF GVL_Buttons.pressed.hold OR GVL_Alarms.summary.holdActive THEN
         GVL_Unit.state := E_UnitState.HOLDING;
     ELSIF GVL_Unit.allStepsDone THEN
+        GVL_Unit.ventWhenDone := GVL_Unit.runningRecipe.ventAfterRun;
         GVL_Unit.state := E_UnitState.COMPLETING;
     END_IF
 
@@ -161,7 +164,8 @@ E_UnitState.HELD:
     ELSE
         GVL_HMI.Sts.statusText := 'Held. Press Unhold to continue or Stop to end.';
     END_IF
-    IF GVL_Buttons.pressed.stop THEN
+    IF GVL_Buttons.pressed.stop OR GVL_Buttons.pressed.stopAndVent THEN
+        GVL_Unit.ventWhenDone := GVL_Buttons.pressed.stopAndVent;
         GVL_Unit.state := E_UnitState.STOPPING;
     ELSIF GVL_Buttons.pressed.unhold AND NOT GVL_Alarms.summary.holdActive THEN
         GVL_Unit.resumeDone := FALSE;
@@ -179,8 +183,12 @@ E_UnitState.UNHOLDING:
     END_IF
 
 E_UnitState.STOPPING:
-    // Operator pressed Stop: recipe executor purges and vents, then reports shutdownDone
-    GVL_HMI.Sts.statusText := 'Stopping: purging and venting';
+    // Operator pressed Stop: recipe executor purges, pumps to base (and vents if asked), then reports shutdownDone
+    IF GVL_Unit.ventWhenDone THEN
+        GVL_HMI.Sts.statusText := 'Stopping: purging, pumping to base pressure, then venting';
+    ELSE
+        GVL_HMI.Sts.statusText := 'Stopping: purging and pumping to base pressure';
+    END_IF
     timedOut := stateTimer.ET > STOP_TIMEOUT;
     IF GVL_Unit.shutdownDone THEN
         GVL_Unit.state := E_UnitState.STOPPED;
@@ -189,8 +197,12 @@ E_UnitState.STOPPING:
     END_IF
 
 E_UnitState.COMPLETING:
-    // All steps done: recipe executor purges and vents, then reports shutdownDone
-    GVL_HMI.Sts.statusText := 'Recipe finished: purging and venting';
+    // All steps done: recipe executor purges, pumps to base (and vents if the recipe says so), then reports shutdownDone
+    IF GVL_Unit.ventWhenDone THEN
+        GVL_HMI.Sts.statusText := 'Recipe finished: purging, pumping to base pressure, then venting';
+    ELSE
+        GVL_HMI.Sts.statusText := 'Recipe finished: purging and pumping to base pressure';
+    END_IF
     timedOut := stateTimer.ET > STOP_TIMEOUT;
     IF GVL_Unit.shutdownDone THEN
         GVL_Unit.state := E_UnitState.COMPLETE;
@@ -216,7 +228,7 @@ E_UnitState.ABORTING:
 E_UnitState.ABORTED:
     // Safe. Waiting for the operator to fix the cause and press Reset
     IF rfAndGasOff THEN
-        GVL_HMI.Sts.statusText := 'Aborted. Fix the cause, then press Reset.';
+        GVL_HMI.Sts.statusText := 'Aborted. Press Reset to go to Stopped.';
     ELSE
         GVL_HMI.Sts.statusText := 'Aborted, but microwave or gas is still on: check outputs';
     END_IF

@@ -1,5 +1,6 @@
 // Recipe executor: runs the locked recipe (GVL_Unit.runningRecipe) step by step while the unit is
-// in EXECUTE, and runs the purge and vent after the steps (COMPLETING) or after Stop (STOPPING).
+// in EXECUTE, and after the steps (COMPLETING) or after Stop (STOPPING) it purges, pumps back to
+// base pressure, and vents only if GVL_Unit.ventWhenDone (the recipe's ventAfterRun, or Stop and Vent).
 // It drives the equipment modules only through their GVL_xxx.command and setpoints.
 // Fixes from the old processControl: reads the locked copy, never the editable recipe; the step
 // number is checked against the array size before it is used; every wait has a timeout.
@@ -18,8 +19,9 @@ TYPE E_RecipeStep :
     END_STEP             := 70,  // microwave off; on to the next step
     ALL_STEPS_DONE       := 75,  // every step has run; waiting for the unit to start the shutdown
     PURGE                := 80,  // gas and power off, throttle open, pumping out for purgeTime_s
-    VENT                 := 85,  // venting to atmosphere (if ventAfterRecipe)
-    SHUTDOWN_DONE        := 90   // purge and vent finished
+    PUMP_TO_BASE         := 82,  // pumping the chamber back to base pressure (always, after every run or Stop)
+    VENT                 := 85,  // venting to atmosphere (only if ventWhenDone)
+    SHUTDOWN_DONE        := 90   // shutdown finished: at base pressure, or vented
 ) INT;
 END_TYPE
 
@@ -315,10 +317,20 @@ E_RecipeStep.PURGE:
         GVL_Pressure.command := E_PressureCommand.OPEN;
     END_IF
     IF stepTimer.ET >= SecondsToTime(GVL_Persist.settings.purgeTime_s) AND GVL_Gas.step = E_GasStep.IDLE THEN
-        IF GVL_Persist.settings.ventAfterRecipe THEN
+        GVL_Recipe.step := E_RecipeStep.PUMP_TO_BASE;
+    END_IF
+
+E_RecipeStep.PUMP_TO_BASE:
+    // Pump back down to base pressure (the vacuum module has its own timeouts and alarms)
+    GVL_HMI.Sts.statusText := 'Pumping back to base pressure';
+    GVL_HMI.Sts.stepPhase := E_StepPhase.PUMPDOWN;
+    IF entering THEN
+        GVL_Vacuum.command := E_VacuumCommand.PUMPDOWN;
+    ELSIF GVL_Vacuum.atBasePressure THEN
+        IF GVL_Unit.ventWhenDone THEN
             GVL_Recipe.step := E_RecipeStep.VENT;
         ELSE
-            GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;
+            GVL_Recipe.step := E_RecipeStep.SHUTDOWN_DONE;   // stays under vacuum, roughing valve open
         END_IF
     END_IF
 

@@ -1,6 +1,6 @@
 """Write the GVL_HMI tag table (Markdown) from the contract .st files.
 
-Usage: python3 tools/hmi_tag_table.py docs/GVL_HMI_v2.md plc/src/contract/*.st
+Usage: python3 tools/hmi_tag_table.py docs/GVL_HMI_v3.md plc/src/contract/*.st
 Each GVL_HMI member is expanded down to plain values so the HMI side sees the
 exact tag path the Weintek CODESYS V3 driver will show.
 """
@@ -11,7 +11,7 @@ DECL = re.compile(r'^\s*(\w+)\s*:\s*([^:;]+?)\s*(?::=\s*([^;]+))?;\s*(?://\s*(.*
 # HMI writes these top-level members; the PLC writes everything else
 HMI_WRITES = {'Cmd', 'Set', 'Recipe', 'Manual', 'Test'}
 # ...except these feedback members inside them, which only the PLC writes
-PLC_FEEDBACK = {'result', 'selected', 'names', 'problem', 'inManual', 'isOn', 'manualAllowed',
+PLC_FEEDBACK = {'result', 'selected', 'names', 'problem', 'editUnsaved', 'inManual', 'isOn', 'manualAllowed',
                 'running', 'done', 'passed', 'measured', 'limitLow', 'limitHigh'}
 
 
