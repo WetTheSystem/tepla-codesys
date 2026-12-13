@@ -44,6 +44,7 @@ END_VAR
 VAR CONSTANT
     RESET_TIMEOUT    : TIME := T#10S;   // alarms must clear within this after Reset
     SAFE_TIMEOUT     : TIME := T#5S;    // RF and gas must be off within this (Hold, Abort)
+    ABORT_MIN_TIME   : TIME := T#500MS; // ABORTING lasts at least this long, so every module sees it
     STOP_TIMEOUT     : TIME := T#15M;   // purge + vent after Stop must finish within this
     RESUME_TIMEOUT   : TIME := T#2M;    // gas and power must be back within this after Unhold
 END_VAR
@@ -220,8 +221,9 @@ E_UnitState.COMPLETE:
 E_UnitState.ABORTING:
     // Fault or Abort: every module turns RF and gas off and closes valves; wait until RF and gas are off
     GVL_HMI.Sts.statusText := 'Aborting: microwave off, gas off, valves closing';
+    // Stay here at least ABORT_MIN_TIME so every module (vacuum, door, ...) sees ABORTING and stops
     timedOut := stateTimer.ET > SAFE_TIMEOUT;
-    IF rfAndGasOff OR timedOut THEN
+    IF (rfAndGasOff AND stateTimer.ET >= ABORT_MIN_TIME) OR timedOut THEN
         GVL_Unit.state := E_UnitState.ABORTED;  // on timeout the outputs alarm will show why
     END_IF
 

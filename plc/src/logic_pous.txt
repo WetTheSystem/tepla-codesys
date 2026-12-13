@@ -672,7 +672,7 @@ GVL_HMI.Sts.horn := GVL_Alarms.summary.unackedCount > 0;
 GVL.model.horn.permissives.0 := GVL_HMI.Sts.horn;
 ========== Unit_PRG program
   localVars stateTimer:TON, lastState:E_UnitState, timedOut:BOOL, rfAndGasOff:BOOL, selectedRecipeOk:BOOL, recipeProblem:string, selected:INT
-  localVars RESET_TIMEOUT:TIME, SAFE_TIMEOUT:TIME, STOP_TIMEOUT:TIME, RESUME_TIMEOUT:TIME
+  localVars RESET_TIMEOUT:TIME, SAFE_TIMEOUT:TIME, ABORT_MIN_TIME:TIME, STOP_TIMEOUT:TIME, RESUME_TIMEOUT:TIME
 // ---------- facts used by several states ----------
 
 rfAndGasOff := NOT GVL.model.ps_enable.ACTIVE
@@ -845,8 +845,9 @@ E_UnitState.COMPLETE:
 E_UnitState.ABORTING:
     // Fault or Abort: every module turns RF and gas off and closes valves; wait until RF and gas are off
     GVL_HMI.Sts.statusText := 'Aborting: microwave off, gas off, valves closing';
+    // Stay here at least ABORT_MIN_TIME so every module (vacuum, door, ...) sees ABORTING and stops
     timedOut := stateTimer.ET > SAFE_TIMEOUT;
-    IF rfAndGasOff OR timedOut THEN
+    IF (rfAndGasOff AND stateTimer.ET >= ABORT_MIN_TIME) OR timedOut THEN
         GVL_Unit.state := E_UnitState.ABORTED;  // on timeout the outputs alarm will show why
     END_IF
 
