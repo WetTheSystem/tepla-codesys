@@ -108,6 +108,7 @@ TYPE ST_HmiSts
   doorText : STRING(80)  // what the door is doing
   unitState : E_UnitState  // machine state (Idle, Running, Held, ...)
   unitMode : E_UnitMode  // Auto, Manual or Maintenance
+  held : BOOL  // TRUE while the run is paused by Hold (HMI swaps Hold for Continue)
   stepPhase : E_StepPhase  // part of the recipe step now running
   chamberState : E_ChamberState  // atmosphere, pumping, at base, ...
   canStart : BOOL  // TRUE when Start will be accepted
@@ -204,7 +205,7 @@ TYPE ST_HmiTest
   limitLow : REAL  // pass if measured is at or above this
   limitHigh : REAL  // ...and at or below this
 GVL GVL_Const
-  HMI_INTERFACE_VERSION : UINT := 3  // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved)
+  HMI_INTERFACE_VERSION : UINT := 3  // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved, held)
   MAX_RECIPES : INT := 20  // recipes stored in the PLC
   MAX_STEPS : INT := 10  // steps per recipe
   MAX_ALARMS : INT := 128  // alarm numbers 0-127

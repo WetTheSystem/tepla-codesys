@@ -252,6 +252,7 @@ IDLE, ABORTED or COMPLETE). Every interlock still applies.
 - `Cmd.stopAndVent`: Stop, then vent at the end. Plain `Cmd.stop` no longer vents: it purges and pumps
   back to base pressure.
 - `ST_Recipe.ventAfterRun` (default FALSE) replaces `Set.ventAfterRecipe`: venting after a run is chosen per recipe.
+- `Sts.held`: TRUE while the run is HELD (the HMI shows Continue instead of Hold).
 - `Recipe.editUnsaved`: the edit screen has changes not saved to the recipe it came from. SELECT of that
   recipe is refused (ERR_INVALID, `Recipe.problem` = 'Recipe n has unsaved changes: press Save first').
 - `HMI_INTERFACE_VERSION` = 3. Other changes with it: Abort stops the door (and blocks door jogging until

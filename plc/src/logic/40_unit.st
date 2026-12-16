@@ -275,6 +275,7 @@ GVL_HMI.Sts.startBlockers.5 := GVL_Unit.blockers.noValidRecipe;
 GVL_HMI.Sts.canStart := GVL_HMI.Sts.startBlockers = 0;
 GVL_HMI.Sts.unitState := GVL_Unit.state;
 GVL_HMI.Sts.unitMode := GVL_Unit.mode;
+GVL_HMI.Sts.held := GVL_Unit.state = E_UnitState.HELD;  // a BOOL, because the HMI shows buttons from BOOLs only
 IF GVL_Unit.state = E_UnitState.IDLE OR GVL_Unit.state = E_UnitState.STOPPED THEN
     GVL_HMI.Sts.recipeNumber := selected;  // show what Start would run
 ELSE

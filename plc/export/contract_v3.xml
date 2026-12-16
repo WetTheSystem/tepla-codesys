@@ -1332,6 +1332,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">Auto, Manual or Maintenance</xhtml>
               </documentation>
             </variable>
+            <variable name="held">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE while the run is paused by Hold (HMI swaps Hold for Continue)</xhtml>
+              </documentation>
+            </variable>
             <variable name="stepPhase">
               <type>
                 <derived name="E_StepPhase" />
@@ -2173,7 +2181,7 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <simpleValue value="3" />
           </initialValue>
           <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved)</xhtml>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved, held)</xhtml>
           </documentation>
         </variable>
         <variable name="MAX_RECIPES">

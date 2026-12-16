@@ -39,6 +39,7 @@ Interface version: `GVL_Const.HMI_INTERFACE_VERSION` = 3, shown in `GVL_HMI.Sts.
 | `GVL_HMI.Sts.doorText` | STRING(80) | PLC writes | what the door is doing |
 | `GVL_HMI.Sts.unitState` | E_UnitState (INT) | PLC writes | machine state (Idle, Running, Held, ...) |
 | `GVL_HMI.Sts.unitMode` | E_UnitMode (INT) | PLC writes | Auto, Manual or Maintenance |
+| `GVL_HMI.Sts.held` | BOOL | PLC writes | TRUE while the run is paused by Hold (HMI swaps Hold for Continue) |
 | `GVL_HMI.Sts.stepPhase` | E_StepPhase (INT) | PLC writes | part of the recipe step now running |
 | `GVL_HMI.Sts.chamberState` | E_ChamberState (INT) | PLC writes | atmosphere, pumping, at base, ... |
 | `GVL_HMI.Sts.canStart` | BOOL | PLC writes | TRUE when Start will be accepted |

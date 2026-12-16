@@ -118,6 +118,7 @@ STRUCT
     doorText         : STRING(80);        // what the door is doing
     unitState        : E_UnitState;       // machine state (Idle, Running, Held, ...)
     unitMode         : E_UnitMode;        // Auto, Manual or Maintenance
+    held             : BOOL;              // TRUE while the run is paused by Hold (HMI swaps Hold for Continue)
     stepPhase        : E_StepPhase;       // part of the recipe step now running
     chamberState     : E_ChamberState;    // atmosphere, pumping, at base, ...
     canStart         : BOOL;              // TRUE when Start will be accepted
