@@ -161,9 +161,9 @@ E_UnitState.HOLDING:
 E_UnitState.HELD:
     // Paused: waiting for Unhold (only once no HOLD alarm is on the list) or Stop
     IF GVL_Alarms.summary.holdActive THEN
-        GVL_HMI.Sts.statusText := 'Held by an alarm. Fix it, press Reset, then Unhold.';
+        GVL_HMI.Sts.statusText := 'Held by an alarm. Fix it, press Reset, then Continue.';
     ELSE
-        GVL_HMI.Sts.statusText := 'Held. Press Unhold to continue or Stop to end.';
+        GVL_HMI.Sts.statusText := 'Held. Press Continue to resume or Stop to end.';
     END_IF
     IF GVL_Buttons.pressed.stop OR GVL_Buttons.pressed.stopAndVent THEN
         GVL_Unit.ventWhenDone := GVL_Buttons.pressed.stopAndVent;
@@ -177,7 +177,13 @@ E_UnitState.UNHOLDING:
     // Resuming: recipe executor brings gas and power back, then reports resumeDone
     GVL_HMI.Sts.statusText := 'Resuming: restoring gas and power';
     timedOut := stateTimer.ET > RESUME_TIMEOUT;
-    IF GVL_Unit.resumeDone THEN
+    // Stop and Hold still work while resuming (the HMI shows them again as soon as held goes FALSE)
+    IF GVL_Buttons.pressed.stop OR GVL_Buttons.pressed.stopAndVent THEN
+        GVL_Unit.ventWhenDone := GVL_Buttons.pressed.stopAndVent;
+        GVL_Unit.state := E_UnitState.STOPPING;
+    ELSIF GVL_Buttons.pressed.hold OR GVL_Alarms.summary.holdActive THEN
+        GVL_Unit.state := E_UnitState.HOLDING;
+    ELSIF GVL_Unit.resumeDone THEN
         GVL_Unit.state := E_UnitState.EXECUTE;
     ELSIF timedOut THEN
         GVL_Unit.state := E_UnitState.HOLDING;  // could not resume: back to held
