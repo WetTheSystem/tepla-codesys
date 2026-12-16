@@ -113,21 +113,28 @@ Built in the Common Window so it is the same everywhere.
 
 ## 3. Screens and navigation
 
-| # | Window | Opens from | Min. user level | Replaces old screen |
+| # | Window | Opens from | Min. user level (EBPro class) | Replaces old screen |
 |---|---|---|---|---|
+| 4 | Common window (header, footer, Abort, alarm bar) | always shown | - | |
 | 10 | Run | footer | Operator | Main |
-| 20 | Recipes | footer | Operator (view, select), Recipe Tech (edit, save) | Recipe |
-| 30 | Alarms | footer, alarm bar | Operator (ack), Engineer (reset) | Alarm strings |
+| 20 | Recipes | footer | Operator (view, load, use for Start); Recipe Tech (A) for name, comment, vent after run, Save, Clear | Recipe |
+| 22 | Recipe steps | Recipes, "Edit steps" | Recipe Tech (A) | Recipe |
+| 30 | Alarms | footer, alarm bar | Operator | Alarm strings |
 | 40 | Trends | footer | Operator | none |
-| 50 | Manual | footer | Engineer | Manual Control |
-| 60 | Setup menu | footer | Engineer | |
-| 61 | Settings | Setup | Engineer | Settings |
-| 62 | Pressure control | Setup | Admin | DSC Setup |
-| 63 | Door setup | Setup | Admin | Door Setup |
-| 64 | System tests | Setup | Engineer, Maintenance mode | System tests |
-| 65 | Analog scaling | Setup | Admin | Analog Settings (**no tags in v2**, see section 7) |
-| 66 | Users and about | Setup | Admin | Log out |
-| 100+ | Popups: recipe pick list, confirmations, keypad, login | | | |
+| 45 | Manual | footer | Engineer (B) | Manual Control |
+| 100 | Setup menu | footer | Operator (pages below are locked) | |
+| 101 | Settings | Setup | Engineer (B) | Settings |
+| 102 | Pressure control | Setup | Admin (C) | DSC Setup |
+| 103 | Door setup | Setup | Admin (C) | Door Setup |
+| 104 | System tests | Setup | Engineer (B), Maintenance mode | System tests |
+| 105 | Analog scaling (note only, no tags yet) | Setup | Operator | Analog Settings (see section 7) |
+| 106 | Users and about | Setup | Operator | Log out |
+| 120 | Stop popup (stay under vacuum / vent) | Run, Stop | Operator | |
+| 121 | Start locks popup | Run, "View Start Locks" | Operator | |
+| 70 | Log in / log out popup (enlarged to 760x340 for gloves) | footer, Log in | - | |
+
+Window numbers 50-90 belong to the demo base project (keypads, login, system windows), so the
+app screens use 10-45 and 100-121.
 
 Navigation is flat: every main screen is one tap from the footer; Setup pages are two taps.
 Back always returns to Setup menu from a Setup page.
@@ -226,7 +233,7 @@ Needs the alarm list (numbers, text, severity) from the Logic workstream. See se
 - Data Sampling every 1 s, saved to SD card as daily files, kept 90 days; Export to USB button.
 - Each pen can be switched on/off with a big toggle (no tapping tiny legend items).
 
-### 50 Manual
+### 45 Manual
 
 Only in Manual or Maintenance mode. A mode switch (`Cmd.modeRequest`: Auto / Manual /
 Maintenance) is at the top; Maintenance needs Admin.
@@ -249,30 +256,30 @@ Extra controls: throttle Open / Close / Halt / Home, door Jog Open / Jog Close (
 door Stop, door Reset Fault, "Ignore tolerances" switch (`Manual.ignoreTolerances`, amber banner while on).
 Live values (pressure, flows, power) repeated on the right so the operator sees the effect.
 
-### 61 Settings
+### 101 Settings
 
 All `GVL_HMI.Set` members except door and pressure-controller ones, grouped as in the struct:
 Vacuum, Gas and pressure, Microwave power, Temperature. Each field has its unit and a one-line
 hint (the tag comment). Edits only take effect after **Apply** (`Cmd.applySettings`, confirm);
 `Sts.lastResult` shows whether the PLC accepted them.
 
-### 62 Pressure control
+### 102 Pressure control
 
 `Set.pressureCtlType` (MKS T2BA RS-232 / Analog), `Set.pressureFullScale_mbar`,
 throttle Open / Close / Halt / Home buttons, live `Sts.throttlePos_pct`, `Sts.pressureCtlOk`, Apply.
 
-### 63 Door setup
+### 103 Door setup
 
 Jog and initial-close speeds/accels/decels and `Set.doorInitialClosePulses`, `Set.doorAlarmDelay_s`;
 live `Sts.doorPosition`, `Sts.doorCommOk`, `Sts.doorText`; jog buttons; Apply.
 
-### 64 System tests
+### 104 System tests
 
 Maintenance mode only. Pick test (`Test.test`), MFC (`Test.mfc`, shown with its gas name),
 flow (`Test.setpoint`), Start / Abort. Result panel: running/done, PASS/FAIL big, measured
 value with limits (`Test.measured`, `Test.limitLow`, `Test.limitHigh`).
 
-### 66 Users and about
+### 106 Users and about
 
 Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm status.
 
@@ -287,7 +294,15 @@ Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm
 | Engineer | process engineers | + Manual mode, Settings, reset alarms, skip step, system tests |
 | Admin | Thomas / maintenance | + Maintenance mode, door and pressure setup, analog scaling, users |
 
-Auto logout back to Operator after 300 s without a touch (same as the old 300 s timer).
+EBPro build (TeplaHMI.cmtp): System Parameters > Security uses Enhanced security mode. Class A =
+Recipe Tech, Class B = Engineer, Class C = Admin pages, plus the built-in Administrator account.
+Accounts: `recipetech` (A), `engineer` (A, B), `admin` (all). The passwords are still the demo
+values: **set real passwords before the panel goes to the customer.** Locked buttons show
+a warning when touched; they are not hidden. Not locked yet in the build: alarm Reset and
+Skip Step (Engineer), Analog scaling and Users pages (info only for now).
+
+Auto logout back to Operator after 5 min without a touch (System Parameters > System > Auto
+logout), close to the old 300 s timer.
 Abort and alarm acknowledge are never locked.
 
 ---
