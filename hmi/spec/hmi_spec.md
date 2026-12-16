@@ -9,7 +9,9 @@ little PLC experience who troubleshoot from it. So every screen says in words wh
 is doing, every button is big, and nothing important is shown by colour alone.
 
 Generated companions (do not edit by hand):
-- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits. **Read first: 13 problems.**
+- [`driver_check.md`](driver_check.md): GVL_HMI against the Weintek CODESYS V3 driver limits (v2: no problems).
+
+Working HTML prototype of these screens: [`hmi/prototype`](../prototype/README.md).
 - [`state_texts.md`](state_texts.md) / [`state_texts.csv`](state_texts.csv): the text for every enum value.
 
 ---
@@ -65,7 +67,7 @@ would be refused (using `Sts.canStart`, `Sts.unitState`, `Manual.*.manualAllowed
 are not left wondering why nothing happened. After a command the HMI shows `Sts.lastResult` or
 `Recipe.result` in words.
 
-Confirmation popups (Weintek "Confirmation" option, 10 s timeout): Stop, Skip Step, Vent,
+Confirmation popups (Weintek "Confirmation" option, 10 s timeout): Skip Step, Vent,
 Door Open, Save Recipe, Apply Settings, Start Test. **Abort never asks** and is always enabled.
 
 ### Naming inside the EBPro project
@@ -111,21 +113,28 @@ Built in the Common Window so it is the same everywhere.
 
 ## 3. Screens and navigation
 
-| # | Window | Opens from | Min. user level | Replaces old screen |
+| # | Window | Opens from | Min. user level (EBPro class) | Replaces old screen |
 |---|---|---|---|---|
+| 4 | Common window (header, footer, Abort, alarm bar) | always shown | - | |
 | 10 | Run | footer | Operator | Main |
-| 20 | Recipes | footer | Operator (view, select), Engineer (edit, save) | Recipe |
-| 30 | Alarms | footer, alarm bar | Operator (ack), Engineer (reset) | Alarm strings |
+| 20 | Recipes | footer | Operator (view, load, use for Start); Recipe Tech (A) for name, comment, vent after run, Save, Clear | Recipe |
+| 22 | Recipe steps | Recipes, "Edit steps" | Recipe Tech (A) | Recipe |
+| 30 | Alarms | footer, alarm bar | Operator | Alarm strings |
 | 40 | Trends | footer | Operator | none |
-| 50 | Manual | footer | Engineer | Manual Control |
-| 60 | Setup menu | footer | Engineer | |
-| 61 | Settings | Setup | Engineer | Settings |
-| 62 | Pressure control | Setup | Admin | DSC Setup |
-| 63 | Door setup | Setup | Admin | Door Setup |
-| 64 | System tests | Setup | Engineer, Maintenance mode | System tests |
-| 65 | Analog scaling | Setup | Admin | Analog Settings (**no tags in v2**, see section 7) |
-| 66 | Users and about | Setup | Admin | Log out |
-| 100+ | Popups: recipe pick list, confirmations, keypad, login | | | |
+| 45 | Manual | footer | Engineer (B) | Manual Control |
+| 100 | Setup menu | footer | Operator (pages below are locked) | |
+| 101 | Settings | Setup | Engineer (B) | Settings |
+| 102 | Pressure control | Setup | Admin (C) | DSC Setup |
+| 103 | Door setup | Setup | Admin (C) | Door Setup |
+| 104 | System tests | Setup | Engineer (B), Maintenance mode | System tests |
+| 105 | Analog scaling (note only, no tags yet) | Setup | Operator | Analog Settings (see section 7) |
+| 106 | Users and about | Setup | Operator | Log out |
+| 120 | Stop popup (stay under vacuum / vent) | Run, Stop | Operator | |
+| 121 | Start locks popup | Run, "View Start Locks" | Operator | |
+| 70 | Log in / log out popup (enlarged to 760x340 for gloves) | footer, Log in | - | |
+
+Window numbers 50-90 belong to the demo base project (keypads, login, system windows), so the
+app screens use 10-45 and 100-121.
 
 Navigation is flat: every main screen is one tap from the footer; Setup pages are two taps.
 Back always returns to Setup menu from a Setup page.
@@ -163,8 +172,8 @@ Purpose: everything an operator needs for a normal run without leaving the scree
 | Endpoint | `Sts.endpointSignal`, `Sts.endpointStart` | |
 | Gas rows 1-4 | `Set.gasName`, `Sts.mfcSp_sccm`, `Sts.mfcFlow_sccm`, `Sts.mfcOn`, `Sts.mfcFault` | row greyed when off; "FAULT" red |
 | Select recipe | popup 101 (pick list `Recipe.names`) → writes `Recipe.number`, then `Recipe.command` = SELECT | Idle, Stopped, Complete |
-| Start | `Cmd.start` | visible when `Sts.canStart`; otherwise a grey "Why can't I start?" button opens popup 102 listing `Sts.startBlockers` reasons |
-| Stop | `Cmd.stop` (confirm) | Execute, Held |
+| Start | `Cmd.start` | visible when `Sts.canStart`; otherwise the same button shows a greyed play icon and "View Start Locks", and opens popup 102 listing `Sts.startBlockers` reasons |
+| Stop | `Cmd.stop` or `Cmd.stopAndVent` | Execute, Held. The Stop popup offers "Stay under vacuum" (`Cmd.stop`) or "Vent to atmosphere" (`Cmd.stopAndVent`), plus Cancel. Both purge and pump back to base pressure first |
 | Hold / Unhold | `Cmd.hold` / `Cmd.unhold` | Hold in Execute; Unhold in Held |
 | Reset | `Cmd.reset` | Stopped, Aborted, Complete |
 | Skip step | `Cmd.skipStep` (confirm) | Execute, Engineer and up |
@@ -187,6 +196,8 @@ gloved sizes; a 10-column table would not.
 |---|---|---|
 | Pick list | `Recipe.names` | tap a name → `Recipe.number` = n, `Recipe.command` = LOAD |
 | Name, comment | `Recipe.edit.name`, `Recipe.edit.comment` | ASCII keyboard popup |
+| After the run | `Recipe.edit.ventAfterRun` | toggle in the recipe header (on every step page): "STAY UNDER VACUUM" (default) or "VENT". The chamber always pumps back to base pressure first |
+| Unsaved changes | `Recipe.editUnsaved` | amber "UNSAVED CHANGES" next to the step strip; "Use for Start" is refused until Save |
 | Step enable | `...steps[n].enabled` | toggle "STEP ON / OFF" |
 | End mode | `...steps[n].endMode` | 4-way multi-state switch; only the fields for that mode are shown |
 | Gas 1-4 setpoints | `...steps[n].mfcSp_sccm[i]` | label from `Set.gasName`; limit 0 to `Set.mfcFullScale_sccm` |
@@ -222,7 +233,7 @@ Needs the alarm list (numbers, text, severity) from the Logic workstream. See se
 - Data Sampling every 1 s, saved to SD card as daily files, kept 90 days; Export to USB button.
 - Each pen can be switched on/off with a big toggle (no tapping tiny legend items).
 
-### 50 Manual
+### 45 Manual
 
 Only in Manual or Maintenance mode. A mode switch (`Cmd.modeRequest`: Auto / Manual /
 Maintenance) is at the top; Maintenance needs Admin.
@@ -237,34 +248,38 @@ One row per device (`Manual.vacuumValve`, `ventValve`, `microwave`, `pressureCon
 | Setpoint | `Manual.mfcSp_sccm[i]`, `Manual.powerSp_W`, `Manual.pressureSp_mbar` | |
 | Allowed | `manualAllowed` | greyed row with "locked by sequence" when FALSE |
 
+The four buttons are **Set ON**; the PLC clears them after acting. The lamps (`inManual`,
+`isOn`, `manualAllowed`) are written by the PLC only. Microwave and pressure control have no
+AUTO / MANUAL buttons: the PLC ignores them there and `inManual` just follows `manualAllowed`.
+
 Extra controls: throttle Open / Close / Halt / Home, door Jog Open / Jog Close (hold),
 door Stop, door Reset Fault, "Ignore tolerances" switch (`Manual.ignoreTolerances`, amber banner while on).
 Live values (pressure, flows, power) repeated on the right so the operator sees the effect.
 
-### 61 Settings
+### 101 Settings
 
 All `GVL_HMI.Set` members except door and pressure-controller ones, grouped as in the struct:
 Vacuum, Gas and pressure, Microwave power, Temperature. Each field has its unit and a one-line
 hint (the tag comment). Edits only take effect after **Apply** (`Cmd.applySettings`, confirm);
 `Sts.lastResult` shows whether the PLC accepted them.
 
-### 62 Pressure control
+### 102 Pressure control
 
 `Set.pressureCtlType` (MKS T2BA RS-232 / Analog), `Set.pressureFullScale_mbar`,
 throttle Open / Close / Halt / Home buttons, live `Sts.throttlePos_pct`, `Sts.pressureCtlOk`, Apply.
 
-### 63 Door setup
+### 103 Door setup
 
 Jog and initial-close speeds/accels/decels and `Set.doorInitialClosePulses`, `Set.doorAlarmDelay_s`;
 live `Sts.doorPosition`, `Sts.doorCommOk`, `Sts.doorText`; jog buttons; Apply.
 
-### 64 System tests
+### 104 System tests
 
 Maintenance mode only. Pick test (`Test.test`), MFC (`Test.mfc`, shown with its gas name),
 flow (`Test.setpoint`), Start / Abort. Result panel: running/done, PASS/FAIL big, measured
 value with limits (`Test.measured`, `Test.limitLow`, `Test.limitHigh`).
 
-### 66 Users and about
+### 106 Users and about
 
 Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm status.
 
@@ -275,10 +290,19 @@ Weintek user accounts, HMI project version, `Sts.interfaceVersion`, PLC IP, comm
 | Level | Who | Can |
 |---|---|---|
 | Operator (no login) | lab users | run, select recipe, view everything, ack alarms, Abort |
-| Engineer | process engineers | + edit/save recipes, Manual mode, Settings, reset alarms, skip step, system tests |
+| Recipe Tech | operators trusted to cycle and test recipes (Thomas, 2026-12-13) | + edit and save recipes |
+| Engineer | process engineers | + Manual mode, Settings, reset alarms, skip step, system tests |
 | Admin | Thomas / maintenance | + Maintenance mode, door and pressure setup, analog scaling, users |
 
-Auto logout back to Operator after 300 s without a touch (same as the old 300 s timer).
+EBPro build (TeplaHMI.cmtp): System Parameters > Security uses Enhanced security mode. Class A =
+Recipe Tech, Class B = Engineer, Class C = Admin pages, plus the built-in Administrator account.
+Accounts: `recipetech` (A), `engineer` (A, B), `admin` (all). The passwords are still the demo
+values: **set real passwords before the panel goes to the customer.** Locked buttons show
+a warning when touched; they are not hidden. Not locked yet in the build: alarm Reset and
+Skip Step (Engineer), Analog scaling and Users pages (info only for now).
+
+Auto logout back to Operator after 5 min without a touch (System Parameters > System > Auto
+logout), close to the old 300 s timer.
 Abort and alarm acknowledge are never locked.
 
 ---
