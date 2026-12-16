@@ -1,4 +1,4 @@
-// Contract v2 structs. Every array the HMI sees starts at 0 with element 0 unused, so HMI index = PLC index. Units are at the end of names (_mbar, _sccm, _W, _s, _C, _pct).
+// Contract v3 structs. Every array the HMI sees starts at 0 with element 0 unused, so HMI index = PLC index. Units are at the end of names (_mbar, _sccm, _W, _s, _C, _pct).
 // Times the HMI edits are REAL seconds so they show as plain numbers.
 
 TYPE ST_RecipeStep :
@@ -23,6 +23,7 @@ TYPE ST_Recipe :
 STRUCT
     name    : STRING(31);                     // recipe name shown on the HMI
     comment : STRING(63);                     // free text for the operator
+    ventAfterRun : BOOL := FALSE;             // TRUE = vent to atmosphere after the run; FALSE = stay at base pressure
     steps   : ARRAY[0..10] OF ST_RecipeStep;  // steps 1-10 run in order ([0] unused); disabled steps are skipped
 END_STRUCT
 END_TYPE
@@ -48,7 +49,6 @@ STRUCT
     ventTimeout_s            : REAL := 90;      // alarm if atmosphere is not reached in this time
     overventTime_s           : REAL := 5;       // keep venting this long after the ATM switch
     purgeTime_s              : REAL := 0;       // pump-out time after the recipe
-    ventAfterRecipe          : BOOL := TRUE;    // vent automatically when the recipe finishes
     leakCheckTime_s          : REAL := 60;      // length of the leak-up test
     leakAllowed_mbarPerMin   : REAL := 0.1;     // leak-up test fails above this rate
     // --- gas and pressure ---
@@ -89,7 +89,8 @@ TYPE ST_HmiCmd :
 STRUCT
     // Buttons: the HMI sets TRUE, the PLC acts and clears it.
     start         : BOOL;        // run the selected recipe
-    stop          : BOOL;        // end the run cleanly (purge, vent)
+    stop          : BOOL;        // end the run cleanly: purge, pump to base pressure, stay under vacuum
+    stopAndVent   : BOOL;        // same as stop, then vent to atmosphere
     abort         : BOOL;        // stop now: RF off, gas off, valves closed
     reset         : BOOL;        // get ready to run again after stop/abort/complete
     hold          : BOOL;        // pause the run
@@ -117,6 +118,7 @@ STRUCT
     doorText         : STRING(80);        // what the door is doing
     unitState        : E_UnitState;       // machine state (Idle, Running, Held, ...)
     unitMode         : E_UnitMode;        // Auto, Manual or Maintenance
+    held             : BOOL;              // TRUE while the run is paused by Hold (HMI swaps Hold for Continue)
     stepPhase        : E_StepPhase;       // part of the recipe step now running
     chamberState     : E_ChamberState;    // atmosphere, pumping, at base, ...
     canStart         : BOOL;              // TRUE when Start will be accepted
@@ -173,6 +175,7 @@ STRUCT
     edit     : ST_Recipe;        // the recipe on the edit screen
     names    : ARRAY[0..20] OF STRING(31);  // names of recipes 1-20 for the pick list ([0] unused)
     problem  : STRING(80);       // why the last command failed, in words ('' when it worked)
+    editUnsaved : BOOL;          // the edit screen has changes not yet saved
 END_STRUCT
 END_TYPE
 

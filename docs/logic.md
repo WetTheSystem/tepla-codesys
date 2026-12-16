@@ -7,16 +7,16 @@ This is the Logic workstream from section 5 of the design doc. It sits on top of
 
 | Source (`plc/src/`) | Import file (`plc/export/`) | What it is |
 |---|---|---|
-| `contract/00-20*.st` | `contract_v2.xml` | Shared types, GVL_HMI, GVL_Const |
-| `contract/25_gvl_persist.st` | `contract_v2_persist.xml` | GVL_Persist. Goes under Application: CODESYS refuses a persistent list in the POU pool |
+| `contract/00-20*.st` | `contract_v3.xml` | Shared types, GVL_HMI, GVL_Const |
+| `contract/25_gvl_persist.st` | `contract_v3_persist.xml` | GVL_Persist. Goes under Application: CODESYS refuses a persistent list in the POU pool |
 | `io/model.st`, `io/scaling_fxn.st` + baseline model_PRG | `io_model.xml` | Changes to Thomas's IO layer. Built by `tools/model_prg_export.py`; keeps his ObjectIds so the import replaces his objects |
 | `logic/*.st` | `logic.xml` | New logic. Built by `tools/st2plcopen.py` |
 
 Rebuild after editing a `.st` file:
 
 ```
-python3 tools/st2plcopen.py plc/export/contract_v2.xml contract_v2 plc/src/contract/00_enums.st plc/src/contract/10_structs.st plc/src/contract/20_gvls.st
-python3 tools/st2plcopen.py plc/export/contract_v2_persist.xml contract_v2_persist plc/src/contract/25_gvl_persist.st
+python3 tools/st2plcopen.py plc/export/contract_v3.xml contract_v3 plc/src/contract/00_enums.st plc/src/contract/10_structs.st plc/src/contract/20_gvls.st
+python3 tools/st2plcopen.py plc/export/contract_v3_persist.xml contract_v3_persist plc/src/contract/25_gvl_persist.st
 python3 tools/model_prg_export.py plc/export/Tepla001_baseline.xml plc/export/io_model.xml plc/src/io/*.st
 python3 tools/st2plcopen.py plc/export/logic.xml logic plc/src/logic/*.st
 python3 tools/alarm_table.py plc/src/logic/30_alarms.st docs/alarms.csv docs/alarms.md
@@ -28,8 +28,8 @@ Then regenerate the text dumps in `plc/src/` (`logic_pous.txt`, `logic_types_and
 
 Import at the project root (select the project name first) unless it says Application.
 
-1. `contract_v2.xml` (types, GVL_HMI, GVL_Const).
-2. `contract_v2_persist.xml`, with **Application** selected.
+1. `contract_v3.xml` (types, GVL_HMI, GVL_Const).
+2. `contract_v3_persist.xml`, with **Application** selected.
 3. `io_model.xml`. Let it replace `model`, `model_PRG`, `scaling_fxn`, `mfC_fxn`, `aiC_fxn` and `scanFirstScan_PRG`.
 4. `logic.xml`. It adds a `logic` folder.
 5. MainTask call order (Task Configuration > MainTask), top to bottom:
@@ -182,7 +182,10 @@ closed inputs are inverted as in the old program (`polarity := TRUE`).
 `RecipeExec_PRG` runs `GVL_Unit.runningRecipe` (the copy locked at Start): pump down, then for each
 enabled step: gas and pressure stable (timeout = the step's pressure alarm delay), microwave stable
 (skipped for gas-only steps), etch until time or endpoint, overetch (endpoint steps only), microwave off.
-After the last step (or on Stop): purge for `purgeTime_s`, then vent if `ventAfterRecipe`.
+After the last step, or on Stop: purge for `purgeTime_s`, then always pump back to base pressure
+(PUMP_TO_BASE, with the vacuum module's timeouts and alarms). Vent only if `GVL_Unit.ventWhenDone`: the
+recipe's `ventAfterRun` (default off) at the end of a run, or the HMI's Stop and Vent button. Plain Stop
+leaves the chamber at base pressure. Stop is ignored when no recipe runs.
 Etch time pauses while held; Unhold restores gas and power before the etch continues.
 `Endpoint_FB`: EPD_SLOPE = change over 10 s below the limit; EPD_ABS = signal reaches the level from
 whichever side it started; EPD_REL = signal moved the given % from the baseline taken when the
@@ -222,7 +225,7 @@ uses its own locked copy. `Recipe.names[1..20]` and `Recipe.selected` are refres
 
 Tested on a cMT3162X with EBPro 6.10.02 (CODESYS V3 driver V6.42): the driver shifts 1-based arrays by
 one, but arrays of structs line up. So in v2 every HMI array starts at 0 with element 0 unused (HMI
-index = PLC index); arrays of structs stay. `HMI_INTERFACE_VERSION` = 2. Tag table: `docs/GVL_HMI_v2.md`.
+index = PLC index); arrays of structs stay. `HMI_INTERFACE_VERSION` = 2. Tag table: `docs/GVL_HMI_v3.md`.
 `GVL_Persist.recipes` is not on the HMI and stays `[1..20]`, but its step type changed, so the first
 download of v2 can reset saved recipes and settings to their defaults: write them down first.
 
@@ -243,3 +246,15 @@ IDLE, ABORTED or COMPLETE). Every interlock still applies.
   `GVL_Pressure.command`), so stability checks and alarms still work; the power and pressure
   setpoints follow the screen while allowed.
 - Leaving manual turns the microwave off and opens the throttle; doC devices return to auto by themselves.
+
+## GVL_HMI v3 (2026-12-13, from Thomas's HMI review)
+
+- `Cmd.stopAndVent`: Stop, then vent at the end. Plain `Cmd.stop` no longer vents: it purges and pumps
+  back to base pressure.
+- `ST_Recipe.ventAfterRun` (default FALSE) replaces `Set.ventAfterRecipe`: venting after a run is chosen per recipe.
+- `Sts.held`: TRUE while the run is HELD (the HMI shows Continue instead of Hold).
+- `Recipe.editUnsaved`: the edit screen has changes not saved to the recipe it came from. SELECT of that
+  recipe is refused (ERR_INVALID, `Recipe.problem` = 'Recipe n has unsaved changes: press Save first').
+- `HMI_INTERFACE_VERSION` = 3. Other changes with it: Abort stops the door (and blocks door jogging until
+  Reset); the Aborted text reads 'Aborted. Press Reset to go to Stopped.'
+- The recipe type changed again, so the first download can reset saved recipes and settings: note them first.

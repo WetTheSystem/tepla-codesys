@@ -1,6 +1,6 @@
 {attribute 'qualified_only'}
 VAR_GLOBAL CONSTANT
-    HMI_INTERFACE_VERSION : UINT := 2;   // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v2: arrays start at 0)
+    HMI_INTERFACE_VERSION : UINT := 3;   // bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved, held)
     MAX_RECIPES           : INT := 20;   // recipes stored in the PLC
     MAX_STEPS             : INT := 10;   // steps per recipe
     MAX_ALARMS            : INT := 128;  // alarm numbers 0-127

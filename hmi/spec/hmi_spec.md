@@ -2,7 +2,7 @@
 
 Status: draft for Thomas's review, 2026-12-08 (sizes corrected to 1280 × 800 after checking the EBPro model list). Builds on section 6 of the
 [design doc](https://claude.ai/artifact/HqNpiFarqTmoPnWj8ooirx) and the tag contract
-[`docs/GVL_HMI_v2.md`](../../docs/GVL_HMI_v2.md).
+[`docs/GVL_HMI_v3.md`](../../docs/GVL_HMI_v3.md).
 
 Who uses it: lab operators wearing gloves, on a resistive touch screen, and technicians with
 little PLC experience who troubleshoot from it. So every screen says in words what the machine
@@ -303,7 +303,7 @@ Abort and alarm acknowledge are never locked.
 2. EBPro → System Parameters → Device → New → **CODESYS V3 (Ethernet)**, PLC IP, protocol
    **V3 TCP/IP, port 11740** (proven on the bench; V3 UDP/IP port 1740 is the other option).
    Enter the PLC device user name and password in the driver settings. Import Tags → pick that xml.
-3. Check the imported list against `docs/GVL_HMI_v2.md`; every tag in the table should appear.
+3. Check the imported list against `docs/GVL_HMI_v3.md`; every tag in the table should appear.
    1-based arrays would show as 0-based and one longer; v2 has none, so sizes should match the table.
 4. Re-import after any GVL_HMI version bump.
 

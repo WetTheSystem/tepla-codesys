@@ -78,6 +78,7 @@ END_IF
 GVL_Buttons.pressed := GVL_HMI.Cmd;
 GVL_HMI.Cmd.start := FALSE;
 GVL_HMI.Cmd.stop := FALSE;
+GVL_HMI.Cmd.stopAndVent := FALSE;
 GVL_HMI.Cmd.abort := FALSE;
 GVL_HMI.Cmd.reset := FALSE;
 GVL_HMI.Cmd.hold := FALSE;

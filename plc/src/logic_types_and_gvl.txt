@@ -50,7 +50,8 @@ GVL GVL_Unit
   runningRecipe : ST_Recipe  // locked copy of the recipe taken at Start; edits do not change it
   runningRecipeNumber : INT  // recipe number the locked copy came from
   allStepsDone : BOOL  // every enabled recipe step has run
-  shutdownDone : BOOL  // purge and vent after the steps (or after Stop) are finished
+  shutdownDone : BOOL  // purge, pump to base and (if asked) vent after the steps or Stop are finished
+  ventWhenDone : BOOL  // vent after the shutdown: the recipe's ventAfterRun, or Stop and Vent
   resumeDone : BOOL  // after Unhold: gas and power are back and stable
 GVL GVL_Vacuum
   command : E_VacuumCommand  // write PUMPDOWN, VENT or CLOSE; Vacuum_PRG clears it

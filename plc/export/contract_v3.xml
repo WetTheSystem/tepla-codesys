@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <project xmlns="http://www.plcopen.org/xml/tc6_0200">
   <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 3" creationDateTime="2026-12-08T00:00:00" />
-  <contentHeader name="contract_v2">
+  <contentHeader name="contract_v3">
     <coordinateInfo>
       <fbd><scaling x="1" y="1" /></fbd>
       <ld><scaling x="1" y="1" /></ld>
@@ -555,6 +555,17 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">free text for the operator</xhtml>
               </documentation>
             </variable>
+            <variable name="ventAfterRun">
+              <type>
+                <BOOL />
+              </type>
+              <initialValue>
+                <simpleValue value="FALSE" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE = vent to atmosphere after the run; FALSE = stay at base pressure</xhtml>
+              </documentation>
+            </variable>
             <variable name="steps">
               <type>
                 <array>
@@ -716,17 +727,6 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </initialValue>
               <documentation>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">pump-out time after the recipe</xhtml>
-              </documentation>
-            </variable>
-            <variable name="ventAfterRecipe">
-              <type>
-                <BOOL />
-              </type>
-              <initialValue>
-                <simpleValue value="TRUE" />
-              </initialValue>
-              <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">vent automatically when the recipe finishes</xhtml>
               </documentation>
             </variable>
             <variable name="leakCheckTime_s">
@@ -1134,7 +1134,15 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
                 <BOOL />
               </type>
               <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">end the run cleanly (purge, vent)</xhtml>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">end the run cleanly: purge, pump to base pressure, stay under vacuum</xhtml>
+              </documentation>
+            </variable>
+            <variable name="stopAndVent">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">same as stop, then vent to atmosphere</xhtml>
               </documentation>
             </variable>
             <variable name="abort">
@@ -1322,6 +1330,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <documentation>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">Auto, Manual or Maintenance</xhtml>
+              </documentation>
+            </variable>
+            <variable name="held">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE while the run is paused by Hold (HMI swaps Hold for Continue)</xhtml>
               </documentation>
             </variable>
             <variable name="stepPhase">
@@ -1734,6 +1750,14 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
               </type>
               <documentation>
                 <xhtml xmlns="http://www.w3.org/1999/xhtml">why the last command failed, in words ('' when it worked)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="editUnsaved">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the edit screen has changes not yet saved</xhtml>
               </documentation>
             </variable>
         </struct>
@@ -2154,10 +2178,10 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
             <UINT />
           </type>
           <initialValue>
-            <simpleValue value="2" />
+            <simpleValue value="3" />
           </initialValue>
           <documentation>
-            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v2: arrays start at 0)</xhtml>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">bump when GVL_HMI changes; the HMI checks Sts.interfaceVersion (v3: stopAndVent, ventAfterRun, editUnsaved, held)</xhtml>
           </documentation>
         </variable>
         <variable name="MAX_RECIPES">
@@ -2277,7 +2301,7 @@ MFC_PRESS (3): flow one MFC and check chamber pressure</xhtml>
     </data>
     <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
       <ProjectStructure>
-        <Folder Name="contract_v2">
+        <Folder Name="contract_v3">
           <Folder Name="enums">
             <Object Name="E_UnitState" ObjectId="5c8749ab-81d0-5b2a-bcac-a81cd2310312" />
             <Object Name="E_UnitMode" ObjectId="06a1edf5-584f-51f9-8c73-18321a1802d7" />

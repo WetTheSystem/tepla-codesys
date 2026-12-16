@@ -287,6 +287,12 @@ recipeRunning := GVL_Unit.state = E_UnitState.EXECUTE OR GVL_Unit.state = E_Unit
               OR GVL_Unit.state = E_UnitState.UNHOLDING OR GVL_Unit.state = E_UnitState.STOPPING
               OR GVL_Unit.state = E_UnitState.COMPLETING;
 
+// Abort stops the door wherever it is
+IF GVL_Unit.state = E_UnitState.ABORTING AND GVL_Door.step <> E_DoorStep.IDLE
+   AND GVL_Door.step <> E_DoorStep.STOP_DOOR AND GVL_Door.step <> E_DoorStep.FAULTED THEN
+    GVL_Door.command := E_DoorCommand.STOP;
+END_IF
+
 // HMI buttons
 IF NOT recipeRunning THEN
     IF GVL_Buttons.pressed.doorOpen THEN GVL_Door.command := E_DoorCommand.OPEN; END_IF
@@ -331,7 +337,9 @@ CASE GVL_Door.step OF
 E_DoorStep.IDLE:
     // Not moving. Maintenance: the jog buttons move the door by hand (still only open at atmosphere)
     GVL_Door.statusText := 'Door idle';
-    IF GVL_Unit.mode = E_UnitMode.MAINTENANCE THEN
+    // No jogging while aborting or aborted (press Reset first)
+    IF GVL_Unit.mode = E_UnitMode.MAINTENANCE
+       AND GVL_Unit.state <> E_UnitState.ABORTING AND GVL_Unit.state <> E_UnitState.ABORTED THEN
         jogOpen := GVL_HMI.Manual.doorJogOpen AND safeToOpen;
         jogClose := GVL_HMI.Manual.doorJogClose;
         speed := GVL_Persist.settings.doorOpenJogSpeed;

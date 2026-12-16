@@ -74,6 +74,41 @@ END_IF
 RecipeIsValid := problem = '';
 END_FUNCTION
 
+// TRUE when two recipes differ in any value the operator can edit (used for "unsaved changes").
+FUNCTION RecipesDiffer : BOOL
+VAR_INPUT
+    a : ST_Recipe;   // first recipe
+    b : ST_Recipe;   // second recipe
+END_VAR
+VAR
+    step : INT;      // recipe step 1-10
+    mfc  : INT;      // MFC 1-4
+END_VAR
+
+RecipesDiffer := a.name <> b.name OR a.comment <> b.comment OR a.ventAfterRun <> b.ventAfterRun;
+FOR step := 1 TO GVL_Const.MAX_STEPS DO
+    IF a.steps[step].enabled <> b.steps[step].enabled
+       OR a.steps[step].endMode <> b.steps[step].endMode
+       OR a.steps[step].pressureSp_mbar <> b.steps[step].pressureSp_mbar
+       OR a.steps[step].pressureAlarmDelay_s <> b.steps[step].pressureAlarmDelay_s
+       OR a.steps[step].powerEnabled <> b.steps[step].powerEnabled
+       OR a.steps[step].powerSp_W <> b.steps[step].powerSp_W
+       OR a.steps[step].processTime_s <> b.steps[step].processTime_s
+       OR a.steps[step].endpointDelay_s <> b.steps[step].endpointDelay_s
+       OR a.steps[step].endpointLevel <> b.steps[step].endpointLevel
+       OR a.steps[step].endpointSlope_pctPer10s <> b.steps[step].endpointSlope_pctPer10s
+       OR a.steps[step].endpointChange_pct <> b.steps[step].endpointChange_pct
+       OR a.steps[step].overetch_s <> b.steps[step].overetch_s THEN
+        RecipesDiffer := TRUE;
+    END_IF
+    FOR mfc := 1 TO 4 DO
+        IF a.steps[step].mfcSp_sccm[mfc] <> b.steps[step].mfcSp_sccm[mfc] THEN
+            RecipesDiffer := TRUE;
+        END_IF
+    END_FOR
+END_FOR
+END_FUNCTION
+
 PROGRAM RecipeManager_PRG
 VAR
     command    : E_RecipeCmd;  // command taken this scan
@@ -83,6 +118,7 @@ VAR
     blank      : ST_Recipe;    // an empty recipe, used by CLEAR
     problem    : STRING(80);   // why the command failed, in words; shown on the HMI as Recipe.problem
     n          : INT;          // recipe number in the names loop
+    loadedNumber : INT;        // recipe the edit screen came from (LOAD or SAVE); 0 = new (after CLEAR)
 END_VAR
 
 command := GVL_HMI.Recipe.command;
@@ -100,6 +136,7 @@ E_RecipeCmd.LOAD:
     // Copy saved recipe [number] to the edit screen
     IF numberOk THEN
         GVL_HMI.Recipe.edit := GVL_Persist.recipes[number];
+        loadedNumber := number;
         GVL_HMI.Recipe.result := E_CmdResult.OK;
     ELSE
         problem := 'Recipe number must be 1-20';
@@ -115,6 +152,7 @@ E_RecipeCmd.SAVE:
         GVL_HMI.Recipe.result := E_CmdResult.ERR_INVALID;
     ELSE
         GVL_Persist.recipes[number] := GVL_HMI.Recipe.edit;
+        loadedNumber := number;
         GVL_HMI.Recipe.result := E_CmdResult.OK;
     END_IF
 
@@ -129,6 +167,7 @@ E_RecipeCmd.VALIDATE:
 E_RecipeCmd.CLEAR:
     // Blank the edit screen (nothing saved until SAVE)
     GVL_HMI.Recipe.edit := blank;
+    loadedNumber := 0;
     GVL_HMI.Recipe.result := E_CmdResult.OK;
 
 E_RecipeCmd.SELECT:
@@ -139,6 +178,9 @@ E_RecipeCmd.SELECT:
     ELSIF unitBusy THEN
         problem := 'Can not change the recipe while one is running';
         GVL_HMI.Recipe.result := E_CmdResult.ERR_LOCKED;
+    ELSIF number = loadedNumber AND GVL_HMI.Recipe.editUnsaved THEN
+        problem := CONCAT(CONCAT('Recipe ', INT_TO_STRING(number)), ' has unsaved changes: press Save first');
+        GVL_HMI.Recipe.result := E_CmdResult.ERR_INVALID;
     ELSE
         GVL_Persist.selectedRecipe := number;
         GVL_HMI.Recipe.result := E_CmdResult.OK;
@@ -153,4 +195,11 @@ FOR n := 1 TO GVL_Const.MAX_RECIPES DO
     GVL_HMI.Recipe.names[n] := GVL_Persist.recipes[n].name;
 END_FOR
 GVL_HMI.Recipe.selected := GVL_Persist.selectedRecipe;
+
+// Unsaved changes: the edit screen differs from the recipe it came from (or from blank after CLEAR)
+IF loadedNumber >= 1 AND loadedNumber <= GVL_Const.MAX_RECIPES THEN
+    GVL_HMI.Recipe.editUnsaved := RecipesDiffer(GVL_HMI.Recipe.edit, GVL_Persist.recipes[loadedNumber]);
+ELSE
+    GVL_HMI.Recipe.editUnsaved := RecipesDiffer(GVL_HMI.Recipe.edit, blank);
+END_IF
 END_PROGRAM
