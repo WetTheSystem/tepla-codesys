@@ -5290,9 +5290,11 @@ E_UnitState.EXECUTE:
 E_UnitState.HOLDING, E_UnitState.HELD:
     // Gas and microwave turn themselves off on Hold; open the throttle and remember where we were
     IF GVL_Recipe.step &gt;= E_RecipeStep.START_GAS AND GVL_Recipe.step &lt;= E_RecipeStep.OVERETCH THEN
-        resumeTo := GVL_Recipe.step;
-        IF resumeTo = E_RecipeStep.START_GAS OR resumeTo = E_RecipeStep.START_POWER THEN
-            resumeTo := E_RecipeStep.PROCESS;
+        IF NOT resuming THEN   // held again while resuming: keep the step we were going back to
+            resumeTo := GVL_Recipe.step;
+            IF resumeTo = E_RecipeStep.START_GAS OR resumeTo = E_RecipeStep.START_POWER THEN
+                resumeTo := E_RecipeStep.PROCESS;
+            END_IF
         END_IF
         GVL_Recipe.step := E_RecipeStep.END_STEP;  // parked; END_STEP does nothing while held
         resuming := TRUE;
