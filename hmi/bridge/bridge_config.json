@@ -1,0 +1,8 @@
+{
+  "plc_url": "opc.tcp://192.168.50.10:4840",
+  "plc_user": "",
+  "plc_password_env": "TEPLA_PLC_PASSWORD",
+  "listen_port": 8080,
+  "read_every_s": 0.25,
+  "allow_commands": true
+}

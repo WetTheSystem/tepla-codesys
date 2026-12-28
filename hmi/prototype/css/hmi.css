@@ -164,3 +164,10 @@ table.grid tr.sel td { background: #46c3f0; }
 /* Manual table: compact rows so all eight devices fit */
 #manualTable td.mansp .entry { min-width: 130px; width: 130px; height: 44px; font-size: 21px; }
 #manualTable td { height: auto; }
+
+/* Live mode bar (js/plc_link.js): not part of the panel */
+#linkBar { position: fixed; left: 8px; bottom: 6px; z-index: 50; font: 14px Arial, sans-serif; background: #fff;
+           border: 1px solid #888; padding: 4px 10px; display: flex; gap: 12px; align-items: center; }
+#linkBar .ok { color: #0a7a0a; font-weight: 700; }
+#linkBar .bad { color: #b00000; font-weight: 700; }
+#linkBar #linkMsg { color: #b00000; max-width: 640px; }
