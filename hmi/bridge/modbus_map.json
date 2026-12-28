@@ -1,0 +1,3319 @@
+{
+ "interfaceVersion": 3,
+ "wordOrder": "low word first",
+ "stringByteOrder": "first character in low byte",
+ "tags": [
+  {
+   "path": "Cmd.start",
+   "area": "holding",
+   "offset": 0,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "run the selected recipe"
+  },
+  {
+   "path": "Cmd.stop",
+   "area": "holding",
+   "offset": 1,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "end the run cleanly: purge, pump to base pressure, stay under vacuum"
+  },
+  {
+   "path": "Cmd.stopAndVent",
+   "area": "holding",
+   "offset": 2,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "same as stop, then vent to atmosphere"
+  },
+  {
+   "path": "Cmd.abort",
+   "area": "holding",
+   "offset": 3,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "stop now: RF off, gas off, valves closed"
+  },
+  {
+   "path": "Cmd.reset",
+   "area": "holding",
+   "offset": 4,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "get ready to run again after stop/abort/complete"
+  },
+  {
+   "path": "Cmd.hold",
+   "area": "holding",
+   "offset": 5,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "pause the run"
+  },
+  {
+   "path": "Cmd.unhold",
+   "area": "holding",
+   "offset": 6,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "continue a paused run"
+  },
+  {
+   "path": "Cmd.skipStep",
+   "area": "holding",
+   "offset": 7,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "end the current recipe step early"
+  },
+  {
+   "path": "Cmd.pumpdown",
+   "area": "holding",
+   "offset": 8,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "pump the chamber down (not running a recipe)"
+  },
+  {
+   "path": "Cmd.vent",
+   "area": "holding",
+   "offset": 9,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "vent the chamber to atmosphere"
+  },
+  {
+   "path": "Cmd.doorOpen",
+   "area": "holding",
+   "offset": 10,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "open the door (only at atmosphere)"
+  },
+  {
+   "path": "Cmd.doorClose",
+   "area": "holding",
+   "offset": 11,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "close the door"
+  },
+  {
+   "path": "Cmd.alarmAck",
+   "area": "holding",
+   "offset": 12,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "acknowledge all alarms (silences the horn)"
+  },
+  {
+   "path": "Cmd.alarmReset",
+   "area": "holding",
+   "offset": 13,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "clear alarms whose cause is gone"
+  },
+  {
+   "path": "Cmd.applySettings",
+   "area": "holding",
+   "offset": 14,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "check the Settings screen values and save them"
+  },
+  {
+   "path": "Cmd.modeRequest",
+   "area": "holding",
+   "offset": 15,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "mode the operator asked for; PLC shows the result in Sts.unitMode"
+  },
+  {
+   "path": "Cmd.heartbeat",
+   "area": "holding",
+   "offset": 16,
+   "size": 1,
+   "type": "UINT",
+   "comment": "HMI counts this up every second so the PLC knows it is alive"
+  },
+  {
+   "path": "Manual.vacuumValve.pbAuto",
+   "area": "holding",
+   "offset": 100,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.vacuumValve.pbManual",
+   "area": "holding",
+   "offset": 101,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.vacuumValve.pbOn",
+   "area": "holding",
+   "offset": 102,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.vacuumValve.pbOff",
+   "area": "holding",
+   "offset": 103,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.ventValve.pbAuto",
+   "area": "holding",
+   "offset": 104,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.ventValve.pbManual",
+   "area": "holding",
+   "offset": 105,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.ventValve.pbOn",
+   "area": "holding",
+   "offset": 106,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.ventValve.pbOff",
+   "area": "holding",
+   "offset": 107,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.microwave.pbAuto",
+   "area": "holding",
+   "offset": 108,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.microwave.pbManual",
+   "area": "holding",
+   "offset": 109,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.microwave.pbOn",
+   "area": "holding",
+   "offset": 110,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.microwave.pbOff",
+   "area": "holding",
+   "offset": 111,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.pressureControl.pbAuto",
+   "area": "holding",
+   "offset": 112,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.pressureControl.pbManual",
+   "area": "holding",
+   "offset": 113,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.pressureControl.pbOn",
+   "area": "holding",
+   "offset": 114,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.pressureControl.pbOff",
+   "area": "holding",
+   "offset": 115,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.mfc1.pbAuto",
+   "area": "holding",
+   "offset": 116,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.mfc1.pbManual",
+   "area": "holding",
+   "offset": 117,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.mfc1.pbOn",
+   "area": "holding",
+   "offset": 118,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.mfc1.pbOff",
+   "area": "holding",
+   "offset": 119,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.mfc2.pbAuto",
+   "area": "holding",
+   "offset": 120,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.mfc2.pbManual",
+   "area": "holding",
+   "offset": 121,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.mfc2.pbOn",
+   "area": "holding",
+   "offset": 122,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.mfc2.pbOff",
+   "area": "holding",
+   "offset": 123,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.mfc3.pbAuto",
+   "area": "holding",
+   "offset": 124,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.mfc3.pbManual",
+   "area": "holding",
+   "offset": 125,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.mfc3.pbOn",
+   "area": "holding",
+   "offset": 126,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.mfc3.pbOff",
+   "area": "holding",
+   "offset": 127,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.mfc4.pbAuto",
+   "area": "holding",
+   "offset": 128,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: hand this device back to the sequence"
+  },
+  {
+   "path": "Manual.mfc4.pbManual",
+   "area": "holding",
+   "offset": 129,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: take manual control (Manual/Maintenance mode only)"
+  },
+  {
+   "path": "Manual.mfc4.pbOn",
+   "area": "holding",
+   "offset": 130,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn on while in manual"
+  },
+  {
+   "path": "Manual.mfc4.pbOff",
+   "area": "holding",
+   "offset": 131,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: turn off while in manual"
+  },
+  {
+   "path": "Manual.mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 132,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Manual.mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 134,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Manual.mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 136,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Manual.mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 138,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Manual.powerSp_W",
+   "area": "holding",
+   "offset": 140,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual microwave power setpoint"
+  },
+  {
+   "path": "Manual.pressureSp_mbar",
+   "area": "holding",
+   "offset": 142,
+   "size": 2,
+   "type": "REAL",
+   "comment": "manual pressure setpoint"
+  },
+  {
+   "path": "Manual.throttleOpen",
+   "area": "holding",
+   "offset": 144,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: open the throttle valve fully"
+  },
+  {
+   "path": "Manual.throttleClose",
+   "area": "holding",
+   "offset": 145,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: close the throttle valve"
+  },
+  {
+   "path": "Manual.throttleHalt",
+   "area": "holding",
+   "offset": 146,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: stop the throttle valve where it is"
+  },
+  {
+   "path": "Manual.throttleHome",
+   "area": "holding",
+   "offset": 147,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: home the throttle valve (can take a minute)"
+  },
+  {
+   "path": "Manual.doorJogOpen",
+   "area": "holding",
+   "offset": 148,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "hold to jog the door open"
+  },
+  {
+   "path": "Manual.doorJogClose",
+   "area": "holding",
+   "offset": 149,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "hold to jog the door closed"
+  },
+  {
+   "path": "Manual.doorStop",
+   "area": "holding",
+   "offset": 150,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: stop the door"
+  },
+  {
+   "path": "Manual.doorResetFault",
+   "area": "holding",
+   "offset": 151,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: clear a door drive fault"
+  },
+  {
+   "path": "Manual.ignoreTolerances",
+   "area": "holding",
+   "offset": 152,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "switch: no flow/power tolerance alarms in manual"
+  },
+  {
+   "path": "Set.basePressure_mbar",
+   "area": "holding",
+   "offset": 200,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pumpdown is done below this pressure"
+  },
+  {
+   "path": "Set.crossoverPressure_mbar",
+   "area": "holding",
+   "offset": 202,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber must pass this to prove the door sealed"
+  },
+  {
+   "path": "Set.interlockPressure_mbar",
+   "area": "holding",
+   "offset": 204,
+   "size": 2,
+   "type": "REAL",
+   "comment": "above this the chamber counts as not under vacuum"
+  },
+  {
+   "path": "Set.maxPressureWithGas_mbar",
+   "area": "holding",
+   "offset": 206,
+   "size": 2,
+   "type": "REAL",
+   "comment": "abort if pressure goes above this with gas on"
+  },
+  {
+   "path": "Set.pumpdownTimeout_s",
+   "area": "holding",
+   "offset": 208,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if base pressure is not reached in this time"
+  },
+  {
+   "path": "Set.ventTimeout_s",
+   "area": "holding",
+   "offset": 210,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if atmosphere is not reached in this time"
+  },
+  {
+   "path": "Set.overventTime_s",
+   "area": "holding",
+   "offset": 212,
+   "size": 2,
+   "type": "REAL",
+   "comment": "keep venting this long after the ATM switch"
+  },
+  {
+   "path": "Set.purgeTime_s",
+   "area": "holding",
+   "offset": 214,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pump-out time after the recipe"
+  },
+  {
+   "path": "Set.leakCheckTime_s",
+   "area": "holding",
+   "offset": 216,
+   "size": 2,
+   "type": "REAL",
+   "comment": "length of the leak-up test"
+  },
+  {
+   "path": "Set.leakAllowed_mbarPerMin",
+   "area": "holding",
+   "offset": 218,
+   "size": 2,
+   "type": "REAL",
+   "comment": "leak-up test fails above this rate"
+  },
+  {
+   "path": "Set.gasName[1]",
+   "area": "holding",
+   "offset": 220,
+   "size": 8,
+   "type": "STRING(15)",
+   "comment": "label for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.gasName[2]",
+   "area": "holding",
+   "offset": 228,
+   "size": 8,
+   "type": "STRING(15)",
+   "comment": "label for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.gasName[3]",
+   "area": "holding",
+   "offset": 236,
+   "size": 8,
+   "type": "STRING(15)",
+   "comment": "label for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.gasName[4]",
+   "area": "holding",
+   "offset": 244,
+   "size": 8,
+   "type": "STRING(15)",
+   "comment": "label for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.mfcFullScale_sccm[1]",
+   "area": "holding",
+   "offset": 252,
+   "size": 2,
+   "type": "REAL",
+   "comment": "MFC 1-4 range ([0] unused)"
+  },
+  {
+   "path": "Set.mfcFullScale_sccm[2]",
+   "area": "holding",
+   "offset": 254,
+   "size": 2,
+   "type": "REAL",
+   "comment": "MFC 1-4 range ([0] unused)"
+  },
+  {
+   "path": "Set.mfcFullScale_sccm[3]",
+   "area": "holding",
+   "offset": 256,
+   "size": 2,
+   "type": "REAL",
+   "comment": "MFC 1-4 range ([0] unused)"
+  },
+  {
+   "path": "Set.mfcFullScale_sccm[4]",
+   "area": "holding",
+   "offset": 258,
+   "size": 2,
+   "type": "REAL",
+   "comment": "MFC 1-4 range ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarm_pct[1]",
+   "area": "holding",
+   "offset": 260,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow tolerance for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarm_pct[2]",
+   "area": "holding",
+   "offset": 262,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow tolerance for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarm_pct[3]",
+   "area": "holding",
+   "offset": 264,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow tolerance for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarm_pct[4]",
+   "area": "holding",
+   "offset": 266,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow tolerance for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarmDelay_s[1]",
+   "area": "holding",
+   "offset": 268,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow out of tolerance this long = alarm ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarmDelay_s[2]",
+   "area": "holding",
+   "offset": 270,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow out of tolerance this long = alarm ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarmDelay_s[3]",
+   "area": "holding",
+   "offset": 272,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow out of tolerance this long = alarm ([0] unused)"
+  },
+  {
+   "path": "Set.mfcAlarmDelay_s[4]",
+   "area": "holding",
+   "offset": 274,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow out of tolerance this long = alarm ([0] unused)"
+  },
+  {
+   "path": "Set.gasStabTime_s",
+   "area": "holding",
+   "offset": 276,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra wait after flows are stable"
+  },
+  {
+   "path": "Set.pressureStab_pct",
+   "area": "holding",
+   "offset": 278,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pressure counts as stable within this % of setpoint"
+  },
+  {
+   "path": "Set.pressureStabTime_s",
+   "area": "holding",
+   "offset": 280,
+   "size": 2,
+   "type": "REAL",
+   "comment": "...for this long"
+  },
+  {
+   "path": "Set.pressureCtlType",
+   "area": "holding",
+   "offset": 282,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "which pressure controller is fitted"
+  },
+  {
+   "path": "Set.pressureFullScale_mbar",
+   "area": "holding",
+   "offset": 283,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pressure controller range"
+  },
+  {
+   "path": "Set.powerStab_pct",
+   "area": "holding",
+   "offset": 285,
+   "size": 2,
+   "type": "REAL",
+   "comment": "power counts as stable within this % of setpoint"
+  },
+  {
+   "path": "Set.powerStabTime_s",
+   "area": "holding",
+   "offset": 287,
+   "size": 2,
+   "type": "REAL",
+   "comment": "...for this long"
+  },
+  {
+   "path": "Set.powerAlarm_pct",
+   "area": "holding",
+   "offset": 289,
+   "size": 2,
+   "type": "REAL",
+   "comment": "power tolerance during the step"
+  },
+  {
+   "path": "Set.powerAlarmDelay_s",
+   "area": "holding",
+   "offset": 291,
+   "size": 2,
+   "type": "REAL",
+   "comment": "power out of tolerance this long = alarm"
+  },
+  {
+   "path": "Set.maxTemp_C",
+   "area": "holding",
+   "offset": 293,
+   "size": 2,
+   "type": "REAL",
+   "comment": "abort above this chamber temperature"
+  },
+  {
+   "path": "Set.doorAlarmDelay_s",
+   "area": "holding",
+   "offset": 295,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if the door does not finish moving in this time"
+  },
+  {
+   "path": "Set.doorOpenJogSpeed",
+   "area": "holding",
+   "offset": 297,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog open speed"
+  },
+  {
+   "path": "Set.doorOpenJogAccel",
+   "area": "holding",
+   "offset": 299,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog open acceleration"
+  },
+  {
+   "path": "Set.doorOpenJogDecel",
+   "area": "holding",
+   "offset": 301,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog open deceleration"
+  },
+  {
+   "path": "Set.doorCloseJogSpeed",
+   "area": "holding",
+   "offset": 303,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog close speed"
+  },
+  {
+   "path": "Set.doorCloseJogAccel",
+   "area": "holding",
+   "offset": 305,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog close acceleration"
+  },
+  {
+   "path": "Set.doorCloseJogDecel",
+   "area": "holding",
+   "offset": 307,
+   "size": 2,
+   "type": "DINT",
+   "comment": "jog close deceleration"
+  },
+  {
+   "path": "Set.doorInitialClosePulses",
+   "area": "holding",
+   "offset": 309,
+   "size": 2,
+   "type": "DINT",
+   "comment": "fast close distance before the slow final close"
+  },
+  {
+   "path": "Set.doorInitialCloseSpeed",
+   "area": "holding",
+   "offset": 311,
+   "size": 2,
+   "type": "DINT",
+   "comment": "fast close speed"
+  },
+  {
+   "path": "Set.doorInitialCloseAccel",
+   "area": "holding",
+   "offset": 313,
+   "size": 2,
+   "type": "DINT",
+   "comment": "fast close acceleration"
+  },
+  {
+   "path": "Set.doorInitialCloseDecel",
+   "area": "holding",
+   "offset": 315,
+   "size": 2,
+   "type": "DINT",
+   "comment": "fast close deceleration"
+  },
+  {
+   "path": "Recipe.command",
+   "area": "holding",
+   "offset": 600,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "HMI writes, PLC sets back to NONE when done"
+  },
+  {
+   "path": "Recipe.number",
+   "area": "holding",
+   "offset": 601,
+   "size": 1,
+   "type": "INT",
+   "comment": "recipe 1-20 the command acts on"
+  },
+  {
+   "path": "Recipe.edit.name",
+   "area": "holding",
+   "offset": 602,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "recipe name shown on the HMI"
+  },
+  {
+   "path": "Recipe.edit.comment",
+   "area": "holding",
+   "offset": 618,
+   "size": 32,
+   "type": "STRING(63)",
+   "comment": "free text for the operator"
+  },
+  {
+   "path": "Recipe.edit.ventAfterRun",
+   "area": "holding",
+   "offset": 650,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "TRUE = vent to atmosphere after the run; FALSE = stay at base pressure"
+  },
+  {
+   "path": "Recipe.edit.steps[1].enabled",
+   "area": "holding",
+   "offset": 651,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[1].endMode",
+   "area": "holding",
+   "offset": 652,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[1].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 653,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[1].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 655,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[1].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 657,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[1].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 659,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[1].pressureSp_mbar",
+   "area": "holding",
+   "offset": 661,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[1].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 663,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[1].powerEnabled",
+   "area": "holding",
+   "offset": 665,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[1].powerSp_W",
+   "area": "holding",
+   "offset": 666,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[1].processTime_s",
+   "area": "holding",
+   "offset": 668,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[1].endpointDelay_s",
+   "area": "holding",
+   "offset": 670,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[1].endpointLevel",
+   "area": "holding",
+   "offset": 672,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[1].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 674,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[1].endpointChange_pct",
+   "area": "holding",
+   "offset": 676,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[1].overetch_s",
+   "area": "holding",
+   "offset": 678,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[2].enabled",
+   "area": "holding",
+   "offset": 680,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[2].endMode",
+   "area": "holding",
+   "offset": 681,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[2].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 682,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[2].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 684,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[2].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 686,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[2].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 688,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[2].pressureSp_mbar",
+   "area": "holding",
+   "offset": 690,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[2].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 692,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[2].powerEnabled",
+   "area": "holding",
+   "offset": 694,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[2].powerSp_W",
+   "area": "holding",
+   "offset": 695,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[2].processTime_s",
+   "area": "holding",
+   "offset": 697,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[2].endpointDelay_s",
+   "area": "holding",
+   "offset": 699,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[2].endpointLevel",
+   "area": "holding",
+   "offset": 701,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[2].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 703,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[2].endpointChange_pct",
+   "area": "holding",
+   "offset": 705,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[2].overetch_s",
+   "area": "holding",
+   "offset": 707,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[3].enabled",
+   "area": "holding",
+   "offset": 709,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[3].endMode",
+   "area": "holding",
+   "offset": 710,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[3].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 711,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[3].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 713,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[3].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 715,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[3].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 717,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[3].pressureSp_mbar",
+   "area": "holding",
+   "offset": 719,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[3].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 721,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[3].powerEnabled",
+   "area": "holding",
+   "offset": 723,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[3].powerSp_W",
+   "area": "holding",
+   "offset": 724,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[3].processTime_s",
+   "area": "holding",
+   "offset": 726,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[3].endpointDelay_s",
+   "area": "holding",
+   "offset": 728,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[3].endpointLevel",
+   "area": "holding",
+   "offset": 730,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[3].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 732,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[3].endpointChange_pct",
+   "area": "holding",
+   "offset": 734,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[3].overetch_s",
+   "area": "holding",
+   "offset": 736,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[4].enabled",
+   "area": "holding",
+   "offset": 738,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[4].endMode",
+   "area": "holding",
+   "offset": 739,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[4].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 740,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[4].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 742,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[4].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 744,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[4].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 746,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[4].pressureSp_mbar",
+   "area": "holding",
+   "offset": 748,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[4].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 750,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[4].powerEnabled",
+   "area": "holding",
+   "offset": 752,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[4].powerSp_W",
+   "area": "holding",
+   "offset": 753,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[4].processTime_s",
+   "area": "holding",
+   "offset": 755,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[4].endpointDelay_s",
+   "area": "holding",
+   "offset": 757,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[4].endpointLevel",
+   "area": "holding",
+   "offset": 759,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[4].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 761,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[4].endpointChange_pct",
+   "area": "holding",
+   "offset": 763,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[4].overetch_s",
+   "area": "holding",
+   "offset": 765,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[5].enabled",
+   "area": "holding",
+   "offset": 767,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[5].endMode",
+   "area": "holding",
+   "offset": 768,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[5].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 769,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[5].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 771,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[5].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 773,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[5].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 775,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[5].pressureSp_mbar",
+   "area": "holding",
+   "offset": 777,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[5].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 779,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[5].powerEnabled",
+   "area": "holding",
+   "offset": 781,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[5].powerSp_W",
+   "area": "holding",
+   "offset": 782,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[5].processTime_s",
+   "area": "holding",
+   "offset": 784,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[5].endpointDelay_s",
+   "area": "holding",
+   "offset": 786,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[5].endpointLevel",
+   "area": "holding",
+   "offset": 788,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[5].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 790,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[5].endpointChange_pct",
+   "area": "holding",
+   "offset": 792,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[5].overetch_s",
+   "area": "holding",
+   "offset": 794,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[6].enabled",
+   "area": "holding",
+   "offset": 796,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[6].endMode",
+   "area": "holding",
+   "offset": 797,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[6].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 798,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[6].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 800,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[6].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 802,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[6].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 804,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[6].pressureSp_mbar",
+   "area": "holding",
+   "offset": 806,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[6].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 808,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[6].powerEnabled",
+   "area": "holding",
+   "offset": 810,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[6].powerSp_W",
+   "area": "holding",
+   "offset": 811,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[6].processTime_s",
+   "area": "holding",
+   "offset": 813,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[6].endpointDelay_s",
+   "area": "holding",
+   "offset": 815,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[6].endpointLevel",
+   "area": "holding",
+   "offset": 817,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[6].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 819,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[6].endpointChange_pct",
+   "area": "holding",
+   "offset": 821,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[6].overetch_s",
+   "area": "holding",
+   "offset": 823,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[7].enabled",
+   "area": "holding",
+   "offset": 825,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[7].endMode",
+   "area": "holding",
+   "offset": 826,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[7].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 827,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[7].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 829,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[7].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 831,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[7].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 833,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[7].pressureSp_mbar",
+   "area": "holding",
+   "offset": 835,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[7].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 837,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[7].powerEnabled",
+   "area": "holding",
+   "offset": 839,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[7].powerSp_W",
+   "area": "holding",
+   "offset": 840,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[7].processTime_s",
+   "area": "holding",
+   "offset": 842,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[7].endpointDelay_s",
+   "area": "holding",
+   "offset": 844,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[7].endpointLevel",
+   "area": "holding",
+   "offset": 846,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[7].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 848,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[7].endpointChange_pct",
+   "area": "holding",
+   "offset": 850,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[7].overetch_s",
+   "area": "holding",
+   "offset": 852,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[8].enabled",
+   "area": "holding",
+   "offset": 854,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[8].endMode",
+   "area": "holding",
+   "offset": 855,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[8].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 856,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[8].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 858,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[8].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 860,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[8].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 862,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[8].pressureSp_mbar",
+   "area": "holding",
+   "offset": 864,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[8].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 866,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[8].powerEnabled",
+   "area": "holding",
+   "offset": 868,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[8].powerSp_W",
+   "area": "holding",
+   "offset": 869,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[8].processTime_s",
+   "area": "holding",
+   "offset": 871,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[8].endpointDelay_s",
+   "area": "holding",
+   "offset": 873,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[8].endpointLevel",
+   "area": "holding",
+   "offset": 875,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[8].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 877,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[8].endpointChange_pct",
+   "area": "holding",
+   "offset": 879,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[8].overetch_s",
+   "area": "holding",
+   "offset": 881,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[9].enabled",
+   "area": "holding",
+   "offset": 883,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[9].endMode",
+   "area": "holding",
+   "offset": 884,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[9].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 885,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[9].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 887,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[9].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 889,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[9].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 891,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[9].pressureSp_mbar",
+   "area": "holding",
+   "offset": 893,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[9].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 895,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[9].powerEnabled",
+   "area": "holding",
+   "offset": 897,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[9].powerSp_W",
+   "area": "holding",
+   "offset": 898,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[9].processTime_s",
+   "area": "holding",
+   "offset": 900,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[9].endpointDelay_s",
+   "area": "holding",
+   "offset": 902,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[9].endpointLevel",
+   "area": "holding",
+   "offset": 904,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[9].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 906,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[9].endpointChange_pct",
+   "area": "holding",
+   "offset": 908,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[9].overetch_s",
+   "area": "holding",
+   "offset": 910,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[10].enabled",
+   "area": "holding",
+   "offset": 912,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "step runs only when TRUE"
+  },
+  {
+   "path": "Recipe.edit.steps[10].endMode",
+   "area": "holding",
+   "offset": 913,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "what ends the step: time or endpoint signal"
+  },
+  {
+   "path": "Recipe.edit.steps[10].mfcSp_sccm[1]",
+   "area": "holding",
+   "offset": 914,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[10].mfcSp_sccm[2]",
+   "area": "holding",
+   "offset": 916,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[10].mfcSp_sccm[3]",
+   "area": "holding",
+   "offset": 918,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[10].mfcSp_sccm[4]",
+   "area": "holding",
+   "offset": 920,
+   "size": 2,
+   "type": "REAL",
+   "comment": "gas flow setpoint for MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Recipe.edit.steps[10].pressureSp_mbar",
+   "area": "holding",
+   "offset": 922,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure to hold during the step"
+  },
+  {
+   "path": "Recipe.edit.steps[10].pressureAlarmDelay_s",
+   "area": "holding",
+   "offset": 924,
+   "size": 2,
+   "type": "REAL",
+   "comment": "alarm if pressure is not reached in this time"
+  },
+  {
+   "path": "Recipe.edit.steps[10].powerEnabled",
+   "area": "holding",
+   "offset": 926,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE = gas-only step, no plasma"
+  },
+  {
+   "path": "Recipe.edit.steps[10].powerSp_W",
+   "area": "holding",
+   "offset": 927,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Recipe.edit.steps[10].processTime_s",
+   "area": "holding",
+   "offset": 929,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time mode: step length. Endpoint modes: longest allowed wait"
+  },
+  {
+   "path": "Recipe.edit.steps[10].endpointDelay_s",
+   "area": "holding",
+   "offset": 931,
+   "size": 2,
+   "type": "REAL",
+   "comment": "ignore the endpoint signal for this long after plasma is stable"
+  },
+  {
+   "path": "Recipe.edit.steps[10].endpointLevel",
+   "area": "holding",
+   "offset": 933,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_ABS: end when the signal reaches this level"
+  },
+  {
+   "path": "Recipe.edit.steps[10].endpointSlope_pctPer10s",
+   "area": "holding",
+   "offset": 935,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_SLOPE: end when the signal changes less than this per 10 s"
+  },
+  {
+   "path": "Recipe.edit.steps[10].endpointChange_pct",
+   "area": "holding",
+   "offset": 937,
+   "size": 2,
+   "type": "REAL",
+   "comment": "EPD_REL: end when the signal has changed this % from its start"
+  },
+  {
+   "path": "Recipe.edit.steps[10].overetch_s",
+   "area": "holding",
+   "offset": 939,
+   "size": 2,
+   "type": "REAL",
+   "comment": "extra etch time after the endpoint"
+  },
+  {
+   "path": "Recipe.editUnsaved",
+   "area": "holding",
+   "offset": 941,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "the edit screen has changes not yet saved"
+  },
+  {
+   "path": "Test.test",
+   "area": "holding",
+   "offset": 1000,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "which test to run (Maintenance mode only)"
+  },
+  {
+   "path": "Test.mfc",
+   "area": "holding",
+   "offset": 1001,
+   "size": 1,
+   "type": "INT",
+   "comment": "MFC 1-4 for the MFC tests"
+  },
+  {
+   "path": "Test.setpoint",
+   "area": "holding",
+   "offset": 1002,
+   "size": 2,
+   "type": "REAL",
+   "comment": "test flow in sccm"
+  },
+  {
+   "path": "Test.start",
+   "area": "holding",
+   "offset": 1004,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: start the test"
+  },
+  {
+   "path": "Test.abort",
+   "area": "holding",
+   "offset": 1005,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "button: stop the test"
+  },
+  {
+   "path": "Sts.interfaceVersion",
+   "area": "input",
+   "offset": 0,
+   "size": 1,
+   "type": "UINT",
+   "comment": "version of this tag list; HMI checks it matches"
+  },
+  {
+   "path": "Sts.heartbeatEcho",
+   "area": "input",
+   "offset": 1,
+   "size": 1,
+   "type": "UINT",
+   "comment": "PLC copies Cmd.heartbeat back"
+  },
+  {
+   "path": "Sts.hmiCommOk",
+   "area": "input",
+   "offset": 2,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "FALSE if the HMI heartbeat stopped"
+  },
+  {
+   "path": "Sts.statusText",
+   "area": "input",
+   "offset": 3,
+   "size": 40,
+   "type": "STRING(80)",
+   "comment": "what the machine is doing or waiting for, in words"
+  },
+  {
+   "path": "Sts.vacuumText",
+   "area": "input",
+   "offset": 43,
+   "size": 40,
+   "type": "STRING(80)",
+   "comment": "what the vacuum sequence is doing"
+  },
+  {
+   "path": "Sts.doorText",
+   "area": "input",
+   "offset": 83,
+   "size": 40,
+   "type": "STRING(80)",
+   "comment": "what the door is doing"
+  },
+  {
+   "path": "Sts.unitState",
+   "area": "input",
+   "offset": 123,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "machine state (Idle, Running, Held, ...)"
+  },
+  {
+   "path": "Sts.unitMode",
+   "area": "input",
+   "offset": 124,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "Auto, Manual or Maintenance"
+  },
+  {
+   "path": "Sts.held",
+   "area": "input",
+   "offset": 125,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "TRUE while the run is paused by Hold (HMI swaps Hold for Continue)"
+  },
+  {
+   "path": "Sts.stepPhase",
+   "area": "input",
+   "offset": 126,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "part of the recipe step now running"
+  },
+  {
+   "path": "Sts.chamberState",
+   "area": "input",
+   "offset": 127,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "atmosphere, pumping, at base, ..."
+  },
+  {
+   "path": "Sts.canStart",
+   "area": "input",
+   "offset": 128,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "TRUE when Start will be accepted"
+  },
+  {
+   "path": "Sts.startBlockers",
+   "area": "input",
+   "offset": 129,
+   "size": 2,
+   "type": "DWORD",
+   "comment": "one bit per unmet start condition (0 = ready)"
+  },
+  {
+   "path": "Sts.lastResult",
+   "area": "input",
+   "offset": 131,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "result of the last command"
+  },
+  {
+   "path": "Sts.recipeNumber",
+   "area": "input",
+   "offset": 132,
+   "size": 1,
+   "type": "INT",
+   "comment": "recipe that is running or selected"
+  },
+  {
+   "path": "Sts.recipeName",
+   "area": "input",
+   "offset": 133,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "its name"
+  },
+  {
+   "path": "Sts.stepNumber",
+   "area": "input",
+   "offset": 149,
+   "size": 1,
+   "type": "INT",
+   "comment": "step running now"
+  },
+  {
+   "path": "Sts.stepCount",
+   "area": "input",
+   "offset": 150,
+   "size": 1,
+   "type": "INT",
+   "comment": "enabled steps in the recipe"
+  },
+  {
+   "path": "Sts.stepElapsed_s",
+   "area": "input",
+   "offset": 151,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time in this step"
+  },
+  {
+   "path": "Sts.stepRemaining_s",
+   "area": "input",
+   "offset": 153,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time left in this step (time mode)"
+  },
+  {
+   "path": "Sts.runElapsed_s",
+   "area": "input",
+   "offset": 155,
+   "size": 2,
+   "type": "REAL",
+   "comment": "time since Start"
+  },
+  {
+   "path": "Sts.pressure_mbar",
+   "area": "input",
+   "offset": 157,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber pressure"
+  },
+  {
+   "path": "Sts.pressureSp_mbar",
+   "area": "input",
+   "offset": 159,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pressure setpoint in use"
+  },
+  {
+   "path": "Sts.throttlePos_pct",
+   "area": "input",
+   "offset": 161,
+   "size": 2,
+   "type": "REAL",
+   "comment": "throttle valve position, 100 = fully open"
+  },
+  {
+   "path": "Sts.pressureCtlOk",
+   "area": "input",
+   "offset": 163,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "pressure controller is talking and not faulted"
+  },
+  {
+   "path": "Sts.mfcFlow_sccm[1]",
+   "area": "input",
+   "offset": 164,
+   "size": 2,
+   "type": "REAL",
+   "comment": "measured flow, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFlow_sccm[2]",
+   "area": "input",
+   "offset": 166,
+   "size": 2,
+   "type": "REAL",
+   "comment": "measured flow, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFlow_sccm[3]",
+   "area": "input",
+   "offset": 168,
+   "size": 2,
+   "type": "REAL",
+   "comment": "measured flow, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFlow_sccm[4]",
+   "area": "input",
+   "offset": 170,
+   "size": 2,
+   "type": "REAL",
+   "comment": "measured flow, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcSp_sccm[1]",
+   "area": "input",
+   "offset": 172,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcSp_sccm[2]",
+   "area": "input",
+   "offset": 174,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcSp_sccm[3]",
+   "area": "input",
+   "offset": 176,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcSp_sccm[4]",
+   "area": "input",
+   "offset": 178,
+   "size": 2,
+   "type": "REAL",
+   "comment": "flow setpoint, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcOn[1]",
+   "area": "input",
+   "offset": 180,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "gas valve open, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcOn[2]",
+   "area": "input",
+   "offset": 181,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "gas valve open, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcOn[3]",
+   "area": "input",
+   "offset": 182,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "gas valve open, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcOn[4]",
+   "area": "input",
+   "offset": 183,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "gas valve open, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFault[1]",
+   "area": "input",
+   "offset": 184,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "flow out of tolerance, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFault[2]",
+   "area": "input",
+   "offset": 185,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "flow out of tolerance, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFault[3]",
+   "area": "input",
+   "offset": 186,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "flow out of tolerance, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.mfcFault[4]",
+   "area": "input",
+   "offset": 187,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "flow out of tolerance, MFC 1-4 ([0] unused)"
+  },
+  {
+   "path": "Sts.powerSp_W",
+   "area": "input",
+   "offset": 188,
+   "size": 2,
+   "type": "REAL",
+   "comment": "microwave power setpoint"
+  },
+  {
+   "path": "Sts.forwardPower_W",
+   "area": "input",
+   "offset": 190,
+   "size": 2,
+   "type": "REAL",
+   "comment": "measured microwave power"
+  },
+  {
+   "path": "Sts.plasmaOn",
+   "area": "input",
+   "offset": 192,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "microwave generator enabled"
+  },
+  {
+   "path": "Sts.chamberTemp_C",
+   "area": "input",
+   "offset": 193,
+   "size": 2,
+   "type": "REAL",
+   "comment": "chamber temperature"
+  },
+  {
+   "path": "Sts.endpointSignal",
+   "area": "input",
+   "offset": 195,
+   "size": 2,
+   "type": "REAL",
+   "comment": "endpoint detector reading"
+  },
+  {
+   "path": "Sts.endpointStart",
+   "area": "input",
+   "offset": 197,
+   "size": 2,
+   "type": "REAL",
+   "comment": "endpoint reading when the step began (for % change)"
+  },
+  {
+   "path": "Sts.vacuumValveOpen",
+   "area": "input",
+   "offset": 199,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "roughing valve open"
+  },
+  {
+   "path": "Sts.ventValveOpen",
+   "area": "input",
+   "offset": 200,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "vent valve open"
+  },
+  {
+   "path": "Sts.atAtmosphere",
+   "area": "input",
+   "offset": 201,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "ATM pressure switch made"
+  },
+  {
+   "path": "Sts.safetyOk",
+   "area": "input",
+   "offset": 202,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "safety relay healthy (E-stop and door interlock)"
+  },
+  {
+   "path": "Sts.doorClosed",
+   "area": "input",
+   "offset": 203,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "door closed sensor"
+  },
+  {
+   "path": "Sts.doorOpen",
+   "area": "input",
+   "offset": 204,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "door open sensor"
+  },
+  {
+   "path": "Sts.doorMoving",
+   "area": "input",
+   "offset": 205,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "door motor is moving"
+  },
+  {
+   "path": "Sts.doorFault",
+   "area": "input",
+   "offset": 206,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "door drive or sensor fault"
+  },
+  {
+   "path": "Sts.doorCommOk",
+   "area": "input",
+   "offset": 207,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "PLC is talking to the door drive"
+  },
+  {
+   "path": "Sts.doorPosition",
+   "area": "input",
+   "offset": 208,
+   "size": 2,
+   "type": "DINT",
+   "comment": "door motor position in pulses"
+  },
+  {
+   "path": "Sts.lightGreen",
+   "area": "input",
+   "offset": 210,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "running"
+  },
+  {
+   "path": "Sts.lightAmber",
+   "area": "input",
+   "offset": 211,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "idle, held, or needs attention"
+  },
+  {
+   "path": "Sts.lightRed",
+   "area": "input",
+   "offset": 212,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "alarm"
+  },
+  {
+   "path": "Sts.horn",
+   "area": "input",
+   "offset": 213,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "new unacknowledged alarm"
+  },
+  {
+   "path": "Alarm.active[0]",
+   "area": "input",
+   "offset": 400,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[1]",
+   "area": "input",
+   "offset": 401,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[2]",
+   "area": "input",
+   "offset": 402,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[3]",
+   "area": "input",
+   "offset": 403,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[4]",
+   "area": "input",
+   "offset": 404,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[5]",
+   "area": "input",
+   "offset": 405,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[6]",
+   "area": "input",
+   "offset": 406,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.active[7]",
+   "area": "input",
+   "offset": 407,
+   "size": 1,
+   "type": "WORD",
+   "comment": "alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads these"
+  },
+  {
+   "path": "Alarm.unacked[0]",
+   "area": "input",
+   "offset": 408,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[1]",
+   "area": "input",
+   "offset": 409,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[2]",
+   "area": "input",
+   "offset": 410,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[3]",
+   "area": "input",
+   "offset": 411,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[4]",
+   "area": "input",
+   "offset": 412,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[5]",
+   "area": "input",
+   "offset": 413,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[6]",
+   "area": "input",
+   "offset": 414,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.unacked[7]",
+   "area": "input",
+   "offset": 415,
+   "size": 1,
+   "type": "WORD",
+   "comment": "same layout: alarms not yet acknowledged"
+  },
+  {
+   "path": "Alarm.activeCount",
+   "area": "input",
+   "offset": 416,
+   "size": 1,
+   "type": "INT",
+   "comment": "number of active alarms"
+  },
+  {
+   "path": "Alarm.worstSeverity",
+   "area": "input",
+   "offset": 417,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "most serious active alarm"
+  },
+  {
+   "path": "Recipe.result",
+   "area": "input",
+   "offset": 500,
+   "size": 1,
+   "type": "INT (enum)",
+   "comment": "outcome of the last command"
+  },
+  {
+   "path": "Recipe.selected",
+   "area": "input",
+   "offset": 501,
+   "size": 1,
+   "type": "INT",
+   "comment": "recipe that Start will run"
+  },
+  {
+   "path": "Recipe.names[1]",
+   "area": "input",
+   "offset": 502,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[2]",
+   "area": "input",
+   "offset": 518,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[3]",
+   "area": "input",
+   "offset": 534,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[4]",
+   "area": "input",
+   "offset": 550,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[5]",
+   "area": "input",
+   "offset": 566,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[6]",
+   "area": "input",
+   "offset": 582,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[7]",
+   "area": "input",
+   "offset": 598,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[8]",
+   "area": "input",
+   "offset": 614,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[9]",
+   "area": "input",
+   "offset": 630,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[10]",
+   "area": "input",
+   "offset": 646,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[11]",
+   "area": "input",
+   "offset": 662,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[12]",
+   "area": "input",
+   "offset": 678,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[13]",
+   "area": "input",
+   "offset": 694,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[14]",
+   "area": "input",
+   "offset": 710,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[15]",
+   "area": "input",
+   "offset": 726,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[16]",
+   "area": "input",
+   "offset": 742,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[17]",
+   "area": "input",
+   "offset": 758,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[18]",
+   "area": "input",
+   "offset": 774,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[19]",
+   "area": "input",
+   "offset": 790,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.names[20]",
+   "area": "input",
+   "offset": 806,
+   "size": 16,
+   "type": "STRING(31)",
+   "comment": "names of recipes 1-20 for the pick list ([0] unused)"
+  },
+  {
+   "path": "Recipe.problem",
+   "area": "input",
+   "offset": 822,
+   "size": 40,
+   "type": "STRING(80)",
+   "comment": "why the last command failed, in words ('' when it worked)"
+  },
+  {
+   "path": "Manual.vacuumValve.inManual",
+   "area": "input",
+   "offset": 900,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.vacuumValve.isOn",
+   "area": "input",
+   "offset": 901,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.vacuumValve.manualAllowed",
+   "area": "input",
+   "offset": 902,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.ventValve.inManual",
+   "area": "input",
+   "offset": 903,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.ventValve.isOn",
+   "area": "input",
+   "offset": 904,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.ventValve.manualAllowed",
+   "area": "input",
+   "offset": 905,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.microwave.inManual",
+   "area": "input",
+   "offset": 906,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.microwave.isOn",
+   "area": "input",
+   "offset": 907,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.microwave.manualAllowed",
+   "area": "input",
+   "offset": 908,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.pressureControl.inManual",
+   "area": "input",
+   "offset": 909,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.pressureControl.isOn",
+   "area": "input",
+   "offset": 910,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.pressureControl.manualAllowed",
+   "area": "input",
+   "offset": 911,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.mfc1.inManual",
+   "area": "input",
+   "offset": 912,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.mfc1.isOn",
+   "area": "input",
+   "offset": 913,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.mfc1.manualAllowed",
+   "area": "input",
+   "offset": 914,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.mfc2.inManual",
+   "area": "input",
+   "offset": 915,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.mfc2.isOn",
+   "area": "input",
+   "offset": 916,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.mfc2.manualAllowed",
+   "area": "input",
+   "offset": 917,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.mfc3.inManual",
+   "area": "input",
+   "offset": 918,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.mfc3.isOn",
+   "area": "input",
+   "offset": 919,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.mfc3.manualAllowed",
+   "area": "input",
+   "offset": 920,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Manual.mfc4.inManual",
+   "area": "input",
+   "offset": 921,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "device is under manual control"
+  },
+  {
+   "path": "Manual.mfc4.isOn",
+   "area": "input",
+   "offset": 922,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "output is on"
+  },
+  {
+   "path": "Manual.mfc4.manualAllowed",
+   "area": "input",
+   "offset": 923,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "manual control is permitted right now"
+  },
+  {
+   "path": "Test.running",
+   "area": "input",
+   "offset": 1000,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "test in progress"
+  },
+  {
+   "path": "Test.done",
+   "area": "input",
+   "offset": 1001,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "test finished"
+  },
+  {
+   "path": "Test.passed",
+   "area": "input",
+   "offset": 1002,
+   "size": 1,
+   "type": "BOOL",
+   "comment": "result: TRUE = pass"
+  },
+  {
+   "path": "Test.measured",
+   "area": "input",
+   "offset": 1003,
+   "size": 2,
+   "type": "REAL",
+   "comment": "leak rate (mbar/min) or reading (sccm / mbar)"
+  },
+  {
+   "path": "Test.limitLow",
+   "area": "input",
+   "offset": 1005,
+   "size": 2,
+   "type": "REAL",
+   "comment": "pass if measured is at or above this"
+  },
+  {
+   "path": "Test.limitHigh",
+   "area": "input",
+   "offset": 1007,
+   "size": 2,
+   "type": "REAL",
+   "comment": "...and at or below this"
+  }
+ ]
+}
