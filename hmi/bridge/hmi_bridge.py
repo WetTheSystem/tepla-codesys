@@ -2,7 +2,7 @@
 Tepla HMI bridge: connects the HTML5 HMI prototype to the real PLC.
 
 What it does, in plain words:
-  1. Logs in to the PLC's OPC UA server and finds the GVL_HMI tags (nothing else).
+  1. Connects to the PLC's Modbus TCP server. GVL_HMI is laid out in registers by modbus_map.json.
   2. Reads every GVL_HMI tag a few times per second and sends them to the web page.
   3. Writes a tag only when the page asks AND the tag is on the allowed list below
      AND (for anything but Abort, alarm Acknowledge and the heartbeat) the page is Armed.
@@ -16,7 +16,6 @@ Then open:  http://127.0.0.1:8080  in Chrome or Edge on this computer.
 """
 
 import asyncio
-import os
 import datetime
 import json
 import logging
@@ -26,11 +25,11 @@ import sys
 import time
 
 from aiohttp import web, WSMsgType
-from asyncua import Client, ua
+from modbus_link import ModbusClient, decode, encode, load_map
 
 HERE = pathlib.Path(__file__).resolve().parent
 PAGE_FOLDER = HERE.parent / "prototype"          # the HTML5 HMI
-CONFIG_FILE = HERE / "bridge_config.json"
+CONFIG_FILE = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "bridge_config.json"   # or give another file
 WRITE_LOG = HERE / "bridge_writes.log"           # one line per write sent to the PLC
 
 # Tags the page may write. Everything else (Sts, Alarm, Test results) is read only.
@@ -52,9 +51,9 @@ log = logging.getLogger("bridge")
 def load_config():
     """Read bridge_config.json. Missing keys get safe defaults."""
     config = {
-        "plc_url": "opc.tcp://192.168.50.10:4840",
-        "plc_user": "",                 # leave empty if the PLC needs no OPC UA login
-        "plc_password_env": "TEPLA_PLC_PASSWORD",   # password is read from this environment variable
+        "plc_host": "192.168.50.10",    # the PLC (Modbus TCP server)
+        "plc_port": 502,
+        "plc_unit_id": 1,
         "listen_port": 8080,
         "read_every_s": 0.25,
         "allow_commands": True,         # False = the page can only look, never write
@@ -96,105 +95,52 @@ def put(tree, keys, value):
                 tree = tree.setdefault(key, [] if isinstance(keys[i + 1], int) else {})
 
 
-def json_value(value):
-    """Turn an OPC UA value into something JSON can carry."""
-    if isinstance(value, (list, tuple)):
-        return [json_value(v) for v in value]
-    if isinstance(value, (bool, int, float, str)) or value is None:
-        return value
-    if isinstance(value, datetime.datetime):
-        return value.isoformat()
-    return str(value)
-
-
 # ---------------------------------------------------------------- the PLC side
 
 class Plc:
-    """The OPC UA link to GVL_HMI on the PLC."""
+    """The Modbus TCP link to GVL_HMI on the PLC (register map: modbus_map.json)."""
 
     def __init__(self, config):
         self.config = config
+        self.version, self.tags = load_map(HERE / "modbus_map.json")   # 'Sts.pressure_mbar' -> area, offset, size, type
         self.client = None
-        self.tags = {}          # 'Sts.pressure_mbar' -> {'node': Node, 'type': VariantType}
         self.snapshot = {}      # latest values, nested like GVL_HMI
         self.connected = False
         self.last_error = ""
+        # How far each area goes, so one read covers all of it
+        self.area_size = {area: max(t["offset"] + t["size"] for t in self.tags.values() if t["area"] == area)
+                          for area in ("holding", "input")}
 
     async def connect(self):
-
-        self.client = Client(self.config["plc_url"], timeout=4)
-        if self.config["plc_user"]:
-            self.client.set_user(self.config["plc_user"])
-            self.client.set_password(os.environ.get(self.config["plc_password_env"], ""))
+        self.client = ModbusClient(self.config["plc_host"], self.config["plc_port"], self.config["plc_unit_id"])
         await self.client.connect()
-        gvl = await self.find_gvl_hmi()
-        self.tags = {}
-        await self.collect_tags(gvl, "")
         self.connected = True
         self.last_error = ""
-        log.info("Connected to %s, found %d GVL_HMI tags", self.config["plc_url"], len(self.tags))
-
-    async def find_gvl_hmi(self):
-        """Look through the PLC's address space (breadth first) for the node called GVL_HMI."""
-        queue = [(self.client.nodes.objects, 0)]
-        while queue:
-            node, depth = queue.pop(0)
-            for child in await node.get_children(refs=ua.NodeIds.HierarchicalReferences):
-                name = (await child.read_browse_name()).Name
-                if name == "GVL_HMI":
-                    return child
-                if depth < 8:
-                    queue.append((child, depth + 1))
-        raise RuntimeError("GVL_HMI not found. Is it in the Symbol Configuration with OPC UA on?")
-
-    async def collect_tags(self, node, prefix):
-        """Walk GVL_HMI: structs have child variables, plain values and arrays of plain values don't."""
-        for child in await node.get_children(refs=ua.NodeIds.HierarchicalReferences):
-            if await child.read_node_class() != ua.NodeClass.Variable:
-                continue
-            name = (await child.read_browse_name()).Name
-            # Array elements of structs are named like 'steps[2]'; keep that, join others with '.'
-            path = f"{prefix}{name}" if name.startswith("[") or not prefix else f"{prefix}.{name}"
-            grandchildren = [g for g in await child.get_children(refs=ua.NodeIds.HierarchicalReferences)
-                             if await g.read_node_class() == ua.NodeClass.Variable]
-            if grandchildren:
-                await self.collect_tags(child, path)
-            else:
-                self.tags[path] = {"node": child, "type": await child.read_data_type_as_variant_type()}
+        log.info("Connected to %s:%d, %d GVL_HMI tags (map version %d)", self.config["plc_host"],
+                 self.config["plc_port"], len(self.tags), self.version)
 
     async def read_all(self):
-        """Read every GVL_HMI tag in one request and rebuild the snapshot."""
-        paths = list(self.tags)
-        values = await self.client.read_values([self.tags[p]["node"] for p in paths])
+        """Read both register areas and rebuild the snapshot."""
+        regs = {"holding": await self.client.read_registers(3, 0, self.area_size["holding"]),
+                "input": await self.client.read_registers(4, 0, self.area_size["input"])}
         snapshot = {}
-        for path, value in zip(paths, values):
-            put(snapshot, path_to_keys(path), json_value(value))
+        for path, tag in self.tags.items():
+            value = decode(tag, regs[tag["area"]][tag["offset"]:tag["offset"] + tag["size"]])
+            put(snapshot, path_to_keys(path), value)
         self.snapshot = snapshot
 
     async def write(self, path, value):
-        """Write one GVL_HMI tag, using the PLC's own data type for it."""
+        """Write one GVL_HMI tag. Only holding registers can be written."""
         tag = self.tags.get(path)
         if tag is None:
-            # A single element of a plain array, e.g. 'Manual.mfcSp_sccm[2]': rewrite the whole array.
-            match = re.fullmatch(r"(.+)\[(\d+)\]", path)
-            if not match or match.group(1) not in self.tags:
-                raise KeyError(f"No such tag on the PLC: {path}")
-            tag = self.tags[match.group(1)]
-            array = list(await tag["node"].read_value())
-            array[int(match.group(2))] = value
-            value = array
-        if tag["type"] in (ua.VariantType.Float, ua.VariantType.Double):
-            value = [float(v) for v in value] if isinstance(value, list) else float(value)
-        elif tag["type"] not in (ua.VariantType.Boolean, ua.VariantType.String):
-            value = [int(v) for v in value] if isinstance(value, list) else int(value)
-        await tag["node"].write_value(value, tag["type"])
+            raise KeyError(f"{path} is not in the register map")
+        if tag["area"] != "holding":
+            raise PermissionError(f"{path} is an input register (PLC only)")
+        await self.client.write_registers(tag["offset"], encode(tag, value))
 
     async def close(self):
         if self.client:
-            try:
-                await self.client.disconnect()
-            except Exception:
-                pass
+            await self.client.close()
         self.connected = False
 
 
@@ -238,7 +184,7 @@ class Bridge:
     def status_message(self, page=None):
         armed_left = max(0, int(self.armed_until.get(page, 0) - time.time())) if page else 0
         return {"type": "status", "plcConnected": self.plc.connected, "plcError": self.plc.last_error,
-                "plcUrl": self.config["plc_url"], "commandsAllowed": self.config["allow_commands"],
+                "plcUrl": f"{self.config['plc_host']}:{self.config['plc_port']}", "commandsAllowed": self.config["allow_commands"],
                 "armedSecondsLeft": armed_left}
 
     async def send_all(self, message):
@@ -295,7 +241,6 @@ class Bridge:
 
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
-    logging.getLogger("asyncua").setLevel(logging.ERROR)     # keep the window readable
     config = load_config()
     bridge = Bridge(config)
     app = web.Application()
@@ -307,7 +252,7 @@ async def main():
     # 127.0.0.1 only: the page can't be opened from any other computer.
     await web.TCPSite(runner, "127.0.0.1", config["listen_port"]).start()
     log.info("HMI page: http://127.0.0.1:%d   PLC: %s   commands %s", config["listen_port"],
-             config["plc_url"], "allowed (Arm needed)" if config["allow_commands"] else "OFF")
+             f"{config['plc_host']}:{config['plc_port']}", "allowed (Arm needed)" if config["allow_commands"] else "OFF")
     await bridge.plc_loop()
 
 

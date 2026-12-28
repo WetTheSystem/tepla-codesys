@@ -1,11 +1,16 @@
 # HMI bridge: the HTML5 HMI on the real PLC
 
 `hmi_bridge.py` lets the HTML5 HMI in `hmi/prototype` run against the real PLC. It runs on the
-bench laptop, talks to the PLC's OPC UA server and serves the page at http://127.0.0.1:8080.
+bench laptop, talks to the PLC's Modbus TCP server and serves the page at http://127.0.0.1:8080.
 
 ```
-browser (this laptop only)  <--WebSocket-->  hmi_bridge.py  <--OPC UA-->  PLC GVL_HMI
+browser (this laptop only)  <--WebSocket-->  hmi_bridge.py  <--Modbus TCP-->  PLC registers <--copy POU--> GVL_HMI
 ```
+
+The P2CDS-622 can't publish symbols (no Symbol Configuration, so no OPC UA and no Weintek CODESYS
+driver). GVL_HMI is laid out in Modbus registers instead: `docs/hmi_modbus_map.md`, made by
+`tools/hmi_modbus_map.py`. `modbus_map.json` here is the same map for the bridge. The Weintek panel
+is meant to use the same map.
 
 ## Safety limits (read this before wiring is connected)
 
@@ -25,11 +30,10 @@ every page, so keep the laptop's own login locked.
 ## Set up (once)
 
 1. Install Python 3.10 or newer, then in this folder: `pip install -r requirements.txt`
-2. In CODESYS: Symbol Configuration with `GVL_HMI`, and **Support OPC UA features** ticked, then
-   download. The PLC's OPC UA server listens on port 4840.
-3. Check `bridge_config.json`: `plc_url` is the PLC (`opc.tcp://192.168.50.10:4840`). If the PLC
-   asks for an OPC UA login, put the user in `plc_user` and set the password in the environment
-   variable `TEPLA_PLC_PASSWORD` before starting (it is never stored in a file).
+2. In CODESYS (commissioning): a ModbusTCP server device with the holding and input register
+   counts from `docs/hmi_modbus_map.md`, holding registers **Writable**, and the copy POU between
+   GVL_HMI and the registers. Port 502.
+3. Check `bridge_config.json`: `plc_host` is the PLC (`192.168.50.10`), `plc_port` 502.
 
 ## Run
 
@@ -44,11 +48,13 @@ Opening `hmi/prototype/index.html` as a file still runs the simulator, as before
 
 ## Test without the PLC
 
-`python test_plc_server.py` starts a pretend PLC on `opc.tcp://127.0.0.1:4840` (needs node, or a
-`gvl_hmi.json`). Point `plc_url` at it. It echoes the heartbeat and clears Set ON buttons, nothing more.
+`python test_plc_server.py` starts a pretend PLC (Modbus TCP) on 127.0.0.1:5020. Then run
+`python hmi_bridge.py test_config.json` with a file holding `{"plc_host": "127.0.0.1", "plc_port": 5020}`.
+It echoes the heartbeat and clears Set ON buttons, nothing more.
 
 ## Known limits
 
-- Tags follow `hmi/prototype/js/tags.js` (GVL_HMI v3). If the PLC has newer tags, they are read,
-  but the screens don't show them until `tags.js` and `hmi.js` are updated.
+- The map is still the v3 draft. When the v4 contract is committed, rerun `tools/hmi_modbus_map.py`
+  and update `js/tags.js` / `js/hmi.js` for new tags.
+- REAL word order and STRING byte order must be checked on the bench (one REAL, one STRING).
 - The alarm history on the Alarms screen starts when the page opens (the PLC keeps no history in GVL_HMI).

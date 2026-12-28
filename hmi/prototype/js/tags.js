@@ -68,7 +68,7 @@ const GVL_HMI = {
          maxPressureWithGas_mbar: 12.5, pumpdownTimeout_s: 100, ventTimeout_s: 90,
          overventTime_s: 5, purgeTime_s: 0, leakCheckTime_s: 60,   // v3: ventAfterRecipe moved into each recipe (ventAfterRun)
          leakAllowed_mbarPerMin: 0.1,
-         gasName: ['', 'O2 500', 'N2 500', 'AR 500', 'CF4 200'],
+         gasName: ['', 'N2 500', 'O2 500', 'Spare 3', 'Spare 4'],
          mfcFullScale_sccm: [0, 500, 500, 500, 200], mfcAlarm_pct: [0, 5, 5, 5, 5],
          mfcAlarmDelay_s: [0, 6, 6, 6, 6], gasStabTime_s: 0, pressureStab_pct: 10,
          pressureStabTime_s: 8, pressureCtlType: 0, pressureFullScale_mbar: 10,
