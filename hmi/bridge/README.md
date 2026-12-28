@@ -30,9 +30,8 @@ every page, so keep the laptop's own login locked.
 ## Set up (once)
 
 1. Install Python 3.10 or newer, then in this folder: `pip install -r requirements.txt`
-2. In CODESYS (commissioning): import `plc/export/hmi_modbus.xml` (made from
-   `plc/src/hmi_modbus/hmi_modbus.st`, needs library ModbusFB) and call `HmiModbusIn_PRG` first
-   and `HmiModbusOut_PRG` last in the main task. It runs the Modbus server on port 502.
+2. In CODESYS (commissioning): see `plc/src/hmi_modbus/README.md`. It runs the Modbus server on
+   port 502 (done on the bench PLC 2026-12-28).
 3. Check `bridge_config.json`: `plc_host` is the PLC (`192.168.50.10`), `plc_port` 502.
    `read_every_s` (0.25) is how often the status and alarm registers are read;
    `read_rest_every_s` (2) is how often the holding registers (what the HMIs wrote) are read back.
@@ -53,6 +52,12 @@ Opening `hmi/prototype/index.html` as a file still runs the simulator, as before
 `python test_plc_server.py` starts a pretend PLC (Modbus TCP) on 127.0.0.1:5020. Then run
 `python hmi_bridge.py test_config.json` with a file holding `{"plc_host": "127.0.0.1", "plc_port": 5020}`.
 It echoes the heartbeat and clears Set ON buttons, nothing more.
+
+## Press every button once (bench, no wiring)
+
+`python button_test.py` (stop the bridge first) presses each HMI button over Modbus, checks the
+PLC clears it, and writes what changed to `button_test_report.md`. It switches real outputs, so
+only run it while no field wiring is landed.
 
 ## Known limits
 

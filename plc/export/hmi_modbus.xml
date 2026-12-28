@@ -10,54 +10,6 @@
   </contentHeader>
   <types>
     <dataTypes>
-      <dataType name="U_TwoRegisters">
-        <baseType>
-        <union>
-            <variable name="asReal">
-              <type>
-                <REAL />
-              </type>
-              <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as a floating point number</xhtml>
-              </documentation>
-            </variable>
-            <variable name="asDint">
-              <type>
-                <DINT />
-              </type>
-              <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as a signed 32-bit number</xhtml>
-              </documentation>
-            </variable>
-            <variable name="asDword">
-              <type>
-                <DWORD />
-              </type>
-              <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as 32 bits</xhtml>
-              </documentation>
-            </variable>
-            <variable name="registers">
-              <type>
-                <array>
-                  <dimension lower="0" upper="1" />
-                  <baseType>
-                    <WORD />
-                  </baseType>
-                </array>
-              </type>
-              <documentation>
-                <xhtml xmlns="http://www.w3.org/1999/xhtml">[0] = low word, [1] = high word</xhtml>
-              </documentation>
-            </variable>
-        </union>
-        </baseType>
-        <addData>
-          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
-            <ObjectId>cc4d391a-cbfc-5e51-9398-950aab1cfed5</ObjectId>
-          </data>
-        </addData>
-      </dataType>
     </dataTypes>
     <pous>
       <pou name="HoldingBool" pouType="function">
@@ -2074,7 +2026,6 @@ GVL_Modbus.registersReady := TRUE;  // registers now hold real values; the serve
             <Object Name="HmiModbusIn_PRG" ObjectId="c0ec65ea-d6df-53c3-858c-181c5d495f79" />
             <Object Name="HmiModbusOut_PRG" ObjectId="1f7930fd-d894-5ae7-85a3-5948fe1d3ff6" />
             <Object Name="GVL_Modbus" ObjectId="5faa9e7d-b562-596d-b307-7889940918c5" />
-            <Object Name="U_TwoRegisters" ObjectId="cc4d391a-cbfc-5e51-9398-950aab1cfed5" />
         </Folder>
       </ProjectStructure>
     </data>

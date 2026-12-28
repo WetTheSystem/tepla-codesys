@@ -21,6 +21,10 @@
 //   STRING(n)                   : n/2 registers, 2 characters each, first character in the low byte
 //
 // Weintek addresses in the comments: holding register N is 4x-(N+1), input register N is 3x-(N+1).
+//
+// LIVE VIEW: writing a GVL_HMI value the HMI writes (Cmd, Manual, Set, Recipe edit, Test) does
+// not stick, because the next scan copies the holding register over it. Write the holding
+// register instead: GVL_Modbus.holding[N], with N from the comment on that tag's line.
 
 {attribute 'qualified_only'}
 VAR_GLOBAL
@@ -34,6 +38,8 @@ VAR_GLOBAL
 END_VAR
 // object: GVL_Modbus
 
+// MAKE BY HAND: CODESYS won't import a UNION from PLCopenXML. Add Object > DUT > Union, name
+// U_TwoRegisters, and paste the four members below.
 // Two Modbus registers seen as one 32-bit value. Writing the REAL (or DINT, DWORD) member and
 // reading the two registers gives the words to send, and the other way round.
 // registers[0] is the low word, which goes in the lower register number.

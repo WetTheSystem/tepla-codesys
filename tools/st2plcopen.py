@@ -4,7 +4,7 @@ PLCopenXML file that CODESYS can import (Project > Import PLCopenXML).
 
 Supported subset:
   - {attribute 'name'} / {attribute 'name' := 'value'} pragmas in front of a TYPE or VAR_GLOBAL
-  - TYPE X : STRUCT ... END_STRUCT END_TYPE (and UNION ... END_UNION, written as <union>)
+  - TYPE X : STRUCT ... END_STRUCT END_TYPE (a UNION is skipped with a note: CODESYS won't import one)
   - TYPE X : (A := 0, B := 1) INT; END_TYPE
   - VAR_GLOBAL [CONSTANT | PERSISTENT RETAIN | RETAIN] ... END_VAR followed by `// object: NAME`
   - members `name : TYPE [:= init];  // comment` where TYPE is elementary, STRING(n),
@@ -145,11 +145,15 @@ def parse_types_and_gvls(text, dtypes, gvls):
             name, body = m.group(3), m.group(4).strip()
             oid = uuid.uuid5(NS_UUID, 'type:' + name)
             objects.append((name, oid))
-            if body.upper().startswith(('STRUCT', 'UNION')):
-                kind = 'union' if body.upper().startswith('UNION') else 'struct'
-                inner = re.sub(r'^(STRUCT|UNION)|END_(STRUCT|UNION)\s*$', '', body, flags=re.I).strip()
+            if body.upper().startswith('UNION'):
+                # CODESYS refuses <union> in PLCopenXML, so a UNION is left out: make it by hand
+                print(f'note: {name} is a UNION and is NOT in the XML. Create it by hand (Add Object > DUT > Union).')
+                objects.pop()
+                continue
+            if body.upper().startswith('STRUCT'):
+                inner = re.sub(r'^STRUCT|END_STRUCT\s*$', '', body, flags=re.I).strip()
                 vs = ''.join(var_xml(n, t, i, d, 12) for n, t, i, d in parse_members(inner))
-                base = f'        <{kind}>\n{vs}        </{kind}>\n'
+                base = f'        <struct>\n{vs}        </struct>\n'
             else:
                 em = re.fullmatch(r'\((.*)\)\s*(\w+)?\s*;?', body, re.S)
                 if not em:
@@ -161,7 +165,7 @@ def parse_types_and_gvls(text, dtypes, gvls):
                 bt = (f'          <baseType>\n            <{em.group(2).upper()} />\n          </baseType>\n'
                       if em.group(2) else '')
                 base = f'        <enum>\n          <values>\n{vals}          </values>\n{bt}        </enum>\n'
-            doc = '' if body.upper().startswith(('STRUCT', 'UNION')) else enum_doc(em.group(1))
+            doc = '' if body.upper().startswith('STRUCT') else enum_doc(em.group(1))
             docx = (f'        <documentation>\n          <xhtml xmlns="http://www.w3.org/1999/xhtml">{escape(doc)}</xhtml>\n'
                     f'        </documentation>\n') if doc else ''
             dtypes.append(f'      <dataType name={quoteattr(name)}>\n        <baseType>\n{base}        </baseType>\n'
