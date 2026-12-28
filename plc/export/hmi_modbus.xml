@@ -1,0 +1,2082 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="" productName="CODESYS" productVersion="CODESYS V3.5 SP22 Patch 3" creationDateTime="2026-12-08T00:00:00" />
+  <contentHeader name="hmi_modbus">
+    <coordinateInfo>
+      <fbd><scaling x="1" y="1" /></fbd>
+      <ld><scaling x="1" y="1" /></ld>
+      <sfc><scaling x="1" y="1" /></sfc>
+    </coordinateInfo>
+  </contentHeader>
+  <types>
+    <dataTypes>
+      <dataType name="U_TwoRegisters">
+        <baseType>
+        <union>
+            <variable name="asReal">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as a floating point number</xhtml>
+              </documentation>
+            </variable>
+            <variable name="asDint">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as a signed 32-bit number</xhtml>
+              </documentation>
+            </variable>
+            <variable name="asDword">
+              <type>
+                <DWORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the value as 32 bits</xhtml>
+              </documentation>
+            </variable>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">[0] = low word, [1] = high word</xhtml>
+              </documentation>
+            </variable>
+        </union>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>cc4d391a-cbfc-5e51-9398-950aab1cfed5</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+    </dataTypes>
+    <pous>
+      <pou name="HoldingBool" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">HoldingBool := GVL_Modbus.holding[register] &lt;&gt; 0;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>54238eff-22e9-563b-884c-2c070a034f0d</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingInt" pouType="function">
+        <interface>
+          <returnType>
+            <INT />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">HoldingInt := WORD_TO_INT(GVL_Modbus.holding[register]);</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>39c06835-99bd-5f4b-a5b4-acd059fe00ba</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingUint" pouType="function">
+        <interface>
+          <returnType>
+            <UINT />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">HoldingUint := WORD_TO_UINT(GVL_Modbus.holding[register]);</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>be094bdd-7703-58bb-8276-d32f2b73eeab</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingReal" pouType="function">
+        <interface>
+          <returnType>
+            <REAL />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the two registers seen as one REAL</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.registers[0] := GVL_Modbus.holding[register];
+both.registers[1] := GVL_Modbus.holding[register + 1];
+HoldingReal := both.asReal;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>90c1c40a-331b-5a8c-bbf4-a6308be74355</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingDint" pouType="function">
+        <interface>
+          <returnType>
+            <DINT />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the two registers seen as one DINT</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.registers[0] := GVL_Modbus.holding[register];
+both.registers[1] := GVL_Modbus.holding[register + 1];
+HoldingDint := both.asDint;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>60151936-e013-5ff7-9b2c-539243ef471b</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingDword" pouType="function">
+        <interface>
+          <returnType>
+            <DWORD />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the two registers seen as one DWORD</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.registers[0] := GVL_Modbus.holding[register];
+both.registers[1] := GVL_Modbus.holding[register + 1];
+HoldingDword := both.asDword;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9db38300-1b32-5bd2-9e45-5a1c55a96d05</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HoldingString" pouType="function">
+        <interface>
+          <returnType>
+            <string length="255" />
+          </returnType>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="count">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">how many registers the text takes</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="text">
+              <type>
+                <string length="255" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the text being built</xhtml>
+              </documentation>
+            </variable>
+            <variable name="i">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register being read, 0 = first</xhtml>
+              </documentation>
+            </variable>
+            <variable name="character">
+              <type>
+                <BYTE />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">one character</xhtml>
+              </documentation>
+            </variable>
+            <variable name="length">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">characters taken so far</xhtml>
+              </documentation>
+            </variable>
+            <variable name="finished">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">an empty character was found</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">FOR i := 0 TO count - 1 DO
+    // low byte = first character of the pair
+    character := WORD_TO_BYTE(GVL_Modbus.holding[register + i]);
+    IF character = 0 THEN finished := TRUE; END_IF
+    IF NOT finished THEN text[length] := character; length := length + 1; END_IF
+    // high byte = second character of the pair
+    character := WORD_TO_BYTE(SHR(GVL_Modbus.holding[register + i], 8));
+    IF character = 0 THEN finished := TRUE; END_IF
+    IF NOT finished THEN text[length] := character; length := length + 1; END_IF
+END_FOR
+text[length] := 0;  // end of text
+HoldingString := text;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>4659dbcf-2b8d-5162-8d74-788a8c559111</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutBool" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF value THEN
+    registers[register] := 1;
+ELSE
+    registers[register] := 0;
+END_IF
+PutBool := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>961841e2-cfc6-51b1-96f2-5f1140cc562d</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutInt" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">registers[register] := INT_TO_WORD(value);
+PutInt := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>3174dcc1-ddec-5a66-9421-b2d8283ac703</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutUint" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <UINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">registers[register] := UINT_TO_WORD(value);
+PutUint := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>eb0b71ac-3d4a-524f-9e40-05d330a41794</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutWord" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register number (0-based)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <WORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">registers[register] := value;
+PutWord := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>571a35cf-42f5-5baf-a675-0f9679c60be3</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutReal" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <REAL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the REAL seen as two registers</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.asReal := value;
+registers[register] := both.registers[0];
+registers[register + 1] := both.registers[1];
+PutReal := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>df2db7b6-c1c1-551d-9ea3-6bb3b2f693f2</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutDint" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <DINT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the DINT seen as two registers</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.asDint := value;
+registers[register] := both.registers[0];
+registers[register + 1] := both.registers[1];
+PutDint := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>041e9342-8c10-5986-aab0-2b0375289fe4</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutDword" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first (low word) register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="value">
+              <type>
+                <DWORD />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="both">
+              <type>
+                <derived name="U_TwoRegisters" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the DWORD seen as two registers</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">both.asDword := value;
+registers[register] := both.registers[0];
+registers[register + 1] := both.registers[1];
+PutDword := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>b29d791b-9b3f-5a44-b0d8-9a8363873857</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="PutString" pouType="function">
+        <interface>
+          <returnType>
+            <BOOL />
+          </returnType>
+          <inOutVars>
+            <variable name="registers">
+              <type>
+                <array>
+                  <dimension lower="0" upper="1199" />
+                  <baseType>
+                    <WORD />
+                  </baseType>
+                </array>
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Modbus.holding or GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+          </inOutVars>
+          <inputVars>
+            <variable name="register">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number of the first register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="count">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">how many registers the text takes</xhtml>
+              </documentation>
+            </variable>
+            <variable name="text">
+              <type>
+                <string length="255" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">text to put in</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+          <localVars>
+            <variable name="i">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">register being written, 0 = first</xhtml>
+              </documentation>
+            </variable>
+            <variable name="length">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">characters in the text</xhtml>
+              </documentation>
+            </variable>
+            <variable name="first">
+              <type>
+                <BYTE />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">character that goes in the low byte (0 after the end of the text)</xhtml>
+              </documentation>
+            </variable>
+            <variable name="second">
+              <type>
+                <BYTE />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">character that goes in the high byte (0 after the end of the text)</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">length := LEN(text);
+FOR i := 0 TO count - 1 DO
+    first := 0;
+    second := 0;
+    IF 2 * i &lt; length THEN first := text[2 * i]; END_IF
+    IF 2 * i + 1 &lt; length THEN second := text[2 * i + 1]; END_IF
+    registers[register + i] := BYTE_TO_WORD(first) OR SHL(BYTE_TO_WORD(second), 8);
+END_FOR
+PutString := TRUE;  // done</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9c0ba157-052d-5a48-8cd4-a92921c9e6e3</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ToEndMode" pouType="function">
+        <interface>
+          <returnType>
+            <derived name="E_EndMode" />
+          </returnType>
+          <inputVars>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number from the holding register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="current">
+              <type>
+                <derived name="E_EndMode" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value now in GVL_HMI, kept if the number is unknown</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CASE number OF
+    0: ToEndMode := E_EndMode.TIME_ONLY;  // step ends after its process time
+    1: ToEndMode := E_EndMode.EPD_SLOPE;  // ends when the endpoint signal stops changing
+    2: ToEndMode := E_EndMode.EPD_ABS;  // ends when the endpoint signal reaches a level
+    3: ToEndMode := E_EndMode.EPD_REL;  // ends when the signal changes by a % from its start
+ELSE
+    ToEndMode := current;
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9032633c-bcb8-5ec3-a8a5-fea87e1421bd</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ToPressureCtlType" pouType="function">
+        <interface>
+          <returnType>
+            <derived name="E_PressureCtlType" />
+          </returnType>
+          <inputVars>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number from the holding register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="current">
+              <type>
+                <derived name="E_PressureCtlType" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value now in GVL_HMI, kept if the number is unknown</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CASE number OF
+    0: ToPressureCtlType := E_PressureCtlType.ASCII_T2BA;  // MKS T2BA controller over the RS-232 cable
+    1: ToPressureCtlType := E_PressureCtlType.ANALOG;  // throttle valve on analog setpoint/position
+    2: ToPressureCtlType := E_PressureCtlType.NO_THROTTLE;  // no throttle valve: gas flow alone sets the pressure (this machine)
+ELSE
+    ToPressureCtlType := current;
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>9b42f4ff-2c56-52d6-90cd-90354af2f6f1</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ToRecipeCmd" pouType="function">
+        <interface>
+          <returnType>
+            <derived name="E_RecipeCmd" />
+          </returnType>
+          <inputVars>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number from the holding register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="current">
+              <type>
+                <derived name="E_RecipeCmd" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value now in GVL_HMI, kept if the number is unknown</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CASE number OF
+    0: ToRecipeCmd := E_RecipeCmd.NONE;  // nothing to do
+    1: ToRecipeCmd := E_RecipeCmd.LOAD;  // copy recipe [index] into the edit screen
+    2: ToRecipeCmd := E_RecipeCmd.SAVE;  // check the edit screen and store it as recipe [index]
+    3: ToRecipeCmd := E_RecipeCmd.VALIDATE;  // check the edit screen without saving
+    4: ToRecipeCmd := E_RecipeCmd.CLEAR;  // blank the edit screen
+    5: ToRecipeCmd := E_RecipeCmd.SELECT;  // make recipe [index] the one Start will run
+ELSE
+    ToRecipeCmd := current;
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>09ea7e64-fc71-59c7-a1c6-5f2eae7fd0c3</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ToSystemTest" pouType="function">
+        <interface>
+          <returnType>
+            <derived name="E_SystemTest" />
+          </returnType>
+          <inputVars>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number from the holding register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="current">
+              <type>
+                <derived name="E_SystemTest" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value now in GVL_HMI, kept if the number is unknown</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CASE number OF
+    0: ToSystemTest := E_SystemTest.NONE;  // no test selected
+    1: ToSystemTest := E_SystemTest.LEAK_UP;  // isolate the chamber and measure pressure rise
+    2: ToSystemTest := E_SystemTest.MFC_FLOW;  // flow one MFC and check its reading
+    3: ToSystemTest := E_SystemTest.MFC_PRESS;  // flow one MFC and check chamber pressure
+ELSE
+    ToSystemTest := current;
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>a776f6a5-581f-54f7-a6bd-257efd6b2a33</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ToUnitMode" pouType="function">
+        <interface>
+          <returnType>
+            <derived name="E_UnitMode" />
+          </returnType>
+          <inputVars>
+            <variable name="number">
+              <type>
+                <INT />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">number from the holding register</xhtml>
+              </documentation>
+            </variable>
+            <variable name="current">
+              <type>
+                <derived name="E_UnitMode" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">value now in GVL_HMI, kept if the number is unknown</xhtml>
+              </documentation>
+            </variable>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CASE number OF
+    0: ToUnitMode := E_UnitMode.NONE;  // no mode chosen
+    1: ToUnitMode := E_UnitMode.AUTO;  // recipes run; manual controls locked out
+    2: ToUnitMode := E_UnitMode.MANUAL;  // operator drives valves, gas and power by hand
+    3: ToUnitMode := E_UnitMode.MAINTENANCE;  // manual plus system tests and door setup
+ELSE
+    ToUnitMode := current;
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>212703ba-3981-5e60-a629-439f7ebb77df</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="ModbusServer_PRG" pouType="program">
+        <interface>
+          <localVars>
+            <variable name="server">
+              <type>
+                <derived name="ModbusFB.ServerTCP" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">the Modbus TCP server</xhtml>
+              </documentation>
+            </variable>
+            <variable name="tables">
+              <type>
+                <derived name="ModbusFB.TableDefinitions" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">which register arrays the server can see</xhtml>
+              </documentation>
+            </variable>
+            <variable name="holdingSection">
+              <type>
+                <derived name="ModbusFB.TableSection" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">holding registers 0-1199 = GVL_Modbus.holding</xhtml>
+              </documentation>
+            </variable>
+            <variable name="inputSection">
+              <type>
+                <derived name="ModbusFB.TableSection" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">input registers 0-1199 = GVL_Modbus.input</xhtml>
+              </documentation>
+            </variable>
+            <variable name="functionsAllowed">
+              <type>
+                <derived name="ModbusFB.SupportedFcs" />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">Modbus function codes the server answers</xhtml>
+              </documentation>
+            </variable>
+            <variable name="setupDone">
+              <type>
+                <BOOL />
+              </type>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">tables and function codes are set (first scan only)</xhtml>
+              </documentation>
+            </variable>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// Set up once: the library needs the address of each register array (ADR).
+IF NOT setupDone THEN
+    holdingSection.uiStart        := 0;                           // first register number
+    holdingSection.uiNumDataItems := 1200;                        // number of registers
+    holdingSection.pStartAddr     := ADR(GVL_Modbus.holding);     // where they are in the PLC
+    holdingSection.uiDataItemSize := 16;                          // bits per register
+    inputSection.uiStart          := 0;
+    inputSection.uiNumDataItems   := 1200;
+    inputSection.pStartAddr       := ADR(GVL_Modbus.input);
+    inputSection.uiDataItemSize   := 16;
+    tables.tableHoldingRegisters.uiNumSections := 1;
+    tables.tableHoldingRegisters.pSections     := ADR(holdingSection);
+    tables.tableInputRegisters.uiNumSections   := 1;
+    tables.tableInputRegisters.pSections       := ADR(inputSection);
+    // Only these four. Function 16 must be listed by name or the HMI can't write REALs and texts.
+    functionsAllowed.ReadHoldingRegisters   := TRUE;  // function 3
+    functionsAllowed.ReadInputRegisters     := TRUE;  // function 4
+    functionsAllowed.WriteSingleRegister    := TRUE;  // function 6
+    functionsAllowed.WriteMultipleRegisters := TRUE;  // function 16
+    setupDone := TRUE;
+END_IF
+
+// Start serving only after the PLC has filled the registers once (see HmiModbusOut_PRG).
+server(xEnable       := GVL_Modbus.registersReady,
+       fcsSupported  := functionsAllowed,
+       dataModel     := tables,
+       uiPort        := 502);
+
+GVL_Modbus.serverRunning    := server.xRunning;
+GVL_Modbus.serverError      := server.xError;
+GVL_Modbus.clientsConnected := server.uiConnectedClients;
+IF NOT GVL_Modbus.registersReady THEN
+    GVL_Modbus.statusText := 'Waiting for the first copy of GVL_HMI into the registers';
+ELSIF server.xError THEN
+    GVL_Modbus.statusText := 'Modbus server error: see ModbusServer_PRG.server.eErrorID';
+ELSIF NOT server.xRunning THEN
+    GVL_Modbus.statusText := 'Starting the Modbus server on port 502';
+ELSIF server.uiConnectedClients = 0 THEN
+    GVL_Modbus.statusText := 'Modbus server running, no HMI connected';
+ELSE
+    GVL_Modbus.statusText := 'Modbus server running, HMI connected';
+END_IF</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>77352383-65c1-5a42-b765-3ad25edb8569</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="CopyHoldingToHmi_PRG" pouType="program">
+        <interface>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">IF NOT GVL_Modbus.registersReady THEN
+    RETURN;
+END_IF
+
+// ---------- GVL_HMI.Cmd ----------
+GVL_HMI.Cmd.start := HoldingBool(0);                                                                         // 4x-1  run the selected recipe
+GVL_HMI.Cmd.stop := HoldingBool(1);                                                                          // 4x-2  end the run cleanly: purge, pump to base pressure, stay under vacuum
+GVL_HMI.Cmd.stopAndVent := HoldingBool(2);                                                                   // 4x-3  same as stop, then vent to atmosphere
+GVL_HMI.Cmd.abort := HoldingBool(3);                                                                         // 4x-4  stop now: RF off, gas off, valves closed
+GVL_HMI.Cmd.reset := HoldingBool(4);                                                                         // 4x-5  get ready to run again after stop/abort/complete
+GVL_HMI.Cmd.hold := HoldingBool(5);                                                                          // 4x-6  pause the run
+GVL_HMI.Cmd.unhold := HoldingBool(6);                                                                        // 4x-7  continue a paused run
+GVL_HMI.Cmd.skipStep := HoldingBool(7);                                                                      // 4x-8  end the current recipe step early
+GVL_HMI.Cmd.pumpdown := HoldingBool(8);                                                                      // 4x-9  pump the chamber down (not running a recipe)
+GVL_HMI.Cmd.vent := HoldingBool(9);                                                                          // 4x-10  vent the chamber to atmosphere
+GVL_HMI.Cmd.doorOpen := HoldingBool(10);                                                                     // 4x-11  open the door (only at atmosphere)
+GVL_HMI.Cmd.doorClose := HoldingBool(11);                                                                    // 4x-12  close the door
+GVL_HMI.Cmd.alarmAck := HoldingBool(12);                                                                     // 4x-13  acknowledge all alarms (silences the horn)
+GVL_HMI.Cmd.alarmReset := HoldingBool(13);                                                                   // 4x-14  clear alarms whose cause is gone
+GVL_HMI.Cmd.applySettings := HoldingBool(14);                                                                // 4x-15  check the Settings screen values and save them
+GVL_HMI.Cmd.modeRequest := ToUnitMode(HoldingInt(15), GVL_HMI.Cmd.modeRequest);                              // 4x-16  mode the operator asked for; PLC shows the result in Sts.unitMode
+GVL_HMI.Cmd.heartbeat := HoldingUint(16);                                                                    // 4x-17  HMI counts this up every second so the PLC knows it is alive
+
+// ---------- GVL_HMI.Manual ----------
+GVL_HMI.Manual.vacuumValve.pbAuto := HoldingBool(100);                                                       // 4x-101  button: hand this device back to the sequence
+GVL_HMI.Manual.vacuumValve.pbManual := HoldingBool(101);                                                     // 4x-102  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.vacuumValve.pbOn := HoldingBool(102);                                                         // 4x-103  button: turn on while in manual
+GVL_HMI.Manual.vacuumValve.pbOff := HoldingBool(103);                                                        // 4x-104  button: turn off while in manual
+GVL_HMI.Manual.ventValve.pbAuto := HoldingBool(104);                                                         // 4x-105  button: hand this device back to the sequence
+GVL_HMI.Manual.ventValve.pbManual := HoldingBool(105);                                                       // 4x-106  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.ventValve.pbOn := HoldingBool(106);                                                           // 4x-107  button: turn on while in manual
+GVL_HMI.Manual.ventValve.pbOff := HoldingBool(107);                                                          // 4x-108  button: turn off while in manual
+GVL_HMI.Manual.microwave.pbAuto := HoldingBool(108);                                                         // 4x-109  button: hand this device back to the sequence
+GVL_HMI.Manual.microwave.pbManual := HoldingBool(109);                                                       // 4x-110  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.microwave.pbOn := HoldingBool(110);                                                           // 4x-111  button: turn on while in manual
+GVL_HMI.Manual.microwave.pbOff := HoldingBool(111);                                                          // 4x-112  button: turn off while in manual
+GVL_HMI.Manual.pressureControl.pbAuto := HoldingBool(112);                                                   // 4x-113  button: hand this device back to the sequence
+GVL_HMI.Manual.pressureControl.pbManual := HoldingBool(113);                                                 // 4x-114  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.pressureControl.pbOn := HoldingBool(114);                                                     // 4x-115  button: turn on while in manual
+GVL_HMI.Manual.pressureControl.pbOff := HoldingBool(115);                                                    // 4x-116  button: turn off while in manual
+GVL_HMI.Manual.mfc1.pbAuto := HoldingBool(116);                                                              // 4x-117  button: hand this device back to the sequence
+GVL_HMI.Manual.mfc1.pbManual := HoldingBool(117);                                                            // 4x-118  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.mfc1.pbOn := HoldingBool(118);                                                                // 4x-119  button: turn on while in manual
+GVL_HMI.Manual.mfc1.pbOff := HoldingBool(119);                                                               // 4x-120  button: turn off while in manual
+GVL_HMI.Manual.mfc2.pbAuto := HoldingBool(120);                                                              // 4x-121  button: hand this device back to the sequence
+GVL_HMI.Manual.mfc2.pbManual := HoldingBool(121);                                                            // 4x-122  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.mfc2.pbOn := HoldingBool(122);                                                                // 4x-123  button: turn on while in manual
+GVL_HMI.Manual.mfc2.pbOff := HoldingBool(123);                                                               // 4x-124  button: turn off while in manual
+GVL_HMI.Manual.mfc3.pbAuto := HoldingBool(124);                                                              // 4x-125  button: hand this device back to the sequence
+GVL_HMI.Manual.mfc3.pbManual := HoldingBool(125);                                                            // 4x-126  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.mfc3.pbOn := HoldingBool(126);                                                                // 4x-127  button: turn on while in manual
+GVL_HMI.Manual.mfc3.pbOff := HoldingBool(127);                                                               // 4x-128  button: turn off while in manual
+GVL_HMI.Manual.mfc4.pbAuto := HoldingBool(128);                                                              // 4x-129  button: hand this device back to the sequence
+GVL_HMI.Manual.mfc4.pbManual := HoldingBool(129);                                                            // 4x-130  button: take manual control (Manual/Maintenance mode only)
+GVL_HMI.Manual.mfc4.pbOn := HoldingBool(130);                                                                // 4x-131  button: turn on while in manual
+GVL_HMI.Manual.mfc4.pbOff := HoldingBool(131);                                                               // 4x-132  button: turn off while in manual
+GVL_HMI.Manual.mfcSp_sccm[1] := HoldingReal(132);                                                            // 4x-133  manual flow setpoint, MFC 1-4 ([0] unused)
+GVL_HMI.Manual.mfcSp_sccm[2] := HoldingReal(134);                                                            // 4x-135  manual flow setpoint, MFC 1-4 ([0] unused)
+GVL_HMI.Manual.mfcSp_sccm[3] := HoldingReal(136);                                                            // 4x-137  manual flow setpoint, MFC 1-4 ([0] unused)
+GVL_HMI.Manual.mfcSp_sccm[4] := HoldingReal(138);                                                            // 4x-139  manual flow setpoint, MFC 1-4 ([0] unused)
+GVL_HMI.Manual.powerSp_W := HoldingReal(140);                                                                // 4x-141  manual microwave power setpoint
+GVL_HMI.Manual.pressureSp_mbar := HoldingReal(142);                                                          // 4x-143  manual pressure setpoint
+GVL_HMI.Manual.throttleOpen := HoldingBool(144);                                                             // 4x-145  button: open the throttle valve fully
+GVL_HMI.Manual.throttleClose := HoldingBool(145);                                                            // 4x-146  button: close the throttle valve
+GVL_HMI.Manual.throttleHalt := HoldingBool(146);                                                             // 4x-147  button: stop the throttle valve where it is
+GVL_HMI.Manual.throttleHome := HoldingBool(147);                                                             // 4x-148  button: home the throttle valve (can take a minute)
+GVL_HMI.Manual.doorJogOpen := HoldingBool(148);                                                              // 4x-149  hold to jog the door open
+GVL_HMI.Manual.doorJogClose := HoldingBool(149);                                                             // 4x-150  hold to jog the door closed
+GVL_HMI.Manual.doorStop := HoldingBool(150);                                                                 // 4x-151  button: stop the door
+GVL_HMI.Manual.doorResetFault := HoldingBool(151);                                                           // 4x-152  button: clear a door drive fault
+GVL_HMI.Manual.ignoreTolerances := HoldingBool(152);                                                         // 4x-153  switch: no flow/power tolerance alarms in manual
+
+// ---------- GVL_HMI.Set ----------
+GVL_HMI.Set.basePressure_mbar := HoldingReal(200);                                                           // 4x-201  pumpdown is done below this pressure
+GVL_HMI.Set.crossoverPressure_mbar := HoldingReal(202);                                                      // 4x-203  chamber must pass this to prove the door sealed
+GVL_HMI.Set.interlockPressure_mbar := HoldingReal(204);                                                      // 4x-205  above this the chamber counts as not under vacuum
+GVL_HMI.Set.maxPressureWithGas_mbar := HoldingReal(206);                                                     // 4x-207  abort if pressure goes above this with gas on
+GVL_HMI.Set.pumpdownTimeout_s := HoldingReal(208);                                                           // 4x-209  alarm if base pressure is not reached in this time
+GVL_HMI.Set.ventTimeout_s := HoldingReal(210);                                                               // 4x-211  alarm if atmosphere is not reached in this time
+GVL_HMI.Set.overventTime_s := HoldingReal(212);                                                              // 4x-213  keep venting this long after the ATM switch
+GVL_HMI.Set.purgeTime_s := HoldingReal(214);                                                                 // 4x-215  pump-out time after the recipe
+GVL_HMI.Set.leakCheckTime_s := HoldingReal(216);                                                             // 4x-217  length of the leak-up test
+GVL_HMI.Set.leakAllowed_mbarPerMin := HoldingReal(218);                                                      // 4x-219  leak-up test fails above this rate
+GVL_HMI.Set.gasName[1] := HoldingString(220, 8);                                                             // 4x-221  label for MFC 1-4 ([0] unused)
+GVL_HMI.Set.gasName[2] := HoldingString(228, 8);                                                             // 4x-229  label for MFC 1-4 ([0] unused)
+GVL_HMI.Set.gasName[3] := HoldingString(236, 8);                                                             // 4x-237  label for MFC 1-4 ([0] unused)
+GVL_HMI.Set.gasName[4] := HoldingString(244, 8);                                                             // 4x-245  label for MFC 1-4 ([0] unused)
+GVL_HMI.Set.mfcFullScale_sccm[1] := HoldingReal(252);                                                        // 4x-253  MFC 1-4 range ([0] unused)
+GVL_HMI.Set.mfcFullScale_sccm[2] := HoldingReal(254);                                                        // 4x-255  MFC 1-4 range ([0] unused)
+GVL_HMI.Set.mfcFullScale_sccm[3] := HoldingReal(256);                                                        // 4x-257  MFC 1-4 range ([0] unused)
+GVL_HMI.Set.mfcFullScale_sccm[4] := HoldingReal(258);                                                        // 4x-259  MFC 1-4 range ([0] unused)
+GVL_HMI.Set.mfcAlarm_pct[1] := HoldingReal(260);                                                             // 4x-261  flow tolerance for MFC 1-4 ([0] unused)
+GVL_HMI.Set.mfcAlarm_pct[2] := HoldingReal(262);                                                             // 4x-263  flow tolerance for MFC 1-4 ([0] unused)
+GVL_HMI.Set.mfcAlarm_pct[3] := HoldingReal(264);                                                             // 4x-265  flow tolerance for MFC 1-4 ([0] unused)
+GVL_HMI.Set.mfcAlarm_pct[4] := HoldingReal(266);                                                             // 4x-267  flow tolerance for MFC 1-4 ([0] unused)
+GVL_HMI.Set.mfcAlarmDelay_s[1] := HoldingReal(268);                                                          // 4x-269  flow out of tolerance this long = alarm ([0] unused)
+GVL_HMI.Set.mfcAlarmDelay_s[2] := HoldingReal(270);                                                          // 4x-271  flow out of tolerance this long = alarm ([0] unused)
+GVL_HMI.Set.mfcAlarmDelay_s[3] := HoldingReal(272);                                                          // 4x-273  flow out of tolerance this long = alarm ([0] unused)
+GVL_HMI.Set.mfcAlarmDelay_s[4] := HoldingReal(274);                                                          // 4x-275  flow out of tolerance this long = alarm ([0] unused)
+GVL_HMI.Set.gasStabTime_s := HoldingReal(276);                                                               // 4x-277  extra wait after flows are stable
+GVL_HMI.Set.pressureStab_pct := HoldingReal(278);                                                            // 4x-279  pressure counts as stable within this % of setpoint
+GVL_HMI.Set.pressureStabTime_s := HoldingReal(280);                                                          // 4x-281  ...for this long
+GVL_HMI.Set.pressureAlarm_pct := HoldingReal(282);                                                           // 4x-283  during a step: alarm if pressure is more than this % away from the...
+GVL_HMI.Set.pressureCtlType := ToPressureCtlType(HoldingInt(284), GVL_HMI.Set.pressureCtlType);              // 4x-285  which pressure controller is fitted (none on this machine)
+GVL_HMI.Set.pressureFullScale_mbar := HoldingReal(285);                                                      // 4x-286  pressure gauge range
+GVL_HMI.Set.powerStab_pct := HoldingReal(287);                                                               // 4x-288  power counts as stable within this % of setpoint
+GVL_HMI.Set.powerStabTime_s := HoldingReal(289);                                                             // 4x-290  ...for this long
+GVL_HMI.Set.powerAlarm_pct := HoldingReal(291);                                                              // 4x-292  power tolerance during the step
+GVL_HMI.Set.powerAlarmDelay_s := HoldingReal(293);                                                           // 4x-294  power out of tolerance this long = alarm
+GVL_HMI.Set.maxTemp_C := HoldingReal(295);                                                                   // 4x-296  abort above this chamber temperature
+GVL_HMI.Set.doorAlarmDelay_s := HoldingReal(297);                                                            // 4x-298  alarm if the door does not finish moving in this time
+GVL_HMI.Set.doorOpenJogSpeed := HoldingDint(299);                                                            // 4x-300  jog open speed
+GVL_HMI.Set.doorOpenJogAccel := HoldingDint(301);                                                            // 4x-302  jog open acceleration
+GVL_HMI.Set.doorOpenJogDecel := HoldingDint(303);                                                            // 4x-304  jog open deceleration
+GVL_HMI.Set.doorCloseJogSpeed := HoldingDint(305);                                                           // 4x-306  jog close speed
+GVL_HMI.Set.doorCloseJogAccel := HoldingDint(307);                                                           // 4x-308  jog close acceleration
+GVL_HMI.Set.doorCloseJogDecel := HoldingDint(309);                                                           // 4x-310  jog close deceleration
+GVL_HMI.Set.doorInitialClosePulses := HoldingDint(311);                                                      // 4x-312  fast close distance before the slow final close
+GVL_HMI.Set.doorInitialCloseSpeed := HoldingDint(313);                                                       // 4x-314  fast close speed
+GVL_HMI.Set.doorInitialCloseAccel := HoldingDint(315);                                                       // 4x-316  fast close acceleration
+GVL_HMI.Set.doorInitialCloseDecel := HoldingDint(317);                                                       // 4x-318  fast close deceleration
+
+// ---------- GVL_HMI.Recipe ----------
+GVL_HMI.Recipe.command := ToRecipeCmd(HoldingInt(600), GVL_HMI.Recipe.command);                              // 4x-601  HMI writes, PLC sets back to NONE when done
+GVL_HMI.Recipe.number := HoldingInt(601);                                                                    // 4x-602  recipe 1-20 the command acts on
+GVL_HMI.Recipe.edit.name := HoldingString(602, 16);                                                          // 4x-603  recipe name shown on the HMI
+GVL_HMI.Recipe.edit.comment := HoldingString(618, 32);                                                       // 4x-619  free text for the operator
+GVL_HMI.Recipe.edit.ventAfterRun := HoldingBool(650);                                                        // 4x-651  TRUE = vent to atmosphere after the run; FALSE = stay at base pressure
+GVL_HMI.Recipe.edit.steps[1].enabled := HoldingBool(651);                                                    // 4x-652  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[1].endMode := ToEndMode(HoldingInt(652), GVL_HMI.Recipe.edit.steps[1].endMode);    // 4x-653  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[1] := HoldingReal(653);                                              // 4x-654  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[2] := HoldingReal(655);                                              // 4x-656  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[3] := HoldingReal(657);                                              // 4x-658  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[4] := HoldingReal(659);                                              // 4x-660  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[1].pressureSp_mbar := HoldingReal(661);                                            // 4x-662  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[1].pressureAlarmDelay_s := HoldingReal(663);                                       // 4x-664  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[1].powerEnabled := HoldingBool(665);                                               // 4x-666  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[1].powerSp_W := HoldingReal(666);                                                  // 4x-667  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[1].processTime_s := HoldingReal(668);                                              // 4x-669  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[1].endpointDelay_s := HoldingReal(670);                                            // 4x-671  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[1].endpointLevel := HoldingReal(672);                                              // 4x-673  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[1].endpointSlope_pctPer10s := HoldingReal(674);                                    // 4x-675  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[1].endpointChange_pct := HoldingReal(676);                                         // 4x-677  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[1].overetch_s := HoldingReal(678);                                                 // 4x-679  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[2].enabled := HoldingBool(680);                                                    // 4x-681  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[2].endMode := ToEndMode(HoldingInt(681), GVL_HMI.Recipe.edit.steps[2].endMode);    // 4x-682  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[1] := HoldingReal(682);                                              // 4x-683  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[2] := HoldingReal(684);                                              // 4x-685  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[3] := HoldingReal(686);                                              // 4x-687  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[4] := HoldingReal(688);                                              // 4x-689  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[2].pressureSp_mbar := HoldingReal(690);                                            // 4x-691  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[2].pressureAlarmDelay_s := HoldingReal(692);                                       // 4x-693  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[2].powerEnabled := HoldingBool(694);                                               // 4x-695  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[2].powerSp_W := HoldingReal(695);                                                  // 4x-696  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[2].processTime_s := HoldingReal(697);                                              // 4x-698  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[2].endpointDelay_s := HoldingReal(699);                                            // 4x-700  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[2].endpointLevel := HoldingReal(701);                                              // 4x-702  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[2].endpointSlope_pctPer10s := HoldingReal(703);                                    // 4x-704  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[2].endpointChange_pct := HoldingReal(705);                                         // 4x-706  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[2].overetch_s := HoldingReal(707);                                                 // 4x-708  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[3].enabled := HoldingBool(709);                                                    // 4x-710  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[3].endMode := ToEndMode(HoldingInt(710), GVL_HMI.Recipe.edit.steps[3].endMode);    // 4x-711  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[1] := HoldingReal(711);                                              // 4x-712  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[2] := HoldingReal(713);                                              // 4x-714  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[3] := HoldingReal(715);                                              // 4x-716  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[4] := HoldingReal(717);                                              // 4x-718  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[3].pressureSp_mbar := HoldingReal(719);                                            // 4x-720  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[3].pressureAlarmDelay_s := HoldingReal(721);                                       // 4x-722  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[3].powerEnabled := HoldingBool(723);                                               // 4x-724  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[3].powerSp_W := HoldingReal(724);                                                  // 4x-725  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[3].processTime_s := HoldingReal(726);                                              // 4x-727  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[3].endpointDelay_s := HoldingReal(728);                                            // 4x-729  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[3].endpointLevel := HoldingReal(730);                                              // 4x-731  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[3].endpointSlope_pctPer10s := HoldingReal(732);                                    // 4x-733  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[3].endpointChange_pct := HoldingReal(734);                                         // 4x-735  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[3].overetch_s := HoldingReal(736);                                                 // 4x-737  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[4].enabled := HoldingBool(738);                                                    // 4x-739  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[4].endMode := ToEndMode(HoldingInt(739), GVL_HMI.Recipe.edit.steps[4].endMode);    // 4x-740  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[1] := HoldingReal(740);                                              // 4x-741  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[2] := HoldingReal(742);                                              // 4x-743  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[3] := HoldingReal(744);                                              // 4x-745  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[4] := HoldingReal(746);                                              // 4x-747  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[4].pressureSp_mbar := HoldingReal(748);                                            // 4x-749  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[4].pressureAlarmDelay_s := HoldingReal(750);                                       // 4x-751  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[4].powerEnabled := HoldingBool(752);                                               // 4x-753  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[4].powerSp_W := HoldingReal(753);                                                  // 4x-754  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[4].processTime_s := HoldingReal(755);                                              // 4x-756  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[4].endpointDelay_s := HoldingReal(757);                                            // 4x-758  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[4].endpointLevel := HoldingReal(759);                                              // 4x-760  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[4].endpointSlope_pctPer10s := HoldingReal(761);                                    // 4x-762  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[4].endpointChange_pct := HoldingReal(763);                                         // 4x-764  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[4].overetch_s := HoldingReal(765);                                                 // 4x-766  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[5].enabled := HoldingBool(767);                                                    // 4x-768  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[5].endMode := ToEndMode(HoldingInt(768), GVL_HMI.Recipe.edit.steps[5].endMode);    // 4x-769  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[1] := HoldingReal(769);                                              // 4x-770  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[2] := HoldingReal(771);                                              // 4x-772  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[3] := HoldingReal(773);                                              // 4x-774  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[4] := HoldingReal(775);                                              // 4x-776  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[5].pressureSp_mbar := HoldingReal(777);                                            // 4x-778  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[5].pressureAlarmDelay_s := HoldingReal(779);                                       // 4x-780  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[5].powerEnabled := HoldingBool(781);                                               // 4x-782  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[5].powerSp_W := HoldingReal(782);                                                  // 4x-783  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[5].processTime_s := HoldingReal(784);                                              // 4x-785  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[5].endpointDelay_s := HoldingReal(786);                                            // 4x-787  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[5].endpointLevel := HoldingReal(788);                                              // 4x-789  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[5].endpointSlope_pctPer10s := HoldingReal(790);                                    // 4x-791  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[5].endpointChange_pct := HoldingReal(792);                                         // 4x-793  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[5].overetch_s := HoldingReal(794);                                                 // 4x-795  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[6].enabled := HoldingBool(796);                                                    // 4x-797  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[6].endMode := ToEndMode(HoldingInt(797), GVL_HMI.Recipe.edit.steps[6].endMode);    // 4x-798  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[1] := HoldingReal(798);                                              // 4x-799  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[2] := HoldingReal(800);                                              // 4x-801  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[3] := HoldingReal(802);                                              // 4x-803  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[4] := HoldingReal(804);                                              // 4x-805  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[6].pressureSp_mbar := HoldingReal(806);                                            // 4x-807  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[6].pressureAlarmDelay_s := HoldingReal(808);                                       // 4x-809  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[6].powerEnabled := HoldingBool(810);                                               // 4x-811  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[6].powerSp_W := HoldingReal(811);                                                  // 4x-812  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[6].processTime_s := HoldingReal(813);                                              // 4x-814  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[6].endpointDelay_s := HoldingReal(815);                                            // 4x-816  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[6].endpointLevel := HoldingReal(817);                                              // 4x-818  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[6].endpointSlope_pctPer10s := HoldingReal(819);                                    // 4x-820  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[6].endpointChange_pct := HoldingReal(821);                                         // 4x-822  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[6].overetch_s := HoldingReal(823);                                                 // 4x-824  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[7].enabled := HoldingBool(825);                                                    // 4x-826  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[7].endMode := ToEndMode(HoldingInt(826), GVL_HMI.Recipe.edit.steps[7].endMode);    // 4x-827  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[1] := HoldingReal(827);                                              // 4x-828  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[2] := HoldingReal(829);                                              // 4x-830  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[3] := HoldingReal(831);                                              // 4x-832  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[4] := HoldingReal(833);                                              // 4x-834  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[7].pressureSp_mbar := HoldingReal(835);                                            // 4x-836  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[7].pressureAlarmDelay_s := HoldingReal(837);                                       // 4x-838  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[7].powerEnabled := HoldingBool(839);                                               // 4x-840  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[7].powerSp_W := HoldingReal(840);                                                  // 4x-841  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[7].processTime_s := HoldingReal(842);                                              // 4x-843  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[7].endpointDelay_s := HoldingReal(844);                                            // 4x-845  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[7].endpointLevel := HoldingReal(846);                                              // 4x-847  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[7].endpointSlope_pctPer10s := HoldingReal(848);                                    // 4x-849  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[7].endpointChange_pct := HoldingReal(850);                                         // 4x-851  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[7].overetch_s := HoldingReal(852);                                                 // 4x-853  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[8].enabled := HoldingBool(854);                                                    // 4x-855  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[8].endMode := ToEndMode(HoldingInt(855), GVL_HMI.Recipe.edit.steps[8].endMode);    // 4x-856  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[1] := HoldingReal(856);                                              // 4x-857  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[2] := HoldingReal(858);                                              // 4x-859  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[3] := HoldingReal(860);                                              // 4x-861  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[4] := HoldingReal(862);                                              // 4x-863  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[8].pressureSp_mbar := HoldingReal(864);                                            // 4x-865  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[8].pressureAlarmDelay_s := HoldingReal(866);                                       // 4x-867  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[8].powerEnabled := HoldingBool(868);                                               // 4x-869  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[8].powerSp_W := HoldingReal(869);                                                  // 4x-870  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[8].processTime_s := HoldingReal(871);                                              // 4x-872  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[8].endpointDelay_s := HoldingReal(873);                                            // 4x-874  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[8].endpointLevel := HoldingReal(875);                                              // 4x-876  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[8].endpointSlope_pctPer10s := HoldingReal(877);                                    // 4x-878  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[8].endpointChange_pct := HoldingReal(879);                                         // 4x-880  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[8].overetch_s := HoldingReal(881);                                                 // 4x-882  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[9].enabled := HoldingBool(883);                                                    // 4x-884  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[9].endMode := ToEndMode(HoldingInt(884), GVL_HMI.Recipe.edit.steps[9].endMode);    // 4x-885  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[1] := HoldingReal(885);                                              // 4x-886  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[2] := HoldingReal(887);                                              // 4x-888  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[3] := HoldingReal(889);                                              // 4x-890  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[4] := HoldingReal(891);                                              // 4x-892  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[9].pressureSp_mbar := HoldingReal(893);                                            // 4x-894  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[9].pressureAlarmDelay_s := HoldingReal(895);                                       // 4x-896  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[9].powerEnabled := HoldingBool(897);                                               // 4x-898  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[9].powerSp_W := HoldingReal(898);                                                  // 4x-899  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[9].processTime_s := HoldingReal(900);                                              // 4x-901  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[9].endpointDelay_s := HoldingReal(902);                                            // 4x-903  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[9].endpointLevel := HoldingReal(904);                                              // 4x-905  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[9].endpointSlope_pctPer10s := HoldingReal(906);                                    // 4x-907  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[9].endpointChange_pct := HoldingReal(908);                                         // 4x-909  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[9].overetch_s := HoldingReal(910);                                                 // 4x-911  extra etch time after the endpoint
+GVL_HMI.Recipe.edit.steps[10].enabled := HoldingBool(912);                                                   // 4x-913  step runs only when TRUE
+GVL_HMI.Recipe.edit.steps[10].endMode := ToEndMode(HoldingInt(913), GVL_HMI.Recipe.edit.steps[10].endMode);  // 4x-914  what ends the step: time or endpoint signal
+GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[1] := HoldingReal(914);                                             // 4x-915  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[2] := HoldingReal(916);                                             // 4x-917  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[3] := HoldingReal(918);                                             // 4x-919  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[4] := HoldingReal(920);                                             // 4x-921  gas flow setpoint for MFC 1-4 ([0] unused)
+GVL_HMI.Recipe.edit.steps[10].pressureSp_mbar := HoldingReal(922);                                           // 4x-923  chamber pressure expected with these gas flows (no throttle valve:...
+GVL_HMI.Recipe.edit.steps[10].pressureAlarmDelay_s := HoldingReal(924);                                      // 4x-925  alarm if pressure is outside its limits for this long
+GVL_HMI.Recipe.edit.steps[10].powerEnabled := HoldingBool(926);                                              // 4x-927  FALSE = gas-only step, no plasma
+GVL_HMI.Recipe.edit.steps[10].powerSp_W := HoldingReal(927);                                                 // 4x-928  microwave power setpoint
+GVL_HMI.Recipe.edit.steps[10].processTime_s := HoldingReal(929);                                             // 4x-930  time mode: step length. Endpoint modes: longest allowed wait
+GVL_HMI.Recipe.edit.steps[10].endpointDelay_s := HoldingReal(931);                                           // 4x-932  ignore the endpoint signal for this long after plasma is stable
+GVL_HMI.Recipe.edit.steps[10].endpointLevel := HoldingReal(933);                                             // 4x-934  EPD_ABS: end when the signal reaches this level
+GVL_HMI.Recipe.edit.steps[10].endpointSlope_pctPer10s := HoldingReal(935);                                   // 4x-936  EPD_SLOPE: end when the signal changes less than this per 10 s
+GVL_HMI.Recipe.edit.steps[10].endpointChange_pct := HoldingReal(937);                                        // 4x-938  EPD_REL: end when the signal has changed this % from its start
+GVL_HMI.Recipe.edit.steps[10].overetch_s := HoldingReal(939);                                                // 4x-940  extra etch time after the endpoint
+GVL_HMI.Recipe.editUnsaved := HoldingBool(941);                                                              // 4x-942  the edit screen has changes not yet saved
+
+// ---------- GVL_HMI.Test ----------
+GVL_HMI.Test.test := ToSystemTest(HoldingInt(1000), GVL_HMI.Test.test);                                      // 4x-1001  which test to run (Maintenance mode only)
+GVL_HMI.Test.mfc := HoldingInt(1001);                                                                        // 4x-1002  MFC 1-4 for the MFC tests
+GVL_HMI.Test.setpoint := HoldingReal(1002);                                                                  // 4x-1003  test flow in sccm
+GVL_HMI.Test.start := HoldingBool(1004);                                                                     // 4x-1005  button: start the test
+GVL_HMI.Test.abort := HoldingBool(1005);                                                                     // 4x-1006  button: stop the test</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>d1aca8ea-9d93-5f4d-b3eb-2c41d3f654c2</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="CopyHmiToHolding_PRG" pouType="program">
+        <interface>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// ---------- GVL_HMI.Cmd ----------
+PutBool(GVL_Modbus.holding, 0, GVL_HMI.Cmd.start);                                        // 4x-1  run the selected recipe
+PutBool(GVL_Modbus.holding, 1, GVL_HMI.Cmd.stop);                                         // 4x-2  end the run cleanly: purge, pump to base pressure, stay under vacuum
+PutBool(GVL_Modbus.holding, 2, GVL_HMI.Cmd.stopAndVent);                                  // 4x-3  same as stop, then vent to atmosphere
+PutBool(GVL_Modbus.holding, 3, GVL_HMI.Cmd.abort);                                        // 4x-4  stop now: RF off, gas off, valves closed
+PutBool(GVL_Modbus.holding, 4, GVL_HMI.Cmd.reset);                                        // 4x-5  get ready to run again after stop/abort/complete
+PutBool(GVL_Modbus.holding, 5, GVL_HMI.Cmd.hold);                                         // 4x-6  pause the run
+PutBool(GVL_Modbus.holding, 6, GVL_HMI.Cmd.unhold);                                       // 4x-7  continue a paused run
+PutBool(GVL_Modbus.holding, 7, GVL_HMI.Cmd.skipStep);                                     // 4x-8  end the current recipe step early
+PutBool(GVL_Modbus.holding, 8, GVL_HMI.Cmd.pumpdown);                                     // 4x-9  pump the chamber down (not running a recipe)
+PutBool(GVL_Modbus.holding, 9, GVL_HMI.Cmd.vent);                                         // 4x-10  vent the chamber to atmosphere
+PutBool(GVL_Modbus.holding, 10, GVL_HMI.Cmd.doorOpen);                                    // 4x-11  open the door (only at atmosphere)
+PutBool(GVL_Modbus.holding, 11, GVL_HMI.Cmd.doorClose);                                   // 4x-12  close the door
+PutBool(GVL_Modbus.holding, 12, GVL_HMI.Cmd.alarmAck);                                    // 4x-13  acknowledge all alarms (silences the horn)
+PutBool(GVL_Modbus.holding, 13, GVL_HMI.Cmd.alarmReset);                                  // 4x-14  clear alarms whose cause is gone
+PutBool(GVL_Modbus.holding, 14, GVL_HMI.Cmd.applySettings);                               // 4x-15  check the Settings screen values and save them
+PutInt(GVL_Modbus.holding, 15, TO_INT(GVL_HMI.Cmd.modeRequest));                          // 4x-16  mode the operator asked for; PLC shows the result in Sts.unitMode
+PutUint(GVL_Modbus.holding, 16, GVL_HMI.Cmd.heartbeat);                                   // 4x-17  HMI counts this up every second so the PLC knows it is alive
+
+// ---------- GVL_HMI.Manual ----------
+PutBool(GVL_Modbus.holding, 100, GVL_HMI.Manual.vacuumValve.pbAuto);                      // 4x-101  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 101, GVL_HMI.Manual.vacuumValve.pbManual);                    // 4x-102  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 102, GVL_HMI.Manual.vacuumValve.pbOn);                        // 4x-103  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 103, GVL_HMI.Manual.vacuumValve.pbOff);                       // 4x-104  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 104, GVL_HMI.Manual.ventValve.pbAuto);                        // 4x-105  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 105, GVL_HMI.Manual.ventValve.pbManual);                      // 4x-106  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 106, GVL_HMI.Manual.ventValve.pbOn);                          // 4x-107  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 107, GVL_HMI.Manual.ventValve.pbOff);                         // 4x-108  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 108, GVL_HMI.Manual.microwave.pbAuto);                        // 4x-109  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 109, GVL_HMI.Manual.microwave.pbManual);                      // 4x-110  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 110, GVL_HMI.Manual.microwave.pbOn);                          // 4x-111  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 111, GVL_HMI.Manual.microwave.pbOff);                         // 4x-112  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 112, GVL_HMI.Manual.pressureControl.pbAuto);                  // 4x-113  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 113, GVL_HMI.Manual.pressureControl.pbManual);                // 4x-114  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 114, GVL_HMI.Manual.pressureControl.pbOn);                    // 4x-115  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 115, GVL_HMI.Manual.pressureControl.pbOff);                   // 4x-116  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 116, GVL_HMI.Manual.mfc1.pbAuto);                             // 4x-117  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 117, GVL_HMI.Manual.mfc1.pbManual);                           // 4x-118  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 118, GVL_HMI.Manual.mfc1.pbOn);                               // 4x-119  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 119, GVL_HMI.Manual.mfc1.pbOff);                              // 4x-120  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 120, GVL_HMI.Manual.mfc2.pbAuto);                             // 4x-121  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 121, GVL_HMI.Manual.mfc2.pbManual);                           // 4x-122  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 122, GVL_HMI.Manual.mfc2.pbOn);                               // 4x-123  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 123, GVL_HMI.Manual.mfc2.pbOff);                              // 4x-124  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 124, GVL_HMI.Manual.mfc3.pbAuto);                             // 4x-125  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 125, GVL_HMI.Manual.mfc3.pbManual);                           // 4x-126  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 126, GVL_HMI.Manual.mfc3.pbOn);                               // 4x-127  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 127, GVL_HMI.Manual.mfc3.pbOff);                              // 4x-128  button: turn off while in manual
+PutBool(GVL_Modbus.holding, 128, GVL_HMI.Manual.mfc4.pbAuto);                             // 4x-129  button: hand this device back to the sequence
+PutBool(GVL_Modbus.holding, 129, GVL_HMI.Manual.mfc4.pbManual);                           // 4x-130  button: take manual control (Manual/Maintenance mode only)
+PutBool(GVL_Modbus.holding, 130, GVL_HMI.Manual.mfc4.pbOn);                               // 4x-131  button: turn on while in manual
+PutBool(GVL_Modbus.holding, 131, GVL_HMI.Manual.mfc4.pbOff);                              // 4x-132  button: turn off while in manual
+PutReal(GVL_Modbus.holding, 132, GVL_HMI.Manual.mfcSp_sccm[1]);                           // 4x-133  manual flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 134, GVL_HMI.Manual.mfcSp_sccm[2]);                           // 4x-135  manual flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 136, GVL_HMI.Manual.mfcSp_sccm[3]);                           // 4x-137  manual flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 138, GVL_HMI.Manual.mfcSp_sccm[4]);                           // 4x-139  manual flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 140, GVL_HMI.Manual.powerSp_W);                               // 4x-141  manual microwave power setpoint
+PutReal(GVL_Modbus.holding, 142, GVL_HMI.Manual.pressureSp_mbar);                         // 4x-143  manual pressure setpoint
+PutBool(GVL_Modbus.holding, 144, GVL_HMI.Manual.throttleOpen);                            // 4x-145  button: open the throttle valve fully
+PutBool(GVL_Modbus.holding, 145, GVL_HMI.Manual.throttleClose);                           // 4x-146  button: close the throttle valve
+PutBool(GVL_Modbus.holding, 146, GVL_HMI.Manual.throttleHalt);                            // 4x-147  button: stop the throttle valve where it is
+PutBool(GVL_Modbus.holding, 147, GVL_HMI.Manual.throttleHome);                            // 4x-148  button: home the throttle valve (can take a minute)
+PutBool(GVL_Modbus.holding, 148, GVL_HMI.Manual.doorJogOpen);                             // 4x-149  hold to jog the door open
+PutBool(GVL_Modbus.holding, 149, GVL_HMI.Manual.doorJogClose);                            // 4x-150  hold to jog the door closed
+PutBool(GVL_Modbus.holding, 150, GVL_HMI.Manual.doorStop);                                // 4x-151  button: stop the door
+PutBool(GVL_Modbus.holding, 151, GVL_HMI.Manual.doorResetFault);                          // 4x-152  button: clear a door drive fault
+PutBool(GVL_Modbus.holding, 152, GVL_HMI.Manual.ignoreTolerances);                        // 4x-153  switch: no flow/power tolerance alarms in manual
+
+// ---------- GVL_HMI.Set ----------
+PutReal(GVL_Modbus.holding, 200, GVL_HMI.Set.basePressure_mbar);                          // 4x-201  pumpdown is done below this pressure
+PutReal(GVL_Modbus.holding, 202, GVL_HMI.Set.crossoverPressure_mbar);                     // 4x-203  chamber must pass this to prove the door sealed
+PutReal(GVL_Modbus.holding, 204, GVL_HMI.Set.interlockPressure_mbar);                     // 4x-205  above this the chamber counts as not under vacuum
+PutReal(GVL_Modbus.holding, 206, GVL_HMI.Set.maxPressureWithGas_mbar);                    // 4x-207  abort if pressure goes above this with gas on
+PutReal(GVL_Modbus.holding, 208, GVL_HMI.Set.pumpdownTimeout_s);                          // 4x-209  alarm if base pressure is not reached in this time
+PutReal(GVL_Modbus.holding, 210, GVL_HMI.Set.ventTimeout_s);                              // 4x-211  alarm if atmosphere is not reached in this time
+PutReal(GVL_Modbus.holding, 212, GVL_HMI.Set.overventTime_s);                             // 4x-213  keep venting this long after the ATM switch
+PutReal(GVL_Modbus.holding, 214, GVL_HMI.Set.purgeTime_s);                                // 4x-215  pump-out time after the recipe
+PutReal(GVL_Modbus.holding, 216, GVL_HMI.Set.leakCheckTime_s);                            // 4x-217  length of the leak-up test
+PutReal(GVL_Modbus.holding, 218, GVL_HMI.Set.leakAllowed_mbarPerMin);                     // 4x-219  leak-up test fails above this rate
+PutString(GVL_Modbus.holding, 220, 8, GVL_HMI.Set.gasName[1]);                            // 4x-221  label for MFC 1-4 ([0] unused)
+PutString(GVL_Modbus.holding, 228, 8, GVL_HMI.Set.gasName[2]);                            // 4x-229  label for MFC 1-4 ([0] unused)
+PutString(GVL_Modbus.holding, 236, 8, GVL_HMI.Set.gasName[3]);                            // 4x-237  label for MFC 1-4 ([0] unused)
+PutString(GVL_Modbus.holding, 244, 8, GVL_HMI.Set.gasName[4]);                            // 4x-245  label for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 252, GVL_HMI.Set.mfcFullScale_sccm[1]);                       // 4x-253  MFC 1-4 range ([0] unused)
+PutReal(GVL_Modbus.holding, 254, GVL_HMI.Set.mfcFullScale_sccm[2]);                       // 4x-255  MFC 1-4 range ([0] unused)
+PutReal(GVL_Modbus.holding, 256, GVL_HMI.Set.mfcFullScale_sccm[3]);                       // 4x-257  MFC 1-4 range ([0] unused)
+PutReal(GVL_Modbus.holding, 258, GVL_HMI.Set.mfcFullScale_sccm[4]);                       // 4x-259  MFC 1-4 range ([0] unused)
+PutReal(GVL_Modbus.holding, 260, GVL_HMI.Set.mfcAlarm_pct[1]);                            // 4x-261  flow tolerance for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 262, GVL_HMI.Set.mfcAlarm_pct[2]);                            // 4x-263  flow tolerance for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 264, GVL_HMI.Set.mfcAlarm_pct[3]);                            // 4x-265  flow tolerance for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 266, GVL_HMI.Set.mfcAlarm_pct[4]);                            // 4x-267  flow tolerance for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 268, GVL_HMI.Set.mfcAlarmDelay_s[1]);                         // 4x-269  flow out of tolerance this long = alarm ([0] unused)
+PutReal(GVL_Modbus.holding, 270, GVL_HMI.Set.mfcAlarmDelay_s[2]);                         // 4x-271  flow out of tolerance this long = alarm ([0] unused)
+PutReal(GVL_Modbus.holding, 272, GVL_HMI.Set.mfcAlarmDelay_s[3]);                         // 4x-273  flow out of tolerance this long = alarm ([0] unused)
+PutReal(GVL_Modbus.holding, 274, GVL_HMI.Set.mfcAlarmDelay_s[4]);                         // 4x-275  flow out of tolerance this long = alarm ([0] unused)
+PutReal(GVL_Modbus.holding, 276, GVL_HMI.Set.gasStabTime_s);                              // 4x-277  extra wait after flows are stable
+PutReal(GVL_Modbus.holding, 278, GVL_HMI.Set.pressureStab_pct);                           // 4x-279  pressure counts as stable within this % of setpoint
+PutReal(GVL_Modbus.holding, 280, GVL_HMI.Set.pressureStabTime_s);                         // 4x-281  ...for this long
+PutReal(GVL_Modbus.holding, 282, GVL_HMI.Set.pressureAlarm_pct);                          // 4x-283  during a step: alarm if pressure is more than this % away from the...
+PutInt(GVL_Modbus.holding, 284, TO_INT(GVL_HMI.Set.pressureCtlType));                     // 4x-285  which pressure controller is fitted (none on this machine)
+PutReal(GVL_Modbus.holding, 285, GVL_HMI.Set.pressureFullScale_mbar);                     // 4x-286  pressure gauge range
+PutReal(GVL_Modbus.holding, 287, GVL_HMI.Set.powerStab_pct);                              // 4x-288  power counts as stable within this % of setpoint
+PutReal(GVL_Modbus.holding, 289, GVL_HMI.Set.powerStabTime_s);                            // 4x-290  ...for this long
+PutReal(GVL_Modbus.holding, 291, GVL_HMI.Set.powerAlarm_pct);                             // 4x-292  power tolerance during the step
+PutReal(GVL_Modbus.holding, 293, GVL_HMI.Set.powerAlarmDelay_s);                          // 4x-294  power out of tolerance this long = alarm
+PutReal(GVL_Modbus.holding, 295, GVL_HMI.Set.maxTemp_C);                                  // 4x-296  abort above this chamber temperature
+PutReal(GVL_Modbus.holding, 297, GVL_HMI.Set.doorAlarmDelay_s);                           // 4x-298  alarm if the door does not finish moving in this time
+PutDint(GVL_Modbus.holding, 299, GVL_HMI.Set.doorOpenJogSpeed);                           // 4x-300  jog open speed
+PutDint(GVL_Modbus.holding, 301, GVL_HMI.Set.doorOpenJogAccel);                           // 4x-302  jog open acceleration
+PutDint(GVL_Modbus.holding, 303, GVL_HMI.Set.doorOpenJogDecel);                           // 4x-304  jog open deceleration
+PutDint(GVL_Modbus.holding, 305, GVL_HMI.Set.doorCloseJogSpeed);                          // 4x-306  jog close speed
+PutDint(GVL_Modbus.holding, 307, GVL_HMI.Set.doorCloseJogAccel);                          // 4x-308  jog close acceleration
+PutDint(GVL_Modbus.holding, 309, GVL_HMI.Set.doorCloseJogDecel);                          // 4x-310  jog close deceleration
+PutDint(GVL_Modbus.holding, 311, GVL_HMI.Set.doorInitialClosePulses);                     // 4x-312  fast close distance before the slow final close
+PutDint(GVL_Modbus.holding, 313, GVL_HMI.Set.doorInitialCloseSpeed);                      // 4x-314  fast close speed
+PutDint(GVL_Modbus.holding, 315, GVL_HMI.Set.doorInitialCloseAccel);                      // 4x-316  fast close acceleration
+PutDint(GVL_Modbus.holding, 317, GVL_HMI.Set.doorInitialCloseDecel);                      // 4x-318  fast close deceleration
+
+// ---------- GVL_HMI.Recipe ----------
+PutInt(GVL_Modbus.holding, 600, TO_INT(GVL_HMI.Recipe.command));                          // 4x-601  HMI writes, PLC sets back to NONE when done
+PutInt(GVL_Modbus.holding, 601, GVL_HMI.Recipe.number);                                   // 4x-602  recipe 1-20 the command acts on
+PutString(GVL_Modbus.holding, 602, 16, GVL_HMI.Recipe.edit.name);                         // 4x-603  recipe name shown on the HMI
+PutString(GVL_Modbus.holding, 618, 32, GVL_HMI.Recipe.edit.comment);                      // 4x-619  free text for the operator
+PutBool(GVL_Modbus.holding, 650, GVL_HMI.Recipe.edit.ventAfterRun);                       // 4x-651  TRUE = vent to atmosphere after the run; FALSE = stay at base pressure
+PutBool(GVL_Modbus.holding, 651, GVL_HMI.Recipe.edit.steps[1].enabled);                   // 4x-652  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 652, TO_INT(GVL_HMI.Recipe.edit.steps[1].endMode));            // 4x-653  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 653, GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[1]);             // 4x-654  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 655, GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[2]);             // 4x-656  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 657, GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[3]);             // 4x-658  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 659, GVL_HMI.Recipe.edit.steps[1].mfcSp_sccm[4]);             // 4x-660  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 661, GVL_HMI.Recipe.edit.steps[1].pressureSp_mbar);           // 4x-662  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 663, GVL_HMI.Recipe.edit.steps[1].pressureAlarmDelay_s);      // 4x-664  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 665, GVL_HMI.Recipe.edit.steps[1].powerEnabled);              // 4x-666  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 666, GVL_HMI.Recipe.edit.steps[1].powerSp_W);                 // 4x-667  microwave power setpoint
+PutReal(GVL_Modbus.holding, 668, GVL_HMI.Recipe.edit.steps[1].processTime_s);             // 4x-669  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 670, GVL_HMI.Recipe.edit.steps[1].endpointDelay_s);           // 4x-671  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 672, GVL_HMI.Recipe.edit.steps[1].endpointLevel);             // 4x-673  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 674, GVL_HMI.Recipe.edit.steps[1].endpointSlope_pctPer10s);   // 4x-675  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 676, GVL_HMI.Recipe.edit.steps[1].endpointChange_pct);        // 4x-677  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 678, GVL_HMI.Recipe.edit.steps[1].overetch_s);                // 4x-679  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 680, GVL_HMI.Recipe.edit.steps[2].enabled);                   // 4x-681  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 681, TO_INT(GVL_HMI.Recipe.edit.steps[2].endMode));            // 4x-682  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 682, GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[1]);             // 4x-683  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 684, GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[2]);             // 4x-685  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 686, GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[3]);             // 4x-687  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 688, GVL_HMI.Recipe.edit.steps[2].mfcSp_sccm[4]);             // 4x-689  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 690, GVL_HMI.Recipe.edit.steps[2].pressureSp_mbar);           // 4x-691  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 692, GVL_HMI.Recipe.edit.steps[2].pressureAlarmDelay_s);      // 4x-693  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 694, GVL_HMI.Recipe.edit.steps[2].powerEnabled);              // 4x-695  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 695, GVL_HMI.Recipe.edit.steps[2].powerSp_W);                 // 4x-696  microwave power setpoint
+PutReal(GVL_Modbus.holding, 697, GVL_HMI.Recipe.edit.steps[2].processTime_s);             // 4x-698  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 699, GVL_HMI.Recipe.edit.steps[2].endpointDelay_s);           // 4x-700  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 701, GVL_HMI.Recipe.edit.steps[2].endpointLevel);             // 4x-702  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 703, GVL_HMI.Recipe.edit.steps[2].endpointSlope_pctPer10s);   // 4x-704  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 705, GVL_HMI.Recipe.edit.steps[2].endpointChange_pct);        // 4x-706  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 707, GVL_HMI.Recipe.edit.steps[2].overetch_s);                // 4x-708  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 709, GVL_HMI.Recipe.edit.steps[3].enabled);                   // 4x-710  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 710, TO_INT(GVL_HMI.Recipe.edit.steps[3].endMode));            // 4x-711  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 711, GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[1]);             // 4x-712  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 713, GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[2]);             // 4x-714  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 715, GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[3]);             // 4x-716  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 717, GVL_HMI.Recipe.edit.steps[3].mfcSp_sccm[4]);             // 4x-718  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 719, GVL_HMI.Recipe.edit.steps[3].pressureSp_mbar);           // 4x-720  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 721, GVL_HMI.Recipe.edit.steps[3].pressureAlarmDelay_s);      // 4x-722  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 723, GVL_HMI.Recipe.edit.steps[3].powerEnabled);              // 4x-724  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 724, GVL_HMI.Recipe.edit.steps[3].powerSp_W);                 // 4x-725  microwave power setpoint
+PutReal(GVL_Modbus.holding, 726, GVL_HMI.Recipe.edit.steps[3].processTime_s);             // 4x-727  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 728, GVL_HMI.Recipe.edit.steps[3].endpointDelay_s);           // 4x-729  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 730, GVL_HMI.Recipe.edit.steps[3].endpointLevel);             // 4x-731  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 732, GVL_HMI.Recipe.edit.steps[3].endpointSlope_pctPer10s);   // 4x-733  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 734, GVL_HMI.Recipe.edit.steps[3].endpointChange_pct);        // 4x-735  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 736, GVL_HMI.Recipe.edit.steps[3].overetch_s);                // 4x-737  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 738, GVL_HMI.Recipe.edit.steps[4].enabled);                   // 4x-739  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 739, TO_INT(GVL_HMI.Recipe.edit.steps[4].endMode));            // 4x-740  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 740, GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[1]);             // 4x-741  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 742, GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[2]);             // 4x-743  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 744, GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[3]);             // 4x-745  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 746, GVL_HMI.Recipe.edit.steps[4].mfcSp_sccm[4]);             // 4x-747  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 748, GVL_HMI.Recipe.edit.steps[4].pressureSp_mbar);           // 4x-749  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 750, GVL_HMI.Recipe.edit.steps[4].pressureAlarmDelay_s);      // 4x-751  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 752, GVL_HMI.Recipe.edit.steps[4].powerEnabled);              // 4x-753  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 753, GVL_HMI.Recipe.edit.steps[4].powerSp_W);                 // 4x-754  microwave power setpoint
+PutReal(GVL_Modbus.holding, 755, GVL_HMI.Recipe.edit.steps[4].processTime_s);             // 4x-756  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 757, GVL_HMI.Recipe.edit.steps[4].endpointDelay_s);           // 4x-758  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 759, GVL_HMI.Recipe.edit.steps[4].endpointLevel);             // 4x-760  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 761, GVL_HMI.Recipe.edit.steps[4].endpointSlope_pctPer10s);   // 4x-762  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 763, GVL_HMI.Recipe.edit.steps[4].endpointChange_pct);        // 4x-764  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 765, GVL_HMI.Recipe.edit.steps[4].overetch_s);                // 4x-766  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 767, GVL_HMI.Recipe.edit.steps[5].enabled);                   // 4x-768  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 768, TO_INT(GVL_HMI.Recipe.edit.steps[5].endMode));            // 4x-769  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 769, GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[1]);             // 4x-770  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 771, GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[2]);             // 4x-772  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 773, GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[3]);             // 4x-774  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 775, GVL_HMI.Recipe.edit.steps[5].mfcSp_sccm[4]);             // 4x-776  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 777, GVL_HMI.Recipe.edit.steps[5].pressureSp_mbar);           // 4x-778  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 779, GVL_HMI.Recipe.edit.steps[5].pressureAlarmDelay_s);      // 4x-780  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 781, GVL_HMI.Recipe.edit.steps[5].powerEnabled);              // 4x-782  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 782, GVL_HMI.Recipe.edit.steps[5].powerSp_W);                 // 4x-783  microwave power setpoint
+PutReal(GVL_Modbus.holding, 784, GVL_HMI.Recipe.edit.steps[5].processTime_s);             // 4x-785  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 786, GVL_HMI.Recipe.edit.steps[5].endpointDelay_s);           // 4x-787  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 788, GVL_HMI.Recipe.edit.steps[5].endpointLevel);             // 4x-789  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 790, GVL_HMI.Recipe.edit.steps[5].endpointSlope_pctPer10s);   // 4x-791  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 792, GVL_HMI.Recipe.edit.steps[5].endpointChange_pct);        // 4x-793  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 794, GVL_HMI.Recipe.edit.steps[5].overetch_s);                // 4x-795  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 796, GVL_HMI.Recipe.edit.steps[6].enabled);                   // 4x-797  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 797, TO_INT(GVL_HMI.Recipe.edit.steps[6].endMode));            // 4x-798  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 798, GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[1]);             // 4x-799  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 800, GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[2]);             // 4x-801  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 802, GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[3]);             // 4x-803  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 804, GVL_HMI.Recipe.edit.steps[6].mfcSp_sccm[4]);             // 4x-805  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 806, GVL_HMI.Recipe.edit.steps[6].pressureSp_mbar);           // 4x-807  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 808, GVL_HMI.Recipe.edit.steps[6].pressureAlarmDelay_s);      // 4x-809  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 810, GVL_HMI.Recipe.edit.steps[6].powerEnabled);              // 4x-811  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 811, GVL_HMI.Recipe.edit.steps[6].powerSp_W);                 // 4x-812  microwave power setpoint
+PutReal(GVL_Modbus.holding, 813, GVL_HMI.Recipe.edit.steps[6].processTime_s);             // 4x-814  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 815, GVL_HMI.Recipe.edit.steps[6].endpointDelay_s);           // 4x-816  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 817, GVL_HMI.Recipe.edit.steps[6].endpointLevel);             // 4x-818  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 819, GVL_HMI.Recipe.edit.steps[6].endpointSlope_pctPer10s);   // 4x-820  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 821, GVL_HMI.Recipe.edit.steps[6].endpointChange_pct);        // 4x-822  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 823, GVL_HMI.Recipe.edit.steps[6].overetch_s);                // 4x-824  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 825, GVL_HMI.Recipe.edit.steps[7].enabled);                   // 4x-826  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 826, TO_INT(GVL_HMI.Recipe.edit.steps[7].endMode));            // 4x-827  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 827, GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[1]);             // 4x-828  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 829, GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[2]);             // 4x-830  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 831, GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[3]);             // 4x-832  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 833, GVL_HMI.Recipe.edit.steps[7].mfcSp_sccm[4]);             // 4x-834  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 835, GVL_HMI.Recipe.edit.steps[7].pressureSp_mbar);           // 4x-836  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 837, GVL_HMI.Recipe.edit.steps[7].pressureAlarmDelay_s);      // 4x-838  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 839, GVL_HMI.Recipe.edit.steps[7].powerEnabled);              // 4x-840  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 840, GVL_HMI.Recipe.edit.steps[7].powerSp_W);                 // 4x-841  microwave power setpoint
+PutReal(GVL_Modbus.holding, 842, GVL_HMI.Recipe.edit.steps[7].processTime_s);             // 4x-843  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 844, GVL_HMI.Recipe.edit.steps[7].endpointDelay_s);           // 4x-845  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 846, GVL_HMI.Recipe.edit.steps[7].endpointLevel);             // 4x-847  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 848, GVL_HMI.Recipe.edit.steps[7].endpointSlope_pctPer10s);   // 4x-849  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 850, GVL_HMI.Recipe.edit.steps[7].endpointChange_pct);        // 4x-851  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 852, GVL_HMI.Recipe.edit.steps[7].overetch_s);                // 4x-853  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 854, GVL_HMI.Recipe.edit.steps[8].enabled);                   // 4x-855  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 855, TO_INT(GVL_HMI.Recipe.edit.steps[8].endMode));            // 4x-856  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 856, GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[1]);             // 4x-857  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 858, GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[2]);             // 4x-859  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 860, GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[3]);             // 4x-861  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 862, GVL_HMI.Recipe.edit.steps[8].mfcSp_sccm[4]);             // 4x-863  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 864, GVL_HMI.Recipe.edit.steps[8].pressureSp_mbar);           // 4x-865  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 866, GVL_HMI.Recipe.edit.steps[8].pressureAlarmDelay_s);      // 4x-867  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 868, GVL_HMI.Recipe.edit.steps[8].powerEnabled);              // 4x-869  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 869, GVL_HMI.Recipe.edit.steps[8].powerSp_W);                 // 4x-870  microwave power setpoint
+PutReal(GVL_Modbus.holding, 871, GVL_HMI.Recipe.edit.steps[8].processTime_s);             // 4x-872  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 873, GVL_HMI.Recipe.edit.steps[8].endpointDelay_s);           // 4x-874  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 875, GVL_HMI.Recipe.edit.steps[8].endpointLevel);             // 4x-876  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 877, GVL_HMI.Recipe.edit.steps[8].endpointSlope_pctPer10s);   // 4x-878  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 879, GVL_HMI.Recipe.edit.steps[8].endpointChange_pct);        // 4x-880  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 881, GVL_HMI.Recipe.edit.steps[8].overetch_s);                // 4x-882  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 883, GVL_HMI.Recipe.edit.steps[9].enabled);                   // 4x-884  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 884, TO_INT(GVL_HMI.Recipe.edit.steps[9].endMode));            // 4x-885  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 885, GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[1]);             // 4x-886  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 887, GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[2]);             // 4x-888  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 889, GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[3]);             // 4x-890  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 891, GVL_HMI.Recipe.edit.steps[9].mfcSp_sccm[4]);             // 4x-892  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 893, GVL_HMI.Recipe.edit.steps[9].pressureSp_mbar);           // 4x-894  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 895, GVL_HMI.Recipe.edit.steps[9].pressureAlarmDelay_s);      // 4x-896  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 897, GVL_HMI.Recipe.edit.steps[9].powerEnabled);              // 4x-898  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 898, GVL_HMI.Recipe.edit.steps[9].powerSp_W);                 // 4x-899  microwave power setpoint
+PutReal(GVL_Modbus.holding, 900, GVL_HMI.Recipe.edit.steps[9].processTime_s);             // 4x-901  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 902, GVL_HMI.Recipe.edit.steps[9].endpointDelay_s);           // 4x-903  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 904, GVL_HMI.Recipe.edit.steps[9].endpointLevel);             // 4x-905  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 906, GVL_HMI.Recipe.edit.steps[9].endpointSlope_pctPer10s);   // 4x-907  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 908, GVL_HMI.Recipe.edit.steps[9].endpointChange_pct);        // 4x-909  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 910, GVL_HMI.Recipe.edit.steps[9].overetch_s);                // 4x-911  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 912, GVL_HMI.Recipe.edit.steps[10].enabled);                  // 4x-913  step runs only when TRUE
+PutInt(GVL_Modbus.holding, 913, TO_INT(GVL_HMI.Recipe.edit.steps[10].endMode));           // 4x-914  what ends the step: time or endpoint signal
+PutReal(GVL_Modbus.holding, 914, GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[1]);            // 4x-915  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 916, GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[2]);            // 4x-917  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 918, GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[3]);            // 4x-919  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 920, GVL_HMI.Recipe.edit.steps[10].mfcSp_sccm[4]);            // 4x-921  gas flow setpoint for MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.holding, 922, GVL_HMI.Recipe.edit.steps[10].pressureSp_mbar);          // 4x-923  chamber pressure expected with these gas flows (no throttle valve:...
+PutReal(GVL_Modbus.holding, 924, GVL_HMI.Recipe.edit.steps[10].pressureAlarmDelay_s);     // 4x-925  alarm if pressure is outside its limits for this long
+PutBool(GVL_Modbus.holding, 926, GVL_HMI.Recipe.edit.steps[10].powerEnabled);             // 4x-927  FALSE = gas-only step, no plasma
+PutReal(GVL_Modbus.holding, 927, GVL_HMI.Recipe.edit.steps[10].powerSp_W);                // 4x-928  microwave power setpoint
+PutReal(GVL_Modbus.holding, 929, GVL_HMI.Recipe.edit.steps[10].processTime_s);            // 4x-930  time mode: step length. Endpoint modes: longest allowed wait
+PutReal(GVL_Modbus.holding, 931, GVL_HMI.Recipe.edit.steps[10].endpointDelay_s);          // 4x-932  ignore the endpoint signal for this long after plasma is stable
+PutReal(GVL_Modbus.holding, 933, GVL_HMI.Recipe.edit.steps[10].endpointLevel);            // 4x-934  EPD_ABS: end when the signal reaches this level
+PutReal(GVL_Modbus.holding, 935, GVL_HMI.Recipe.edit.steps[10].endpointSlope_pctPer10s);  // 4x-936  EPD_SLOPE: end when the signal changes less than this per 10 s
+PutReal(GVL_Modbus.holding, 937, GVL_HMI.Recipe.edit.steps[10].endpointChange_pct);       // 4x-938  EPD_REL: end when the signal has changed this % from its start
+PutReal(GVL_Modbus.holding, 939, GVL_HMI.Recipe.edit.steps[10].overetch_s);               // 4x-940  extra etch time after the endpoint
+PutBool(GVL_Modbus.holding, 941, GVL_HMI.Recipe.editUnsaved);                             // 4x-942  the edit screen has changes not yet saved
+
+// ---------- GVL_HMI.Test ----------
+PutInt(GVL_Modbus.holding, 1000, TO_INT(GVL_HMI.Test.test));                              // 4x-1001  which test to run (Maintenance mode only)
+PutInt(GVL_Modbus.holding, 1001, GVL_HMI.Test.mfc);                                       // 4x-1002  MFC 1-4 for the MFC tests
+PutReal(GVL_Modbus.holding, 1002, GVL_HMI.Test.setpoint);                                 // 4x-1003  test flow in sccm
+PutBool(GVL_Modbus.holding, 1004, GVL_HMI.Test.start);                                    // 4x-1005  button: start the test
+PutBool(GVL_Modbus.holding, 1005, GVL_HMI.Test.abort);                                    // 4x-1006  button: stop the test</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>412e0008-1b87-51fa-b8c5-67e39a4d088d</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="CopyHmiToInput_PRG" pouType="program">
+        <interface>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">// ---------- GVL_HMI.Sts ----------
+PutUint(GVL_Modbus.input, 0, GVL_HMI.Sts.interfaceVersion);                    // 3x-1  version of this tag list; HMI checks it matches
+PutUint(GVL_Modbus.input, 1, GVL_HMI.Sts.heartbeatEcho);                       // 3x-2  PLC copies Cmd.heartbeat back
+PutBool(GVL_Modbus.input, 2, GVL_HMI.Sts.hmiCommOk);                           // 3x-3  FALSE if the HMI heartbeat stopped
+PutString(GVL_Modbus.input, 3, 40, GVL_HMI.Sts.statusText);                    // 3x-4  what the machine is doing or waiting for, in words
+PutString(GVL_Modbus.input, 43, 40, GVL_HMI.Sts.vacuumText);                   // 3x-44  what the vacuum sequence is doing
+PutString(GVL_Modbus.input, 83, 40, GVL_HMI.Sts.doorText);                     // 3x-84  what the door is doing
+PutInt(GVL_Modbus.input, 123, TO_INT(GVL_HMI.Sts.unitState));                  // 3x-124  machine state (Idle, Running, Held, ...)
+PutInt(GVL_Modbus.input, 124, TO_INT(GVL_HMI.Sts.unitMode));                   // 3x-125  Auto, Manual or Maintenance
+PutBool(GVL_Modbus.input, 125, GVL_HMI.Sts.held);                              // 3x-126  TRUE while the run is paused by Hold (HMI swaps Hold for Continue)
+PutInt(GVL_Modbus.input, 126, TO_INT(GVL_HMI.Sts.stepPhase));                  // 3x-127  part of the recipe step now running
+PutInt(GVL_Modbus.input, 127, TO_INT(GVL_HMI.Sts.chamberState));               // 3x-128  atmosphere, pumping, at base, ...
+PutBool(GVL_Modbus.input, 128, GVL_HMI.Sts.canStart);                          // 3x-129  TRUE when Start will be accepted
+PutDword(GVL_Modbus.input, 129, GVL_HMI.Sts.startBlockers);                    // 3x-130  one bit per unmet start condition (0 = ready)
+PutInt(GVL_Modbus.input, 131, TO_INT(GVL_HMI.Sts.lastResult));                 // 3x-132  result of the last command
+PutInt(GVL_Modbus.input, 132, GVL_HMI.Sts.recipeNumber);                       // 3x-133  recipe that is running or selected
+PutString(GVL_Modbus.input, 133, 16, GVL_HMI.Sts.recipeName);                  // 3x-134  its name
+PutInt(GVL_Modbus.input, 149, GVL_HMI.Sts.stepNumber);                         // 3x-150  step running now
+PutInt(GVL_Modbus.input, 150, GVL_HMI.Sts.stepCount);                          // 3x-151  enabled steps in the recipe
+PutReal(GVL_Modbus.input, 151, GVL_HMI.Sts.stepElapsed_s);                     // 3x-152  time in this step
+PutReal(GVL_Modbus.input, 153, GVL_HMI.Sts.stepRemaining_s);                   // 3x-154  time left in this step (time mode)
+PutReal(GVL_Modbus.input, 155, GVL_HMI.Sts.runElapsed_s);                      // 3x-156  time since Start
+PutReal(GVL_Modbus.input, 157, GVL_HMI.Sts.pressure_mbar);                     // 3x-158  chamber pressure
+PutReal(GVL_Modbus.input, 159, GVL_HMI.Sts.pressureSp_mbar);                   // 3x-160  pressure setpoint in use
+PutReal(GVL_Modbus.input, 161, GVL_HMI.Sts.throttlePos_pct);                   // 3x-162  always 100: no throttle valve, the pump always pulls at full speed
+PutBool(GVL_Modbus.input, 163, GVL_HMI.Sts.pressureCtlOk);                     // 3x-164  always TRUE: no pressure controller to talk to
+PutReal(GVL_Modbus.input, 164, GVL_HMI.Sts.mfcFlow_sccm[1]);                   // 3x-165  measured flow, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 166, GVL_HMI.Sts.mfcFlow_sccm[2]);                   // 3x-167  measured flow, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 168, GVL_HMI.Sts.mfcFlow_sccm[3]);                   // 3x-169  measured flow, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 170, GVL_HMI.Sts.mfcFlow_sccm[4]);                   // 3x-171  measured flow, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 172, GVL_HMI.Sts.mfcSp_sccm[1]);                     // 3x-173  flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 174, GVL_HMI.Sts.mfcSp_sccm[2]);                     // 3x-175  flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 176, GVL_HMI.Sts.mfcSp_sccm[3]);                     // 3x-177  flow setpoint, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 178, GVL_HMI.Sts.mfcSp_sccm[4]);                     // 3x-179  flow setpoint, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 180, GVL_HMI.Sts.mfcOn[1]);                          // 3x-181  gas valve open, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 181, GVL_HMI.Sts.mfcOn[2]);                          // 3x-182  gas valve open, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 182, GVL_HMI.Sts.mfcOn[3]);                          // 3x-183  gas valve open, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 183, GVL_HMI.Sts.mfcOn[4]);                          // 3x-184  gas valve open, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 184, GVL_HMI.Sts.mfcFault[1]);                       // 3x-185  flow out of tolerance, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 185, GVL_HMI.Sts.mfcFault[2]);                       // 3x-186  flow out of tolerance, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 186, GVL_HMI.Sts.mfcFault[3]);                       // 3x-187  flow out of tolerance, MFC 1-4 ([0] unused)
+PutBool(GVL_Modbus.input, 187, GVL_HMI.Sts.mfcFault[4]);                       // 3x-188  flow out of tolerance, MFC 1-4 ([0] unused)
+PutReal(GVL_Modbus.input, 188, GVL_HMI.Sts.powerSp_W);                         // 3x-189  microwave power setpoint
+PutReal(GVL_Modbus.input, 190, GVL_HMI.Sts.forwardPower_W);                    // 3x-191  measured microwave power
+PutBool(GVL_Modbus.input, 192, GVL_HMI.Sts.plasmaOn);                          // 3x-193  microwave generator enabled
+PutReal(GVL_Modbus.input, 193, GVL_HMI.Sts.chamberTemp_C);                     // 3x-194  chamber temperature
+PutReal(GVL_Modbus.input, 195, GVL_HMI.Sts.endpointSignal);                    // 3x-196  endpoint detector reading
+PutReal(GVL_Modbus.input, 197, GVL_HMI.Sts.endpointStart);                     // 3x-198  endpoint reading when the step began (for % change)
+PutBool(GVL_Modbus.input, 199, GVL_HMI.Sts.vacuumValveOpen);                   // 3x-200  roughing valve open
+PutBool(GVL_Modbus.input, 200, GVL_HMI.Sts.ventValveOpen);                     // 3x-201  vent valve open
+PutBool(GVL_Modbus.input, 201, GVL_HMI.Sts.atAtmosphere);                      // 3x-202  ATM pressure switch made
+PutBool(GVL_Modbus.input, 202, GVL_HMI.Sts.safetyOk);                          // 3x-203  safety relay healthy (E-stop and door interlock)
+PutBool(GVL_Modbus.input, 203, GVL_HMI.Sts.doorClosed);                        // 3x-204  door closed sensor
+PutBool(GVL_Modbus.input, 204, GVL_HMI.Sts.doorOpen);                          // 3x-205  door open sensor
+PutBool(GVL_Modbus.input, 205, GVL_HMI.Sts.doorMoving);                        // 3x-206  door motor is moving
+PutBool(GVL_Modbus.input, 206, GVL_HMI.Sts.doorFault);                         // 3x-207  door drive or sensor fault
+PutBool(GVL_Modbus.input, 207, GVL_HMI.Sts.doorCommOk);                        // 3x-208  PLC is talking to the door drive
+PutDint(GVL_Modbus.input, 208, GVL_HMI.Sts.doorPosition);                      // 3x-209  door motor position in pulses
+PutBool(GVL_Modbus.input, 210, GVL_HMI.Sts.lightGreen);                        // 3x-211  running
+PutBool(GVL_Modbus.input, 211, GVL_HMI.Sts.lightAmber);                        // 3x-212  idle, held, or needs attention
+PutBool(GVL_Modbus.input, 212, GVL_HMI.Sts.lightRed);                          // 3x-213  alarm
+PutBool(GVL_Modbus.input, 213, GVL_HMI.Sts.horn);                              // 3x-214  new unacknowledged alarm
+
+// ---------- GVL_HMI.Alarm ----------
+PutWord(GVL_Modbus.input, 400, GVL_HMI.Alarm.active[0]);                       // 3x-401  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 401, GVL_HMI.Alarm.active[1]);                       // 3x-402  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 402, GVL_HMI.Alarm.active[2]);                       // 3x-403  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 403, GVL_HMI.Alarm.active[3]);                       // 3x-404  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 404, GVL_HMI.Alarm.active[4]);                       // 3x-405  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 405, GVL_HMI.Alarm.active[5]);                       // 3x-406  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 406, GVL_HMI.Alarm.active[6]);                       // 3x-407  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 407, GVL_HMI.Alarm.active[7]);                       // 3x-408  alarm n is bit (n MOD 16) of word (n / 16); the HMI event log reads...
+PutWord(GVL_Modbus.input, 408, GVL_HMI.Alarm.unacked[0]);                      // 3x-409  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 409, GVL_HMI.Alarm.unacked[1]);                      // 3x-410  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 410, GVL_HMI.Alarm.unacked[2]);                      // 3x-411  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 411, GVL_HMI.Alarm.unacked[3]);                      // 3x-412  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 412, GVL_HMI.Alarm.unacked[4]);                      // 3x-413  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 413, GVL_HMI.Alarm.unacked[5]);                      // 3x-414  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 414, GVL_HMI.Alarm.unacked[6]);                      // 3x-415  same layout: alarms not yet acknowledged
+PutWord(GVL_Modbus.input, 415, GVL_HMI.Alarm.unacked[7]);                      // 3x-416  same layout: alarms not yet acknowledged
+PutInt(GVL_Modbus.input, 416, GVL_HMI.Alarm.activeCount);                      // 3x-417  number of active alarms
+PutInt(GVL_Modbus.input, 417, TO_INT(GVL_HMI.Alarm.worstSeverity));            // 3x-418  most serious active alarm
+
+// ---------- GVL_HMI.Recipe ----------
+PutInt(GVL_Modbus.input, 500, TO_INT(GVL_HMI.Recipe.result));                  // 3x-501  outcome of the last command
+PutInt(GVL_Modbus.input, 501, GVL_HMI.Recipe.selected);                        // 3x-502  recipe that Start will run
+PutString(GVL_Modbus.input, 502, 16, GVL_HMI.Recipe.names[1]);                 // 3x-503  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 518, 16, GVL_HMI.Recipe.names[2]);                 // 3x-519  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 534, 16, GVL_HMI.Recipe.names[3]);                 // 3x-535  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 550, 16, GVL_HMI.Recipe.names[4]);                 // 3x-551  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 566, 16, GVL_HMI.Recipe.names[5]);                 // 3x-567  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 582, 16, GVL_HMI.Recipe.names[6]);                 // 3x-583  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 598, 16, GVL_HMI.Recipe.names[7]);                 // 3x-599  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 614, 16, GVL_HMI.Recipe.names[8]);                 // 3x-615  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 630, 16, GVL_HMI.Recipe.names[9]);                 // 3x-631  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 646, 16, GVL_HMI.Recipe.names[10]);                // 3x-647  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 662, 16, GVL_HMI.Recipe.names[11]);                // 3x-663  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 678, 16, GVL_HMI.Recipe.names[12]);                // 3x-679  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 694, 16, GVL_HMI.Recipe.names[13]);                // 3x-695  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 710, 16, GVL_HMI.Recipe.names[14]);                // 3x-711  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 726, 16, GVL_HMI.Recipe.names[15]);                // 3x-727  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 742, 16, GVL_HMI.Recipe.names[16]);                // 3x-743  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 758, 16, GVL_HMI.Recipe.names[17]);                // 3x-759  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 774, 16, GVL_HMI.Recipe.names[18]);                // 3x-775  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 790, 16, GVL_HMI.Recipe.names[19]);                // 3x-791  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 806, 16, GVL_HMI.Recipe.names[20]);                // 3x-807  names of recipes 1-20 for the pick list ([0] unused)
+PutString(GVL_Modbus.input, 822, 40, GVL_HMI.Recipe.problem);                  // 3x-823  why the last command failed, in words ('' when it worked)
+
+// ---------- GVL_HMI.Manual ----------
+PutBool(GVL_Modbus.input, 900, GVL_HMI.Manual.vacuumValve.inManual);           // 3x-901  device is under manual control
+PutBool(GVL_Modbus.input, 901, GVL_HMI.Manual.vacuumValve.isOn);               // 3x-902  output is on
+PutBool(GVL_Modbus.input, 902, GVL_HMI.Manual.vacuumValve.manualAllowed);      // 3x-903  manual control is permitted right now
+PutBool(GVL_Modbus.input, 903, GVL_HMI.Manual.ventValve.inManual);             // 3x-904  device is under manual control
+PutBool(GVL_Modbus.input, 904, GVL_HMI.Manual.ventValve.isOn);                 // 3x-905  output is on
+PutBool(GVL_Modbus.input, 905, GVL_HMI.Manual.ventValve.manualAllowed);        // 3x-906  manual control is permitted right now
+PutBool(GVL_Modbus.input, 906, GVL_HMI.Manual.microwave.inManual);             // 3x-907  device is under manual control
+PutBool(GVL_Modbus.input, 907, GVL_HMI.Manual.microwave.isOn);                 // 3x-908  output is on
+PutBool(GVL_Modbus.input, 908, GVL_HMI.Manual.microwave.manualAllowed);        // 3x-909  manual control is permitted right now
+PutBool(GVL_Modbus.input, 909, GVL_HMI.Manual.pressureControl.inManual);       // 3x-910  device is under manual control
+PutBool(GVL_Modbus.input, 910, GVL_HMI.Manual.pressureControl.isOn);           // 3x-911  output is on
+PutBool(GVL_Modbus.input, 911, GVL_HMI.Manual.pressureControl.manualAllowed);  // 3x-912  manual control is permitted right now
+PutBool(GVL_Modbus.input, 912, GVL_HMI.Manual.mfc1.inManual);                  // 3x-913  device is under manual control
+PutBool(GVL_Modbus.input, 913, GVL_HMI.Manual.mfc1.isOn);                      // 3x-914  output is on
+PutBool(GVL_Modbus.input, 914, GVL_HMI.Manual.mfc1.manualAllowed);             // 3x-915  manual control is permitted right now
+PutBool(GVL_Modbus.input, 915, GVL_HMI.Manual.mfc2.inManual);                  // 3x-916  device is under manual control
+PutBool(GVL_Modbus.input, 916, GVL_HMI.Manual.mfc2.isOn);                      // 3x-917  output is on
+PutBool(GVL_Modbus.input, 917, GVL_HMI.Manual.mfc2.manualAllowed);             // 3x-918  manual control is permitted right now
+PutBool(GVL_Modbus.input, 918, GVL_HMI.Manual.mfc3.inManual);                  // 3x-919  device is under manual control
+PutBool(GVL_Modbus.input, 919, GVL_HMI.Manual.mfc3.isOn);                      // 3x-920  output is on
+PutBool(GVL_Modbus.input, 920, GVL_HMI.Manual.mfc3.manualAllowed);             // 3x-921  manual control is permitted right now
+PutBool(GVL_Modbus.input, 921, GVL_HMI.Manual.mfc4.inManual);                  // 3x-922  device is under manual control
+PutBool(GVL_Modbus.input, 922, GVL_HMI.Manual.mfc4.isOn);                      // 3x-923  output is on
+PutBool(GVL_Modbus.input, 923, GVL_HMI.Manual.mfc4.manualAllowed);             // 3x-924  manual control is permitted right now
+
+// ---------- GVL_HMI.Test ----------
+PutBool(GVL_Modbus.input, 1000, GVL_HMI.Test.running);                         // 3x-1001  test in progress
+PutBool(GVL_Modbus.input, 1001, GVL_HMI.Test.done);                            // 3x-1002  test finished
+PutBool(GVL_Modbus.input, 1002, GVL_HMI.Test.passed);                          // 3x-1003  result: TRUE = pass
+PutReal(GVL_Modbus.input, 1003, GVL_HMI.Test.measured);                        // 3x-1004  leak rate (mbar/min) or reading (sccm / mbar)
+PutReal(GVL_Modbus.input, 1005, GVL_HMI.Test.limitLow);                        // 3x-1006  pass if measured is at or above this
+PutReal(GVL_Modbus.input, 1007, GVL_HMI.Test.limitHigh);                       // 3x-1008  ...and at or below this</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>d0f4becc-1d6a-59a2-82bd-7d6a987129d6</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HmiModbusIn_PRG" pouType="program">
+        <interface>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">ModbusServer_PRG();       // answer the HMIs' Modbus requests (this is the only place registers change from outside)
+CopyHoldingToHmi_PRG();   // buttons, setpoints, settings and recipe edits from the HMI -&gt; GVL_HMI</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>c0ec65ea-d6df-53c3-858c-181c5d495f79</ObjectId>
+          </data>
+        </addData>
+      </pou>
+      <pou name="HmiModbusOut_PRG" pouType="program">
+        <interface>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">CopyHmiToHolding_PRG();   // PLC changes to HMI-written values -&gt; holding registers
+CopyHmiToInput_PRG();     // status, alarms and results -&gt; input registers
+GVL_Modbus.registersReady := TRUE;  // registers now hold real values; the server may start</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>1f7930fd-d894-5ae7-85a3-5948fe1d3ff6</ObjectId>
+          </data>
+        </addData>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_Modbus">
+        <variable name="holding">
+          <type>
+            <array>
+              <dimension lower="0" upper="1199" />
+              <baseType>
+                <WORD />
+              </baseType>
+            </array>
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Modbus holding registers: the HMI writes these; the PLC copies its values back every scan</xhtml>
+          </documentation>
+        </variable>
+        <variable name="input">
+          <type>
+            <array>
+              <dimension lower="0" upper="1199" />
+              <baseType>
+                <WORD />
+              </baseType>
+            </array>
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Modbus input registers: only the PLC writes these; the HMI reads them</xhtml>
+          </documentation>
+        </variable>
+        <variable name="registersReady">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">TRUE after the PLC has filled the registers once; the server starts only then, so the HMI never reads zeros</xhtml>
+          </documentation>
+        </variable>
+        <variable name="serverRunning">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">the Modbus server is up and listening on port 502</xhtml>
+          </documentation>
+        </variable>
+        <variable name="serverError">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">the Modbus server has a problem (see ModbusServer_PRG.server.eErrorID)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="clientsConnected">
+          <type>
+            <UINT />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">how many HMIs are connected now (panel, browser bridge)</xhtml>
+          </documentation>
+        </variable>
+        <variable name="statusText">
+          <type>
+            <string length="80" />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">what the Modbus link is doing, in plain words</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>5faa9e7d-b562-596d-b307-7889940918c5</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Folder Name="hmi_modbus">
+            <Object Name="HoldingBool" ObjectId="54238eff-22e9-563b-884c-2c070a034f0d" />
+            <Object Name="HoldingInt" ObjectId="39c06835-99bd-5f4b-a5b4-acd059fe00ba" />
+            <Object Name="HoldingUint" ObjectId="be094bdd-7703-58bb-8276-d32f2b73eeab" />
+            <Object Name="HoldingReal" ObjectId="90c1c40a-331b-5a8c-bbf4-a6308be74355" />
+            <Object Name="HoldingDint" ObjectId="60151936-e013-5ff7-9b2c-539243ef471b" />
+            <Object Name="HoldingDword" ObjectId="9db38300-1b32-5bd2-9e45-5a1c55a96d05" />
+            <Object Name="HoldingString" ObjectId="4659dbcf-2b8d-5162-8d74-788a8c559111" />
+            <Object Name="PutBool" ObjectId="961841e2-cfc6-51b1-96f2-5f1140cc562d" />
+            <Object Name="PutInt" ObjectId="3174dcc1-ddec-5a66-9421-b2d8283ac703" />
+            <Object Name="PutUint" ObjectId="eb0b71ac-3d4a-524f-9e40-05d330a41794" />
+            <Object Name="PutWord" ObjectId="571a35cf-42f5-5baf-a675-0f9679c60be3" />
+            <Object Name="PutReal" ObjectId="df2db7b6-c1c1-551d-9ea3-6bb3b2f693f2" />
+            <Object Name="PutDint" ObjectId="041e9342-8c10-5986-aab0-2b0375289fe4" />
+            <Object Name="PutDword" ObjectId="b29d791b-9b3f-5a44-b0d8-9a8363873857" />
+            <Object Name="PutString" ObjectId="9c0ba157-052d-5a48-8cd4-a92921c9e6e3" />
+            <Object Name="ToEndMode" ObjectId="9032633c-bcb8-5ec3-a8a5-fea87e1421bd" />
+            <Object Name="ToPressureCtlType" ObjectId="9b42f4ff-2c56-52d6-90cd-90354af2f6f1" />
+            <Object Name="ToRecipeCmd" ObjectId="09ea7e64-fc71-59c7-a1c6-5f2eae7fd0c3" />
+            <Object Name="ToSystemTest" ObjectId="a776f6a5-581f-54f7-a6bd-257efd6b2a33" />
+            <Object Name="ToUnitMode" ObjectId="212703ba-3981-5e60-a629-439f7ebb77df" />
+            <Object Name="ModbusServer_PRG" ObjectId="77352383-65c1-5a42-b765-3ad25edb8569" />
+            <Object Name="CopyHoldingToHmi_PRG" ObjectId="d1aca8ea-9d93-5f4d-b3eb-2c41d3f654c2" />
+            <Object Name="CopyHmiToHolding_PRG" ObjectId="412e0008-1b87-51fa-b8c5-67e39a4d088d" />
+            <Object Name="CopyHmiToInput_PRG" ObjectId="d0f4becc-1d6a-59a2-82bd-7d6a987129d6" />
+            <Object Name="HmiModbusIn_PRG" ObjectId="c0ec65ea-d6df-53c3-858c-181c5d495f79" />
+            <Object Name="HmiModbusOut_PRG" ObjectId="1f7930fd-d894-5ae7-85a3-5948fe1d3ff6" />
+            <Object Name="GVL_Modbus" ObjectId="5faa9e7d-b562-596d-b307-7889940918c5" />
+            <Object Name="U_TwoRegisters" ObjectId="cc4d391a-cbfc-5e51-9398-950aab1cfed5" />
+        </Folder>
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>
