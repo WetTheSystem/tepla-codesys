@@ -1,4 +1,4 @@
-// GVL_HMI v3 as a JavaScript object. Same names, same nesting, same [0..n] arrays as
+// GVL_HMI v4 as a JavaScript object. Same names, same nesting, same [0..n] arrays as
 // plc/src/contract/*.st, so every binding in the prototype is the tag the EBPro object will use.
 // Enum values are plain numbers, as they arrive on the Weintek panel (INT).
 
@@ -10,14 +10,18 @@ const E = {
   StepPhase: { NONE: 0, PUMPDOWN: 1, GAS_STAB: 2, POWER_STAB: 3, PROCESS: 4, OVERETCH: 5, PURGE: 6, VENT: 7 },
   ChamberState: { UNKNOWN: 0, ATMOSPHERE: 1, PUMPING: 2, AT_BASE: 3, PROCESS: 4, VENTING: 5, LEAK_CHECK: 6 },
   EndMode: { TIME_ONLY: 0, EPD_SLOPE: 1, EPD_ABS: 2, EPD_REL: 3 },
-  PressureCtlType: { ASCII_T2BA: 0, ANALOG: 1 },
+  PressureCtlType: { ASCII_T2BA: 0, ANALOG: 1, NO_THROTTLE: 2 },   // v4: NO_THROTTLE = this machine
   AlarmSeverity: { NONE: 0, WARNING: 1, START_INHIBIT: 2, HOLD: 3, ABORT: 4 },
   RecipeCmd: { NONE: 0, LOAD: 1, SAVE: 2, VALIDATE: 3, CLEAR: 4, SELECT: 5 },
   CmdResult: { NONE: 0, BUSY: 1, OK: 2, ERR_INDEX: 3, ERR_INVALID: 4, ERR_LOCKED: 5, ERR_MODE: 6 },
   SystemTest: { NONE: 0, LEAK_UP: 1, MFC_FLOW: 2, MFC_PRESS: 3 },
 };
 
-const HMI_INTERFACE_VERSION = 3;
+const HMI_INTERFACE_VERSION = 4;
+// Same as GVL_Const.MFC_FITTED: MFC 1 = N2, MFC 2 = O2, MFC 3 and 4 are spare slots ([0] unused).
+// The screens hide gas lines that are not fitted. Set TRUE here and in the PLC when one is added.
+const MFC_FITTED = [false, true, true, false, false];
+const MFCS = [1, 2, 3, 4].filter(i => MFC_FITTED[i]);
 const MAX_RECIPES = 20;
 const MAX_STEPS = 10;
 
@@ -52,11 +56,11 @@ const GVL_HMI = {
          skipStep: false, pumpdown: false, vent: false, doorOpen: false, doorClose: false,
          alarmAck: false, alarmReset: false, applySettings: false, modeRequest: 1, heartbeat: 0,
          stopAndVent: false },   // stopAndVent: v3, Stop that vents at the end
-  Sts: { interfaceVersion: 3, heartbeatEcho: 0, hmiCommOk: true, statusText: '', vacuumText: '',
+  Sts: { interfaceVersion: 4, heartbeatEcho: 0, hmiCommOk: true, statusText: '', vacuumText: '',
          doorText: '', unitState: 0, unitMode: 1, stepPhase: 0, chamberState: 1, canStart: false,
          startBlockers: 0, lastResult: 0, recipeNumber: 0, recipeName: '', stepNumber: 0,
          stepCount: 0, stepElapsed_s: 0, stepRemaining_s: 0, runElapsed_s: 0,
-         pressure_mbar: 1013, pressureSp_mbar: 0, throttlePos_pct: 0, pressureCtlOk: true,
+         pressure_mbar: 1013, pressureSp_mbar: 0, throttlePos_pct: 100, pressureCtlOk: true,
          mfcFlow_sccm: [0, 0, 0, 0, 0], mfcSp_sccm: [0, 0, 0, 0, 0],
          mfcOn: [false, false, false, false, false], mfcFault: [false, false, false, false, false],
          powerSp_W: 0, forwardPower_W: 0, plasmaOn: false, chamberTemp_C: 22, endpointSignal: 0,
@@ -71,7 +75,7 @@ const GVL_HMI = {
          gasName: ['', 'N2 500', 'O2 500', 'Spare 3', 'Spare 4'],
          mfcFullScale_sccm: [0, 500, 500, 500, 200], mfcAlarm_pct: [0, 5, 5, 5, 5],
          mfcAlarmDelay_s: [0, 6, 6, 6, 6], gasStabTime_s: 0, pressureStab_pct: 10,
-         pressureStabTime_s: 8, pressureCtlType: 0, pressureFullScale_mbar: 10,
+         pressureStabTime_s: 8, pressureAlarm_pct: 20, pressureCtlType: 2, pressureFullScale_mbar: 10,
          powerStab_pct: 5, powerStabTime_s: 2, powerAlarm_pct: 10, powerAlarmDelay_s: 10,
          maxTemp_C: 100, doorAlarmDelay_s: 100, doorOpenJogSpeed: 9000, doorOpenJogAccel: 50,
          doorOpenJogDecel: 50, doorCloseJogSpeed: 2000, doorCloseJogAccel: 50,

@@ -81,7 +81,7 @@
       <text id="doorWord" x="10" y="312" font-size="15" font-weight="700"></text>
       <!-- vacuum line: pressure gauge, throttle valve, roughing valve, pump -->
       <line x1="540" y1="382" x2="760" y2="382" stroke="var(--pipe)" stroke-width="6"/>
-      <g data-tag="Sts.throttlePos_pct / pressureCtlOk">
+      <g id="throttleGraphic" data-tag="Sts.throttlePos_pct / pressureCtlOk (hidden: no throttle valve)">
         <circle cx="582" cy="382" r="20" fill="#ddd" stroke="#333" stroke-width="2"/>
         <line id="throttleBlade" x1="582" y1="364" x2="582" y2="400" stroke="#333" stroke-width="3"/>
         <text id="throttleText" x="582" y="422" font-size="17" text-anchor="middle" fill="var(--actual)">0 %</text>
@@ -217,7 +217,7 @@
     <div style="position:absolute;left:12px;top:84px;width:836px;height:456px;overflow:hidden;border:2px solid #555;background:#fff">
       <table class="grid" id="manualTable"></table>
     </div>
-    <div class="panel" style="left:862px;top:84px;width:404px;height:178px">
+    <div class="panel" id="manThrottlePanel" style="left:862px;top:84px;width:404px;height:178px">
       <h3>Throttle valve</h3>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn small" style="min-width:86px" data-manbtn="throttleOpen">Open</button>

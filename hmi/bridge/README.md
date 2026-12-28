@@ -30,10 +30,12 @@ every page, so keep the laptop's own login locked.
 ## Set up (once)
 
 1. Install Python 3.10 or newer, then in this folder: `pip install -r requirements.txt`
-2. In CODESYS (commissioning): a ModbusTCP server device with the holding and input register
-   counts from `docs/hmi_modbus_map.md`, holding registers **Writable**, and the copy POU between
-   GVL_HMI and the registers. Port 502.
+2. In CODESYS (commissioning): import `plc/export/hmi_modbus.xml` (made from
+   `plc/src/hmi_modbus/hmi_modbus.st`, needs library ModbusFB) and call `HmiModbusIn_PRG` first
+   and `HmiModbusOut_PRG` last in the main task. It runs the Modbus server on port 502.
 3. Check `bridge_config.json`: `plc_host` is the PLC (`192.168.50.10`), `plc_port` 502.
+   `read_every_s` (0.25) is how often the status and alarm registers are read;
+   `read_rest_every_s` (2) is how often the holding registers (what the HMIs wrote) are read back.
 
 ## Run
 
@@ -54,7 +56,9 @@ It echoes the heartbeat and clears Set ON buttons, nothing more.
 
 ## Known limits
 
-- The map is still the v3 draft. When the v4 contract is committed, rerun `tools/hmi_modbus_map.py`
-  and update `js/tags.js` / `js/hmi.js` for new tags.
-- REAL word order and STRING byte order must be checked on the bench (one REAL, one STRING).
+- The map is GVL_HMI v4. After a GVL_HMI change, rerun `tools/hmi_modbus_map.py` and
+  `tools/hmi_modbus_pou.py`, load the new POU, copy the new `modbus_map.json` here, and update
+  `js/tags.js` / `js/hmi.js` for new tags.
+- REAL word order and STRING byte order were checked on the real PLC (2026-12-28).
+- The panel and this bridge both writing at once is not tested yet.
 - The alarm history on the Alarms screen starts when the page opens (the PLC keeps no history in GVL_HMI).

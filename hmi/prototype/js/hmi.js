@@ -227,7 +227,9 @@ function updateRun() {
     w.textContent = s.mfcFault[i] ? 'FAULT' : s.mfcOn[i] ? 'OPEN' : '';
     w.setAttribute('fill', s.mfcFault[i] ? 'var(--red)' : 'var(--green)');
     $('gasBox' + i).setAttribute('opacity', s.mfcOn[i] ? 1 : 0.75);
+    $('gasBox' + i).parentNode.style.display = MFC_FITTED[i] ? '' : 'none';   // spare MFC slot: hidden
   }
+  show('throttleGraphic', throttleFitted());
   setText('pwrAct', fmt(s.forwardPower_W, 0)); setText('pwrSp', fmt(s.powerSp_W, 0));
   $('plasmaWord').setAttribute('fill', s.plasmaOn ? 'var(--glow)' : '#ddd');
   setText('plasmaWordText', s.plasmaOn ? 'PLASMA ON' : 'PLASMA OFF');
@@ -322,7 +324,7 @@ function buildStepEditor() {
   const st = GVL_HMI.Set;
   const line = (label, field, cls = '') => `<div class="row ${cls}"><span>${label}</span>${field}</div>`;
   let gas = '';
-  for (let i = 1; i <= 4; i++)
+  for (const i of MFCS)
     gas += line(st.gasName[i], entry(`${p}.mfcSp_sccm[${i}]`, `Step ${editStep}: ${st.gasName[i]} flow (sccm)`, 0, st.mfcFullScale_sccm[i], 1, 'sccm', 1));
   $('stepEditor').innerHTML = `
     <div class="row" style="gap:10px;margin-bottom:8px">
@@ -334,7 +336,7 @@ function buildStepEditor() {
     <div class="cols">
       <div>${gas}</div>
       <div>
-        ${line('Pressure', entry(`${p}.pressureSp_mbar`, `Step ${editStep}: pressure (mbar)`, 0, st.pressureFullScale_mbar, 2, 'mbar', 1))}
+        ${line(throttleFitted() ? 'Pressure' : 'Expected pressure', entry(`${p}.pressureSp_mbar`, `Step ${editStep}: ${throttleFitted() ? 'pressure' : 'expected pressure with these flows'} (mbar)`, 0, st.pressureFullScale_mbar, 2, 'mbar', 1))}
         ${line('Pressure alarm after', entry(`${p}.pressureAlarmDelay_s`, `Step ${editStep}: pressure alarm delay (s)`, 1, 600, 0, 's', 1))}
         ${line('Microwave', `<button class="btn small" id="pwrOn" data-tag="${p}.powerEnabled" style="min-width:140px;height:50px;font-size:16px"></button>`)}
         ${line('Power', entry(`${p}.powerSp_W`, `Step ${editStep}: microwave power (W)`, 0, 1000, 0, 'W', 1), 'pwr')}
@@ -469,6 +471,13 @@ function updateTrends() {
   }
 }
 
+// v4: this machine has no throttle valve and only MFC 1-2. Hide what is not fitted.
+function throttleFitted() { return GVL_HMI.Set.pressureCtlType !== E.PressureCtlType.NO_THROTTLE; }
+function rowFitted(r) {
+  if (typeof r[1] === 'number') return MFC_FITTED[r[1]];
+  return r[0] !== 'pressureControl' || throttleFitted();
+}
+
 // ---------- 50 MANUAL ----------
 const manualRows = [
   ['vacuumValve', 'Roughing valve', null, true],
@@ -516,6 +525,7 @@ function updateManual() {
   for (let i = 1; i <= 4; i++) setText('mn' + i, `Gas ${i}: ${GVL_HMI.Set.gasName[i]}`);
   for (const r of manualRows) {
     const d = M[r[0]];
+    $('mr-' + r[0]).style.display = rowFitted(r) ? '' : 'none';
     $('mr-' + r[0]).style.opacity = d.manualAllowed ? 1 : 0.55;
     setText('ml-' + r[0], !d.manualAllowed ? 'locked by sequence or mode' : d.inManual ? 'MANUAL' : 'auto');
     $('manualTable').querySelectorAll(`[data-dev="${r[0]}"]`).forEach(b => {
@@ -526,6 +536,7 @@ function updateManual() {
     });
   }
   setText('manThrottle', fmt(s.throttlePos_pct, 0));
+  show('manThrottlePanel', throttleFitted());
   setText('manDoorText', s.doorText); setText('manDoorPos', s.doorPosition);
   const maint = s.unitMode === E.UnitMode.MAINTENANCE;
   enable('jogOpen', maint); enable('jogClose', maint);
@@ -568,18 +579,20 @@ const setupBuilders = {
      <div><h3>Gas, power, temperature</h3>
        ${fld('pressureStab_pct', 'Pressure stable within', 1, 50, 0, '%', 'of setpoint')}
        ${fld('pressureStabTime_s', '...for', 0, 120, 0, 's', '')}
+       ${fld('pressureAlarm_pct', 'Pressure alarm band', 1, 100, 0, '%', 'during a step, around expected')}
        ${fld('powerAlarm_pct', 'Power tolerance', 1, 50, 0, '%', 'alarm outside this')}
        ${fld('powerAlarmDelay_s', 'Power alarm after', 0, 120, 0, 's', '')}
        ${fld('maxTemp_C', 'Max chamber temp', 20, 300, 0, '°C', 'abort above this')}
      </div></div>`,
   pressure: () => `<div style="font-size:20px;display:flex;flex-direction:column;gap:14px">
      <div class="row" style="gap:12px" data-tag="Set.pressureCtlType"><span style="width:230px">Controller fitted</span>
-       <button class="btn small" data-pct="0" style="min-width:250px">MKS T2BA (RS-232)</button><button class="btn small" data-pct="1" style="min-width:190px">Analog</button></div>
-     ${fld('pressureFullScale_mbar', 'Controller range', 0.1, 1000, 1, 'mbar', 'full scale')}
-     <div class="row" style="gap:12px"><span style="width:230px">Throttle valve</span>
+       <button class="btn small" data-pct="0" style="min-width:250px">MKS T2BA (RS-232)</button><button class="btn small" data-pct="1" style="min-width:190px">Analog</button><button class="btn small" data-pct="2" style="min-width:190px">None</button></div>
+     ${fld('pressureFullScale_mbar', 'Pressure gauge range', 0.1, 1000, 1, 'mbar', 'full scale')}
+     <div class="row throttle-only" style="gap:12px"><span style="width:230px">Throttle valve</span>
        <button class="btn small" data-manbtn="throttleOpen">Open</button><button class="btn small" data-manbtn="throttleClose">Close</button>
        <button class="btn small" data-manbtn="throttleHalt">Halt</button><button class="btn small" data-manbtn="throttleHome">Home</button></div>
-     <div>Position <span class="val big" id="spThrottle">0</span> % &nbsp; Controller: <span id="spCtlOk"></span></div></div>`,
+     <div class="throttle-only">Position <span class="val big" id="spThrottle">0</span> % &nbsp; Controller: <span id="spCtlOk"></span></div>
+     <div id="noThrottleNote" class="muted" style="font-size:18px">No throttle valve: gas flow alone sets the pressure. The PLC only checks it against each step's expected pressure.</div></div>`,
   door: () => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 20px;font-size:18px">
      <div>${fld('doorOpenJogSpeed', 'Open speed', 100, 20000, 0, 'pulse/s', 'jog open')}
           ${fld('doorCloseJogSpeed', 'Final close speed', 100, 20000, 0, 'pulse/s', 'slow close to the switch')}
@@ -593,7 +606,7 @@ const setupBuilders = {
        <div class="row" style="gap:8px" data-tag="Test.test"><span style="width:90px">Test</span>
          <button class="btn small" data-test="1">Leak-up</button><button class="btn small" data-test="2">MFC flow</button><button class="btn small" data-test="3">MFC pressure</button></div>
        <div class="row" style="gap:8px" data-tag="Test.mfc"><span style="width:90px">MFC</span>
-         ${[1, 2, 3, 4].map(i => `<button class="btn small" data-tmfc="${i}" style="min-width:100px;font-size:16px">${GVL_HMI.Set.gasName[i]}</button>`).join('')}</div>
+         ${MFCS.map(i => `<button class="btn small" data-tmfc="${i}" style="min-width:100px;font-size:16px">${GVL_HMI.Set.gasName[i]}</button>`).join('')}</div>
        <div class="row" style="gap:8px"><span style="width:90px">Flow</span>${entry('Test.setpoint', 'Test flow (sccm)', 1, 500, 0, 'sccm')}</div>
        <div class="row" style="gap:12px"><button class="btn go" id="testStart" data-tag="Test.start (confirm)">Start test</button><button class="btn" id="testAbort" data-tag="Test.abort">Abort test</button></div>
        <div class="muted" style="font-size:16px">Maintenance mode only (Manual screen, Admin).</div>
@@ -634,6 +647,8 @@ function updateSetup() {
   if (setupPage === 'pressure') {
     document.querySelectorAll('[data-pct]').forEach(b => b.classList.toggle('on-state', +b.dataset.pct === GVL_HMI.Set.pressureCtlType));
     setText('spThrottle', fmt(s.throttlePos_pct, 0));
+    document.querySelectorAll('.throttle-only').forEach(x => x.style.display = throttleFitted() ? '' : 'none');
+    show('noThrottleNote', !throttleFitted());
     $('spCtlOk').innerHTML = s.pressureCtlOk ? '<span class="word green">OK</span>' : '<span class="word red">NOT ANSWERING</span>';
   }
   if (setupPage === 'door') {

@@ -321,6 +321,16 @@ Abort and alarm acknowledge are never locked.
 
 ## 6. Driver and tag import
 
+> **2026-12-28: the real PLC (P2CDS-622) can't use the steps below.** It has no Symbol
+> Configuration, so the CODESYS V3 driver can't see GVL_HMI. The panel uses **MODBUS TCP/IP**
+> instead, with the PLC as the server on port 502. The register map is
+> [`docs/hmi_modbus_map.md`](../../docs/hmi_modbus_map.md): holding register N = `4x-(N+1)`,
+> input register N = `3x-(N+1)`, REAL = 2 registers (low word first;
+> check one REAL on the bench before binding them all), STRING = 2 characters per register (first character in the low byte).
+> The PLC side is `plc/src/hmi_modbus/hmi_modbus.st`. Rebinding the EBPro objects waits until
+> Modbus is proven on the PLC. The CODESYS V3 steps stay here for a soft-PLC bench.
+
+
 1. In CODESYS: Symbol Configuration with only `GVL_HMI` ticked (read/write), "Always update
    variables" = Enabled 2. Build → Generate Code. CODESYS writes
    `<project>.Device.Application.xml` in the project folder.
@@ -346,6 +356,29 @@ Tested with EBPro 6.10.02.497, CODESYS V3 (Ethernet) driver V6.42, CODESYS SP22 
 Reference: Weintek [CODESYS V3 (Ethernet) connection guide](https://dl.weintek.com/public/PLC_Connect_Guide/CODESYS_V3_Ethernet.pdf).
 
 ---
+
+## 6a. GVL_HMI v4 screen changes (no throttle valve, 2 MFCs)
+
+From the commissioning thread, 2026-12-28. Already in the HTML prototype; do these in EBPro.
+
+- **Gas 3 and 4 hidden.** Only MFC 1 (N2) and MFC 2 (O2) are fitted (`GVL_Const.MFC_FITTED`).
+  Hide gas lines 3 and 4 on Run (10), the Recipe step window (22), Manual (45) and the MFC
+  choice on System tests (104). Keep the objects, just hidden, so a spare MFC can come back.
+- **Throttle valve hidden.** `Set.pressureCtlType` = `NO_THROTTLE` (2) on this machine.
+  Hide the throttle graphic and % on Run, the throttle panel and the Pressure control row on
+  Manual, and the throttle buttons, position and controller lamp on 102. 102 gets a third
+  choice, **None** (2), and the note "No throttle valve: gas flow alone sets the pressure."
+  `Sts.throttlePos_pct` is always 100 and `Sts.pressureCtlOk` always TRUE.
+- **Expected pressure.** In the recipe step, `pressureSp_mbar` is labelled
+  **Expected pressure**: the pressure the gas flows should give, not a setpoint the PLC holds.
+- **New setting `Set.pressureAlarm_pct`** (default 20 %) on Settings (101), labelled
+  "Pressure alarm band": during a step, alarm if pressure is more than this % away from the
+  step's expected pressure for longer than the step's pressure alarm delay.
+- **Alarm 48** "Recipe step: chamber pressure outside its limit" (severity HOLD in the
+  prototype; confirm against `docs/alarms.csv` when the commissioning thread commits it).
+  Add it to the Event Log.
+- Pressure gauge range: 102 label "Controller range" becomes "Pressure gauge range".
+- `Sts.interfaceVersion` must read 4.
 
 ## 7. Open items
 

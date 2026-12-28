@@ -56,6 +56,7 @@ def load_config():
         "plc_unit_id": 1,
         "listen_port": 8080,
         "read_every_s": 0.25,
+        "read_rest_every_s": 2.0,
         "allow_commands": True,         # False = the page can only look, never write
     }
     if CONFIG_FILE.exists():
@@ -105,6 +106,8 @@ class Plc:
         self.version, self.tags = load_map(HERE / "modbus_map.json")   # 'Sts.pressure_mbar' -> area, offset, size, type
         self.client = None
         self.snapshot = {}      # latest values, nested like GVL_HMI
+        self.regs = None        # latest register copies: {'holding': [...], 'input': [...]}
+        self.rest_read_at = 0   # time of the last full read
         self.connected = False
         self.last_error = ""
         # How far each area goes, so one read covers all of it
@@ -120,12 +123,22 @@ class Plc:
                  self.config["plc_port"], len(self.tags), self.version)
 
     async def read_all(self):
-        """Read both register areas and rebuild the snapshot."""
-        regs = {"holding": await self.client.read_registers(3, 0, self.area_size["holding"]),
-                "input": await self.client.read_registers(4, 0, self.area_size["input"])}
+        """Read the registers and rebuild the snapshot.
+
+        Each request of 120 registers takes about 20 ms on this PLC. Everything the PLC writes
+        (input registers) is read every time. The holding registers (what the HMIs wrote, and
+        what the PLC copied back into them) only change on a write, so they are read every
+        read_rest_every_s; a write from this bridge updates the copy straight away.
+        """
+        if self.regs is None or time.time() - self.rest_read_at >= self.config["read_rest_every_s"]:
+            self.regs = {"holding": await self.client.read_registers(3, 0, self.area_size["holding"]),
+                         "input": await self.client.read_registers(4, 0, self.area_size["input"])}
+            self.rest_read_at = time.time()
+        else:
+            self.regs["input"] = await self.client.read_registers(4, 0, self.area_size["input"])
         snapshot = {}
         for path, tag in self.tags.items():
-            value = decode(tag, regs[tag["area"]][tag["offset"]:tag["offset"] + tag["size"]])
+            value = decode(tag, self.regs[tag["area"]][tag["offset"]:tag["offset"] + tag["size"]])
             put(snapshot, path_to_keys(path), value)
         self.snapshot = snapshot
 
@@ -136,9 +149,13 @@ class Plc:
             raise KeyError(f"{path} is not in the register map")
         if tag["area"] != "holding":
             raise PermissionError(f"{path} is an input register (PLC only)")
-        await self.client.write_registers(tag["offset"], encode(tag, value))
+        words = encode(tag, value)
+        await self.client.write_registers(tag["offset"], words)
+        if self.regs:   # show the new value at once instead of after the next full read
+            self.regs["holding"][tag["offset"]:tag["offset"] + len(words)] = words
 
     async def close(self):
+        self.regs = None
         if self.client:
             await self.client.close()
         self.connected = False

@@ -1,8 +1,9 @@
 {
-  "plc_host": "192.168.50.10",
-  "plc_port": 502,
-  "plc_unit_id": 1,
-  "listen_port": 8080,
-  "read_every_s": 0.25,
-  "allow_commands": true
+ "plc_host": "192.168.50.10",
+ "plc_port": 502,
+ "plc_unit_id": 1,
+ "listen_port": 8080,
+ "read_every_s": 0.25,
+ "allow_commands": true,
+ "read_rest_every_s": 2.0
 }

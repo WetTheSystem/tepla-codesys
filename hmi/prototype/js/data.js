@@ -112,7 +112,13 @@ const ALARM_LIST = [
   "n": 47,
   "severity": "HOLD",
   "text": "Recipe step: gas flow and pressure not stable in time",
-  "check": "step pressure setpoint is reachable with its flows, throttle valve, step pressure alarm delay"
+  "check": "step expected pressure is reachable with its flows, pump, step pressure alarm delay"
+ },
+ {
+  "n": 48,
+  "severity": "HOLD",
+  "text": "Recipe step: chamber pressure outside its limit",
+  "check": "gas flows and pump; limit is Settings 'Pressure alarm band' around the step's expected pressure, after the step's pressure alarm delay"
  },
  {
   "n": 60,

@@ -24,16 +24,16 @@ function exampleStep(over) { return Object.assign(newRecipeStep(), { enabled: tr
 function makeExampleRecipes() {
   for (let i = 0; i <= MAX_RECIPES; i++) SIM.recipes.push(newRecipe());
   SIM.recipes[1] = { name: 'O2 descum', comment: 'Short clean before bonding', ventAfterRun: false, steps: SIM.recipes[1].steps };
-  SIM.recipes[1].steps[1] = exampleStep({ mfcSp_sccm: [0, 200, 0, 0, 0], pressureSp_mbar: 0.8,
+  SIM.recipes[1].steps[1] = exampleStep({ mfcSp_sccm: [0, 0, 200, 0, 0], pressureSp_mbar: 0.8,
     powerSp_W: 300, processTime_s: 60 });
   SIM.recipes[2] = { name: 'Resist strip EPD', comment: 'Ends on endpoint slope, 30 s overetch', ventAfterRun: true, steps: SIM.recipes[2].steps };
-  SIM.recipes[2].steps[1] = exampleStep({ mfcSp_sccm: [0, 400, 50, 0, 0], pressureSp_mbar: 1.2,
+  SIM.recipes[2].steps[1] = exampleStep({ mfcSp_sccm: [0, 250, 50, 0, 0], pressureSp_mbar: 1.2,
     powerSp_W: 800, endMode: E.EndMode.EPD_SLOPE, processTime_s: 300, endpointDelay_s: 15,
     endpointSlope_pctPer10s: 1, overetch_s: 30 });
-  SIM.recipes[3] = { name: 'CF4/O2 etch', comment: 'Two steps: etch then O2 clean', ventAfterRun: false, steps: SIM.recipes[3].steps };
-  SIM.recipes[3].steps[1] = exampleStep({ mfcSp_sccm: [0, 100, 0, 0, 80], pressureSp_mbar: 0.6,
+  SIM.recipes[3] = { name: 'N2/O2 clean', comment: 'Two steps: N2/O2 mix then O2 clean', ventAfterRun: false, steps: SIM.recipes[3].steps };
+  SIM.recipes[3].steps[1] = exampleStep({ mfcSp_sccm: [0, 100, 40, 0, 0], pressureSp_mbar: 0.6,
     powerSp_W: 500, processTime_s: 90 });
-  SIM.recipes[3].steps[2] = exampleStep({ mfcSp_sccm: [0, 300, 0, 0, 0], pressureSp_mbar: 0.8,
+  SIM.recipes[3].steps[2] = exampleStep({ mfcSp_sccm: [0, 0, 300, 0, 0], pressureSp_mbar: 1.2,
     powerSp_W: 400, processTime_s: 45 });
   for (let i = 1; i <= MAX_RECIPES; i++) R.names[i] = SIM.recipes[i].name;
   R.selected = 1; S.recipeNumber = 1; S.recipeName = SIM.recipes[1].name;
@@ -256,6 +256,10 @@ function recipeExec(p, dt) {
       break;
     case PH.PROCESS: {
       exec.processTime += dt;
+      // v4 alarm 48: pressure is only watched, not controlled. Alarm if it stays outside the band too long.
+      const pressBand = st.pressureSp_mbar * SET.pressureAlarm_pct / 100;
+      exec.pressOut = Math.abs(S.pressure_mbar - st.pressureSp_mbar) > pressBand ? (exec.pressOut || 0) + dt : 0;
+      if (exec.pressOut > st.pressureAlarmDelay_s) raiseAlarm(48);
       const timeMode = st.endMode === E.EndMode.TIME_ONLY;
       S.statusText = timeMode ? 'Etching (timed)' : 'Etching: watching for endpoint';
       if (exec.processTime >= st.processTime_s) {
@@ -494,7 +498,9 @@ function physics(dt) {
   // Pressure controller and throttle valve
   S.pressureCtlOk = !SIM.faults.pressureCtl;
   S.pressureSp_mbar = out.pressureSp;
-  if (throttle.mode === 'HOME') { throttle.homing += dt; S.throttlePos_pct = Math.min(100, throttle.homing * 10); if (throttle.homing > 10) throttle.mode = 'AUTO'; }
+  const noThrottle = SET.pressureCtlType === E.PressureCtlType.NO_THROTTLE;   // v4: this machine
+  if (noThrottle) { S.throttlePos_pct = 100; S.pressureCtlOk = true; throttle.mode = 'OPEN'; }
+  else if (throttle.mode === 'HOME') { throttle.homing += dt; S.throttlePos_pct = Math.min(100, throttle.homing * 10); if (throttle.homing > 10) throttle.mode = 'AUTO'; }
   else if (throttle.mode === 'OPEN') S.throttlePos_pct = approach(S.throttlePos_pct, 100, 1, dt);
   else if (throttle.mode === 'CLOSE') S.throttlePos_pct = approach(S.throttlePos_pct, 0, 1, dt);
   else if (throttle.mode === 'AUTO') {
@@ -507,7 +513,7 @@ function physics(dt) {
   if (out.vent) target = ATM_MBAR + 5;
   else if (out.vacuum) {
     const withGas = 0.02 + totalFlow * 0.004 * 100 / Math.max(S.throttlePos_pct, 1);
-    target = out.pressureCtl && S.pressureCtlOk && totalFlow > 0 ? out.pressureSp : withGas;
+    target = !noThrottle && out.pressureCtl && S.pressureCtlOk && totalFlow > 0 ? out.pressureSp : withGas;
   } else target = null;
   if (target !== null) S.pressure_mbar = approach(S.pressure_mbar, target, out.vent ? 4 : S.pressure_mbar > 20 ? 6 : 1.5, dt);
   else S.pressure_mbar += (SIM.faults.bigLeak ? 0.5 : 0.03) / 60 * dt + totalFlow * 0.0005 * dt;
