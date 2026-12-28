@@ -527,7 +527,10 @@ function updateManual() {
     const d = M[r[0]];
     $('mr-' + r[0]).style.display = rowFitted(r) ? '' : 'none';
     $('mr-' + r[0]).style.opacity = d.manualAllowed ? 1 : 0.55;
-    setText('ml-' + r[0], !d.manualAllowed ? 'locked by sequence or mode' : d.inManual ? 'MANUAL' : 'auto');
+    // The PLC refuses On while an interlock is missing, and a lost interlock turns it off:
+    // press On again once the cause is gone.
+    setText('ml-' + r[0], !d.manualAllowed ? 'locked by sequence or mode'
+      : d.inManual && !d.isOn ? 'MANUAL, off (On needs interlocks OK)' : d.inManual ? 'MANUAL, on' : 'auto');
     $('manualTable').querySelectorAll(`[data-dev="${r[0]}"]`).forEach(b => {
       const a = b.dataset.act;
       b.disabled = !d.manualAllowed || ((a === 'pbOn' || a === 'pbOff') && !d.inManual);
@@ -614,7 +617,7 @@ const setupBuilders = {
      <div class="panel" style="position:relative;height:330px" data-tag="Test.running / done / passed / measured / limitLow / limitHigh">
        <h3>Result</h3><div id="testState" style="font-size:22px"></div>
        <div id="testVerdict" style="font-size:64px;font-weight:800;margin:10px 0"></div>
-       <div style="font-size:22px">Measured <span class="val" id="testMeas"></span><br>Pass from <span id="testLo"></span> to <span id="testHi"></span></div>
+       <div style="font-size:22px">Measured <span class="val" id="testMeas"></span><br><span id="testLimits">Pass from <span id="testLo"></span> to <span id="testHi"></span></span><span id="testNoLimits" class="muted">No pass limits for this test: measured value only</span></div>
      </div></div>`,
   scaling: () => `<div style="font-size:22px;line-height:1.6;max-width:900px">Analog scaling stays in CODESYS for now: the values are guesses until the hardware is on the bench.
      <br><span class="muted">GVL_HMI v3 has no scaling tags. This page will get them in a later contract version.</span></div>`,
@@ -662,7 +665,10 @@ function updateSetup() {
     enable('testStart', maint && T.test > 0 && !T.running); enable('testAbort', T.running);
     setText('testState', T.running ? s.statusText : T.done ? 'Finished' : maint ? 'Ready' : 'Needs Maintenance mode');
     const v = $('testVerdict');
-    v.textContent = T.done ? (T.passed ? 'PASS' : 'FAIL') : T.running ? '...' : '';
+    // Both limits 0 = the PLC gives no pass band for this test: show the measured value only
+    const noLimits = T.limitLow === 0 && T.limitHigh === 0;
+    v.textContent = T.done && !noLimits ? (T.passed ? 'PASS' : 'FAIL') : T.running ? '...' : '';
+    show('testLimits', !noLimits); show('testNoLimits', noLimits && (T.done || T.running));
     v.style.color = T.passed ? 'var(--green)' : 'var(--red)';
     const dec = T.test === E.SystemTest.MFC_FLOW ? 1 : 3;
     setText('testMeas', T.running || T.done ? fmt(T.measured, dec) : '-'); setText('testLo', fmt(T.limitLow, dec)); setText('testHi', fmt(T.limitHigh, dec));

@@ -121,6 +121,12 @@ const ALARM_LIST = [
   "check": "gas flows and pump; limit is Settings 'Pressure alarm band' around the step's expected pressure, after the step's pressure alarm delay"
  },
  {
+  "n": 49,
+  "severity": "HOLD",
+  "text": "Chamber pressure gauge gives no signal",
+  "check": "gauge wiring and power; an unwired gauge reads implausibly low. Pauses a run and blocks Start"
+ },
+ {
   "n": 60,
   "severity": "HOLD",
   "text": "Microwave could not turn on (interlock missing)",

@@ -379,6 +379,15 @@ From the commissioning thread, 2026-12-28. Already in the HTML prototype; do the
   Add it to the Event Log.
 - Pressure gauge range: 102 label "Controller range" becomes "Pressure gauge range".
 - `Sts.interfaceVersion` must read 4.
+- **Gas interlock fix (pending Thomas's OK on the PLC, no register change):**
+  - Alarm 49 "Chamber pressure gauge gives no signal" (pauses a run, blocks Start; on while
+    the gauge is unwired). Add to the Event Log.
+  - Manual: On is refused while an interlock is missing, and a lost interlock turns the
+    output off. The device row text shows "MANUAL, off (On needs interlocks OK)" when
+    `inManual` and not `isOn`, so the operator knows to press On again.
+  - System tests (104): the PLC clears both limits at the start of each test. When
+    `Test.limitLow` and `Test.limitHigh` are both 0, hide PASS/FAIL and the limits and show
+    the measured value only.
 
 ## 7. Open items
 
