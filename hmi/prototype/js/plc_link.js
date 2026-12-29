@@ -4,7 +4,8 @@
 //
 // - Every value on screen comes from the PLC's GVL_HMI, a few times per second.
 // - Every button and entry writes the same GVL_HMI tag the Weintek panel writes.
-// - Writes need Arm ticked (bottom left). Abort, alarm Acknowledge and the heartbeat always go through.
+// - Writes need Arm ticked (bottom left). Abort and alarm Acknowledge always go through.
+// - The heartbeat is sent only while Armed (see 3 below).
 // - The bridge checks all of this again; the PLC's own interlocks still decide what happens.
 
 const LIVE = new URLSearchParams(location.search).has('live');
@@ -88,9 +89,12 @@ if (LIVE) {
   };
 
   // 3. Heartbeat: count up once a second and send it, so the PLC sees the HMI is alive.
+  //    It comes from this page, so it stops if the page is closed or freezes. It is sent only
+  //    while Armed: the PLC allows hand (Manual) control only while the heartbeat changes
+  //    (at least every 5 s), so Disarm or a lost page hands every device back to automatic.
   let heartbeat = 0;
   setInterval(() => {
-    if (!LINK.gotValues) return;
+    if (!LINK.gotValues || !LINK.armed) return;
     heartbeat = (heartbeat + 1) % 32768;
     GVL_HMI.Cmd.heartbeat = heartbeat;
     sendToBridge({ type: 'write', path: 'Cmd.heartbeat', value: heartbeat });

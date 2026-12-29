@@ -5,7 +5,9 @@ What it does, in plain words:
   1. Connects to the PLC's Modbus TCP server. GVL_HMI is laid out in registers by modbus_map.json.
   2. Reads every GVL_HMI tag a few times per second and sends them to the web page.
   3. Writes a tag only when the page asks AND the tag is on the allowed list below
-     AND (for anything but Abort, alarm Acknowledge and the heartbeat) the page is Armed.
+     AND (for anything but Abort and alarm Acknowledge) the page is Armed.
+     The heartbeat comes from the open page, never from the bridge, and only while Armed:
+     the PLC drops hand control when it stops for 5 s (page closed, frozen or disarmed).
   4. Serves the page itself, on this computer only (127.0.0.1). Other computers can't reach it.
 
 The PLC's own interlocks still decide what really happens. This bridge only presses the same
@@ -39,7 +41,7 @@ WRITABLE_PREFIXES = (
     "Test.test", "Test.mfc", "Test.setpoint", "Test.start", "Test.abort",
 )
 # Tags the page may write even when it is not Armed: stopping is always allowed.
-ALWAYS_ALLOWED = ("Cmd.abort", "Cmd.alarmAck", "Cmd.heartbeat")
+ALWAYS_ALLOWED = ("Cmd.abort", "Cmd.alarmAck")   # the heartbeat needs Arm: no Arm = no hand control
 
 ARM_TIMEOUT_S = 600          # Arm switches itself off after 10 minutes without a write
 

@@ -19,7 +19,8 @@ is meant to use the same map.
 | The page opens only on this laptop (127.0.0.1). Use it remotely by remote desktop to the laptop. | bridge |
 | Only `GVL_HMI` is touched. Writes go only to `Cmd`, `Manual`, `Set`, `Recipe.command/number/edit`, `Test` inputs. `Sts` and `Alarm` are read only. | bridge (`WRITABLE_PREFIXES`) |
 | Commands need **Arm** ticked (bar at the bottom left). Arm is off on every page load and turns itself off after 10 min without a command. | bridge and page |
-| Abort, alarm Acknowledge and the heartbeat always go through, Armed or not. | bridge (`ALWAYS_ALLOWED`) |
+| Abort and alarm Acknowledge always go through, Armed or not. | bridge (`ALWAYS_ALLOWED`) |
+| The heartbeat comes from the open page, only while Armed. The PLC ends hand control 5 s after it stops (page closed, frozen, disarmed); recipes and door/vacuum sequences carry on. | page (`plc_link.js`) + PLC |
 | `"allow_commands": false` in `bridge_config.json` makes the page view only. | bridge |
 | Every write is logged with the time in `bridge_writes.log`. | bridge |
 | The PLC's interlocks, modes and permissive masks still decide what moves. The page presses the same buttons as the Weintek panel. | PLC |

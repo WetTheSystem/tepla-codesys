@@ -69,7 +69,7 @@ const GVL_HMI = {
          doorCommOk: true, doorPosition: 142000, lightGreen: false, lightAmber: true,
          lightRed: false, horn: false },
   Set: { basePressure_mbar: 1.0, crossoverPressure_mbar: 100, interlockPressure_mbar: 900,
-         maxPressureWithGas_mbar: 12.5, pumpdownTimeout_s: 100, ventTimeout_s: 90,
+         maxPressureWithGas_mbar: 9.0, pumpdownTimeout_s: 100, ventTimeout_s: 90,
          overventTime_s: 5, purgeTime_s: 0, leakCheckTime_s: 60,   // v3: ventAfterRecipe moved into each recipe (ventAfterRun)
          leakAllowed_mbarPerMin: 0.1,
          gasName: ['', 'N2 500', 'O2 500', 'Spare 3', 'Spare 4'],

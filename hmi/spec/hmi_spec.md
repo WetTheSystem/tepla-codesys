@@ -309,8 +309,15 @@ Abort and alarm acknowledge are never locked.
 
 ## 5. HMI housekeeping logic
 
-- **Heartbeat**: macro `Heartbeat_1s` (periodic, 1 s) adds 1 to `Cmd.heartbeat`.
+- **Heartbeat**: macro `Heartbeat_1s` (periodic, 1 s) adds 1 to `Cmd.heartbeat`
+  (Modbus holding register 16, `4x-17`). It must run in the panel itself, never in a
+  gateway, so it stops when the panel stops.
   If `Sts.heartbeatEcho` stops changing for 5 s the header shows "HMI cannot reach the PLC".
+- **Hand control needs the heartbeat** (PLC rule from 2026-12-29): if `Cmd.heartbeat` doesn't
+  change for 5 s, the PLC sets every `Manual.*.manualAllowed` to 0, hands all devices back to
+  automatic and drops a held door jog. Running recipes and the door and pumpdown/vent
+  sequences carry on. When the panel is back, the operator must press Manual and On again,
+  so Manual (45) needs no extra logic, only the existing `manualAllowed` greying.
   The PLC uses the same counter to set `Sts.hmiCommOk`.
 - **Version check**: show the version warning when `Sts.interfaceVersion` ≠ 1.
 - **Start blockers popup**: one line per bit of `Sts.startBlockers` (bit text list needed from Logic).
