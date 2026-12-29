@@ -1,0 +1,122 @@
+"""Make the Modbus TCP register map for GVL_HMI from the contract .st files.
+
+The P2CDS-622 can't publish symbols (no Symbol Configuration, so no OPC UA and no Weintek
+CODESYS V3 driver). The PLC is a Modbus TCP server instead. Both the Weintek panel and the
+HTML5 bridge read and write GVL_HMI through this one register map.
+
+Usage: python3 tools/hmi_modbus_map.py docs/hmi_modbus_map.md hmi/bridge/modbus_map.json plc/src/contract/*.st
+
+Rules (kept simple so a technician can follow a register to its tag):
+  - HMI writes it (Cmd, Manual buttons and setpoints, Set, Recipe command/number/edit, Test inputs)
+    -> HOLDING register (function 3 read, 16 write). The PLC also writes some back
+    (clears Set ON buttons, loads a recipe into the edit area), so the Modbus server needs its
+    holding registers "Writable" by the application.
+  - PLC writes it (Sts, Alarm, Recipe results, Manual feedback, Test results)
+    -> INPUT register (function 4, read only).
+  - One register per BOOL (0 or 1), INT, UINT, WORD and enum. Two per REAL, DINT and DWORD,
+    low word first. STRING(n) takes n/2 registers, 2 characters each, first character in the low byte.
+  - Each group starts on a round number with room to grow, so a new tag doesn't move the others.
+  - Array element [0] that is marked "unused" is left out.
+"""
+import json
+import math
+import re
+import sys
+
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from hmi_tag_table import parse, expand  # noqa: E402
+
+# Where each group starts (offsets are 0-based Modbus register numbers)
+HOLDING_GROUPS = [('Cmd', 0), ('Manual', 100), ('Set', 200), ('Recipe', 600), ('Test', 1000)]
+INPUT_GROUPS = [('Sts', 0), ('Alarm', 400), ('Recipe', 500), ('Manual', 900), ('Test', 1000)]
+
+TWO_WORDS = {'REAL', 'DINT', 'UDINT', 'DWORD', 'TIME'}
+ONE_WORD = {'BOOL', 'INT', 'UINT', 'WORD', 'SINT', 'USINT', 'BYTE'}
+
+
+def size_and_kind(typ, enums):
+    """How many registers a plain value takes, and how to read it."""
+    t = typ.upper()
+    s = re.fullmatch(r'STRING\((\d+)\)', t)
+    if s:
+        return math.ceil(int(s.group(1)) / 2), f'STRING({s.group(1)})'
+    if t in TWO_WORDS:
+        return 2, t
+    if t in ONE_WORD or typ in enums or typ.startswith('E_'):
+        return 1, 'INT (enum)' if (typ in enums or typ.startswith('E_')) else t
+    raise ValueError(f'No register size for type {typ}')
+
+
+def leaves(rows):
+    """Split plain arrays (ARRAY[0..4] OF REAL) into one row per element."""
+    for path, typ, direction, comment in rows:
+        arr = re.fullmatch(r'ARRAY\s*\[(\d+)\.\.(\d+)\]\s*OF\s*(\w+(?:\(\d+\))?)', typ, re.I)
+        if not arr:
+            yield path, typ, direction, comment
+            continue
+        lo, hi = int(arr.group(1)), int(arr.group(2))
+        if lo == 0 and '[0] unused' in comment:
+            lo = 1
+        for i in range(lo, hi + 1):
+            yield f'{path}[{i}]', arr.group(3), direction, comment
+
+
+def assign(items, groups, area):
+    """Give each tag its register offset, group by group."""
+    out, end_of_previous = [], 0
+    for group, start in groups:
+        members = [x for x in items if x[0].split('.')[0] == group]
+        if not members:
+            continue
+        offset = max(start, math.ceil(end_of_previous / 100) * 100)
+        if offset != start:
+            print(f'warning: {area} group {group} moved from {start} to {offset} (previous group grew)')
+        for path, size, kind, plc_type, comment in members:
+            out.append({'path': path, 'area': area, 'offset': offset, 'size': size, 'type': kind,
+                        'plcType': plc_type, 'comment': comment})
+            offset += size
+        end_of_previous = offset
+    return out
+
+
+def main():
+    md_out, json_out, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+    structs, enums, members = parse(files)
+    version = re.search(r'HMI_INTERFACE_VERSION\s*:\s*UINT\s*:=\s*(\d+)',
+                        ''.join(open(f, encoding='utf-8').read() for f in files)).group(1)
+    rows = []
+    for name, typ, _init, comment in members:
+        expand(name, typ, comment or '', structs, rows,
+               'HMI writes' if name in ('Cmd', 'Set', 'Recipe', 'Manual', 'Test') else 'PLC writes')
+    holding, inputs = [], []
+    for path, typ, direction, comment in leaves(rows):
+        size, kind = size_and_kind(typ, enums)
+        (holding if direction == 'HMI writes' else inputs).append((path, size, kind, typ, comment))
+    table = assign(holding, HOLDING_GROUPS, 'holding') + assign(inputs, INPUT_GROUPS, 'input')
+
+    json.dump({'interfaceVersion': int(version), 'wordOrder': 'low word first',
+               'stringByteOrder': 'first character in low byte', 'tags': table},
+              open(json_out, 'w'), indent=1)
+
+    def last(area):
+        return max(t['offset'] + t['size'] for t in table if t['area'] == area)
+
+    with open(md_out, 'w', encoding='utf-8') as f:
+        f.write(f'# GVL_HMI Modbus register map (interface version {version})\n\n')
+        f.write('Generated by `tools/hmi_modbus_map.py` from the GVL_HMI contract files. Do not edit by hand.\n\n')
+        f.write('The PLC is the Modbus TCP server (port 502). The Weintek panel and the HTML5 bridge are clients.\n\n')
+        f.write(f'- **Holding registers** (function 3 read, 16 write): 0 to {last("holding") - 1}. '
+                'The HMI writes these; the PLC writes some back, so tick **Writable** on the holding registers.\n')
+        f.write(f'- **Input registers** (function 4, read only): 0 to {last("input") - 1}. Only the PLC writes these.\n')
+        f.write('- REAL, DINT: 2 registers, low word first. STRING(n): n/2 registers, first character in the low byte. '
+                'BOOL: one register, 0 or 1. Both orders checked on the real PLC on 2026-12-28 (REAL 12.5 = 0000 4148, \'TEPLA300\' = 4554 4C50).\n')
+        f.write('- Weintek MODBUS TCP/IP driver (1-based): holding offset N is `4x-(N+1)`, input offset N is `3x-(N+1)`.\n\n')
+        f.write('| Area | Offset | Regs | Weintek | Tag | Type | Meaning |\n|---|---|---|---|---|---|---|\n')
+        for t in table:
+            wk = f'{"4x" if t["area"] == "holding" else "3x"}-{t["offset"] + 1}'
+            f.write(f'| {t["area"]} | {t["offset"]} | {t["size"]} | {wk} | `{t["path"]}` | {t["type"]} | {t["comment"]} |\n')
+    print(f'{len(table)} tags: holding 0-{last("holding") - 1}, input 0-{last("input") - 1}')
+
+
+if __name__ == '__main__':
+    main()

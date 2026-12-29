@@ -4,7 +4,7 @@ PLCopenXML file that CODESYS can import (Project > Import PLCopenXML).
 
 Supported subset:
   - {attribute 'name'} / {attribute 'name' := 'value'} pragmas in front of a TYPE or VAR_GLOBAL
-  - TYPE X : STRUCT ... END_STRUCT END_TYPE
+  - TYPE X : STRUCT ... END_STRUCT END_TYPE (a UNION is skipped with a note: CODESYS won't import one)
   - TYPE X : (A := 0, B := 1) INT; END_TYPE
   - VAR_GLOBAL [CONSTANT | PERSISTENT RETAIN | RETAIN] ... END_VAR followed by `// object: NAME`
   - members `name : TYPE [:= init];  // comment` where TYPE is elementary, STRING(n),
@@ -145,6 +145,11 @@ def parse_types_and_gvls(text, dtypes, gvls):
             name, body = m.group(3), m.group(4).strip()
             oid = uuid.uuid5(NS_UUID, 'type:' + name)
             objects.append((name, oid))
+            if body.upper().startswith('UNION'):
+                # CODESYS refuses <union> in PLCopenXML, so a UNION is left out: make it by hand
+                print(f'note: {name} is a UNION and is NOT in the XML. Create it by hand (Add Object > DUT > Union).')
+                objects.pop()
+                continue
             if body.upper().startswith('STRUCT'):
                 inner = re.sub(r'^STRUCT|END_STRUCT\s*$', '', body, flags=re.I).strip()
                 vs = ''.join(var_xml(n, t, i, d, 12) for n, t, i, d in parse_members(inner))
@@ -178,7 +183,7 @@ def parse_types_and_gvls(text, dtypes, gvls):
 
 POU = re.compile(
     r'((?:\{attribute[^}]*\}\s*)*)'
-    r'\b(FUNCTION_BLOCK|PROGRAM|FUNCTION)\s+(\w+)\s*(?::\s*(\w+))?(.*?)\bEND_\2\b', re.S)
+    r'\b(FUNCTION_BLOCK|PROGRAM|FUNCTION)\s+(\w+)\s*(?::\s*(\w+(?:\(\d+\))?))?(.*?)\bEND_\2\b', re.S)
 VARSEC = re.compile(r'^\s*(VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|VAR_TEMP|VAR)\b([^\n]*)\n(.*?)^\s*END_VAR[^\n]*\n?',
                     re.S | re.M)
 SECTION_TAG = {'VAR_INPUT': 'inputVars', 'VAR_OUTPUT': 'outputVars', 'VAR_IN_OUT': 'inOutVars',
